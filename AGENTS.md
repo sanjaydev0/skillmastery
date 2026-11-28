@@ -191,13 +191,13 @@ Rules:
 
 ## 7. UI rules
 
-`DESIGN.md` is the contract. The short version:
+`DESIGN.md` is the contract — a map with the non-negotiables; the full text lives in `.impeccable/design-full.md`. The short version:
 
-- Calm Studio. Plus Jakarta Sans for the one loud statement and section headings; Inter for everything else; system monospace for code only.
+- Calm Studio: amber action accent on a green-slate canvas, petrol `--shell` chrome. Atkinson Hyperlegible Next for UI and the one loud statement; Source Serif 4 for reading copy; system monospace for code only.
 - One accent action per screen. If two elements are accent-filled, fix one.
 - Related stats use `.ledger`; nested stats use `.mini-ledger`. Do not add a second layer of cards.
 - Day cards use four callouts only: One idea, Common failure, Design note, What transfers.
-- 11px minimum text. No ALL-CAPS eyebrows. No middle-dot meta strings. No `→` appended to links.
+- 12px minimum text. No ALL-CAPS eyebrows. No middle-dot meta strings. No `→` appended to links.
 - No gradients, glows, glass, hover lifts or fake urgency.
 - 48px touch targets below 768px; visible focus states; icon-only buttons need `aria-label`.
 - Use tokens from `src/index.css`; never hard-code a hex value in a component.
@@ -210,7 +210,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **272 tests / 39 files** (November 2026).
+- Baseline: **328 tests / 49 files** (November 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;
@@ -264,7 +264,7 @@ When adding a view, update the router, the shell navigation, the command palette
 8. **Book merge direction.** Merge keeps the higher `currentChapter`; never move a learner backwards.
 9. **PWA weight.** The precache is ~1.1 MB after fonts. Adding another font family or a large icon set will slow first install on the phone. Check the build output.
 10. **`logo-mark` has no CSS rule.** It is a positioning hook, not a tile. Do not assume it paints a background.
-11. **Boot and PWA colours are duplicated.** The inline boot styles in `index.html`, the theme-colour update in `AppShell`, and the manifest colours in `vite.config.ts` are not generated from CSS. When a palette token changes, update all three in the same commit. The Calm Studio values are `#f8fafc` for light and `#0b0f17` for dark.
+11. **Boot and PWA colours are duplicated.** The inline boot styles in `index.html`, the theme-colour update in `AppShell`, and the manifest colours in `vite.config.ts` are not generated from CSS. When a palette token changes, update all three in the same commit. The current values are `#f4f7f6` for light and `#0e1b1e` for dark.
 12. **Old view aliases.** Removing `overview`, `curriculum`, `nodes`, `recall` or `vault` from the router breaks saved links and command-palette results.
 13. **Do not edit `dist/`.** It is generated. Rebuild instead.
 14. **Local preview port.** `npm run preview` uses `4173`; the dev server uses `5173`. Do not confuse them when testing the service worker.

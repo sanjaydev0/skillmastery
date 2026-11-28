@@ -1,0 +1,5 @@
+# Impeccable writes local runtime state here: screenshots, question seeds and
+# mocks. Keep the sidecar and the full design text, ignore the rest.
+mocks/
+questions/
+review/
