@@ -20,6 +20,8 @@ function createSubject(weeks = 2, tasksPerWeek = 10): Subject {
     dayProofs: [],
     cards: [],
     resources: [],
+    exploreSessions: [],
+    progressResets: [],
   }
 
   for (let w = 1; w <= weeks; w++) {
@@ -29,7 +31,7 @@ function createSubject(weeks = 2, tasksPerWeek = 10): Subject {
       checklist.push({
         id: `${weekId}-task-${t}`,
         label: `Task ${t}`,
-        context: t % 2 === 0 ? 'active' : 'passive',
+        context: t % 2 === 0 ? 'build' : 'explore',
         day: (((t - 1) % 7) + 1) as DaySlot,
         estimate: { min: 20, max: 30 },
         done: false,
@@ -116,7 +118,7 @@ describe('gamification engine', () => {
 
   it('awards 15 XP bonus for each day with active work', () => {
     // Mark one active task done today
-    const activeTask = subject.weeks[0].checklist.find((t) => t.context === 'active')
+    const activeTask = subject.weeks[0].checklist.find((t) => t.context === 'build')
     if (activeTask) {
       activeTask.done = true
       activeTask.doneAt = now
@@ -195,7 +197,7 @@ describe('gamification engine', () => {
   })
 
   it('pays one active-day bonus however many active tasks share the day', () => {
-    const actives = subject.weeks[0].checklist.filter((task) => task.context === 'active')
+    const actives = subject.weeks[0].checklist.filter((task) => task.context === 'build')
     actives.slice(0, 3).forEach((task) => {
       task.done = true
       task.doneAt = now + 1_000
@@ -206,7 +208,7 @@ describe('gamification engine', () => {
   })
 
   it('pays the active-day bonus once per calendar day', () => {
-    const actives = subject.weeks[0].checklist.filter((task) => task.context === 'active')
+    const actives = subject.weeks[0].checklist.filter((task) => task.context === 'build')
     actives[0]!.done = true
     actives[0]!.doneAt = day(2026, 0, 1)
     actives[1]!.done = true
@@ -235,6 +237,8 @@ describe('gamification engine', () => {
       dayProofs: [],
       cards: [],
       resources: [],
+      exploreSessions: [],
+      progressResets: [],
     }
 
     const stats = gameStatsFor(emptySubject, journey, now)

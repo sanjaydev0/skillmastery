@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { useAppStore } from '../../store/AppStore'
 import { useUiStore } from '../../store/uiStore'
 import { startOfLocalDay } from '../../lib/courseClock'
@@ -37,7 +37,7 @@ function primeNinety(): void {
   week.checklist = week.checklist.map((item) => {
     if (marked >= 9 || item.day === 1) return item
     marked++
-    return { ...item, done: true, doneAt: Date.now(), context: 'passive' as const }
+    return { ...item, done: true, doneAt: Date.now(), context: 'explore' as const }
   })
   expect(marked).toBe(9)
 }
@@ -48,29 +48,18 @@ beforeEach(() => {
   clearChecklist()
 })
 
-describe('game layer on Today', () => {
-  it('shows the level strip once there is XP', () => {
+describe('game layer stays out of Today', () => {
+  it('keeps the level strip out of the learning flow even when enabled', () => {
     primeNinety()
-    render(<TodayView />)
-    const strip = screen.getByRole('region', { name: 'Your level' })
-    expect(strip).toHaveTextContent('Level 0')
-    expect(strip).toHaveTextContent('XP today')
-  })
-
-  it('hides the strip when the game layer is off', () => {
-    primeNinety()
-    const state = useAppStore.getState()
-    useAppStore.setState({ journey: { ...state.journey, gameLayer: false } })
     render(<TodayView />)
     expect(screen.queryByRole('region', { name: 'Your level' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/XP today/)).not.toBeInTheDocument()
   })
 
-  it('announces a level up when a task crosses a threshold', () => {
+  it('does not announce levels while checking practical work', () => {
     primeNinety()
     render(<TodayView />)
-    fireEvent.click(screen.getAllByRole('checkbox')[0]!)
-    const messages = useUiStore.getState().toasts.map((toast) => toast.message)
-    expect(messages.some((message) => /^Level 1: Apprentice\.$/.test(message))).toBe(true)
+    expect(useUiStore.getState().toasts).toEqual([])
   })
 })
 

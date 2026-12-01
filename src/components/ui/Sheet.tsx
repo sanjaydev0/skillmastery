@@ -6,7 +6,7 @@ import { cn } from '../../lib/utils'
 
 export function Sheet({
   title,
-  eyebrow,
+  meta,
   onClose,
   children,
   footer,
@@ -14,7 +14,7 @@ export function Sheet({
   className,
 }: {
   title: ReactNode
-  eyebrow?: ReactNode
+  meta?: ReactNode
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
@@ -100,10 +100,10 @@ export function Sheet({
       >
         <header className="sheet-head">
           <div className="min-w-0">
-            {eyebrow ? <div className="eyebrow mb-1">{eyebrow}</div> : null}
-            <h2 id={titleId} className="h1 text-[1.18rem] leading-tight">
+            <h2 id={titleId} className="h1 text-[1.25rem] leading-tight">
               {title}
             </h2>
+            {meta ? <div className="meta mt-1">{meta}</div> : null}
           </div>
           <div className="flex flex-none items-center gap-1.5">
             {headerExtra}

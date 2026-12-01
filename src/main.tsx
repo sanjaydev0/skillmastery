@@ -10,7 +10,6 @@ import {
   applyHydratedData,
   getStoredAppData,
   startAutosave,
-  useAppStore,
 } from './store/AppStore'
 import { loadPersisted, readThemePreference, savePersisted } from './services/storage'
 import type { LoadResult } from './services/storage'
@@ -27,9 +26,6 @@ function applyTheme(theme: Theme): void {
   const dark = resolveDark(theme)
   document.documentElement.classList.toggle('dark', dark)
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-  document.documentElement.dataset['accent'] =
-    useAppStore.getState().subjects.find((subject) => subject.id === useAppStore.getState().activeSubjectId)
-      ?.accent ?? 'cobalt'
 }
 
 function bootTheme(): void {

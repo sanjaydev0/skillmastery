@@ -2,6 +2,7 @@ import type {
   Book,
   ChecklistItem,
   DaySlot,
+  Estimate,
   Flashcard,
   Resource,
   ResourceKind,
@@ -13,7 +14,7 @@ export interface CheckSpec {
   /** Stable id. Authored plans use it so a content refresh keeps progress. */
   id?: string
   label: string
-  context: 'passive' | 'active'
+  context: 'build' | 'explore'
   tier?: 'A' | 'B' | 'C'
   /** Day slot inside the course week, 1–7. Not a weekday. */
   day?: DaySlot
@@ -22,7 +23,7 @@ export interface CheckSpec {
 
 export function checks(weekId: string, specs: CheckSpec[]): ChecklistItem[] {
   return specs.map((spec, index) => {
-    const minutes = spec.minutes ?? (spec.context === 'passive' ? 30 : 60)
+    const minutes = spec.minutes ?? (spec.context === 'explore' ? 30 : 60)
     // Day 1 is the first day of the course week, whatever weekday it lands on.
     // Spreading tasks one per day gives every week a usable schedule until
     // authored day plans replace it.
@@ -42,26 +43,26 @@ export function checks(weekId: string, specs: CheckSpec[]): ChecklistItem[] {
 
 /**
  * The shape every unauthored week follows: orient, orient, design, build,
- * break, apply, checkpoint. Minutes are chosen to fit the default daily
- * capacity (103 active / 60 passive) with room for the authored day card.
+ * break, apply, checkpoint. Estimate ranges live on the checklist; there is no
+ * second lesson-minute field or weekly capacity budget.
  */
 export function standardChecks(
   weekId: string,
   opts: { docs: string; book: string; paper: string; build: string; error: string; tests: string; gate: string },
 ): ChecklistItem[] {
   return checks(weekId, [
-    { label: `Read the docs: ${opts.docs}`, context: 'passive', minutes: 30 },
-    { label: `Read and note: ${opts.book} → 3 bullets`, context: 'passive', minutes: 30 },
-    { label: `Sketch it on paper: ${opts.paper}`, context: 'passive', minutes: 30 },
-    { label: `Build: ${opts.build}`, context: 'active', tier: 'A', minutes: 60 },
-    { label: `Break it on purpose: ${opts.error}`, context: 'active', tier: 'A', minutes: 15 },
+    { label: `Read the docs: ${opts.docs}`, context: 'explore', minutes: 30 },
+    { label: `Read and note: ${opts.book} → 3 bullets`, context: 'explore', minutes: 30 },
+    { label: `Sketch it on paper: ${opts.paper}`, context: 'explore', minutes: 30 },
+    { label: `Build: ${opts.build}`, context: 'build', tier: 'A', minutes: 60 },
+    { label: `Break it on purpose: ${opts.error}`, context: 'build', tier: 'A', minutes: 15 },
     {
       label: `Test and write it up: ${opts.tests} — then commit and push with a clear message`,
-      context: 'active',
+      context: 'build',
       tier: 'B',
       minutes: 60,
     },
-    { label: `Weekly checkpoint: ${opts.gate}`, context: 'active', tier: 'C', minutes: 60 },
+    { label: `Weekly checkpoint: ${opts.gate}`, context: 'build', tier: 'C', minutes: 60 },
   ])
 }
 
@@ -137,6 +138,7 @@ export function seedResource(
   weekId?: string,
   description?: string,
   tags: string[] = [],
+  estimate?: Estimate,
 ): Resource {
   return {
     id,
@@ -147,6 +149,7 @@ export function seedResource(
     tags,
     status: 'toRead',
     ...(weekId ? { weekId } : {}),
+    ...(estimate ? { estimate } : {}),
   }
 }
 

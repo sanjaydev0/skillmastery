@@ -81,7 +81,7 @@ export function SavedIndicator({ compact = false }: { compact?: boolean }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 text-[11.5px] font-medium',
+        'inline-flex items-center gap-1.5 text-[0.75rem] font-medium',
         tone === 'bad' ? 'text-bad' : tone === 'idle' ? 'text-t3' : 'text-t2',
       )}
       title={detail}

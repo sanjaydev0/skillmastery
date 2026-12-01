@@ -99,23 +99,25 @@ export function OverviewView() {
     .slice(0, 3)
   const shownBooks = currentBooks.length ? currentBooks : books.slice(0, 3)
   const weekStatusValue: WeekStatus | null = week ? weekStatus(week, subject.weeks, overrides) : null
+  const learningKind = mode === 'active' ? 'build' : 'explore'
   const modeTasks =
-    week?.checklist.filter((item) => item.context === mode && !item.done).slice(0, 3) ?? []
-  const modeDone = week?.checklist.filter((item) => item.context === mode && item.done).length ?? 0
-  const modeTotal = week?.checklist.filter((item) => item.context === mode).length ?? 0
+    week?.checklist.filter((item) => item.context === learningKind && !item.done).slice(0, 3) ?? []
+  const modeDone =
+    week?.checklist.filter((item) => item.context === learningKind && item.done).length ?? 0
+  const modeTotal = week?.checklist.filter((item) => item.context === learningKind).length ?? 0
   const prompt = PROMPTS[new Date().getDay() % PROMPTS.length] ?? PROMPTS[0]!
 
   return (
     <div>
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">
+          <p className="meta">
             {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
           <h1 className="h1 mt-1">{greeting()}. Ready to compound?</h1>
-          <p className="muted mt-1 text-[13px]">
+          <p className="muted mt-1 text-[0.875rem]">
             <span className="font-medium text-t1">{subject.shortName}</span>
-            {week ? ` · Week ${week.weekNumber} of ${subject.weeks.length}` : ''} · {mode} mode ·{' '}
+            {week ? `, Week ${week.weekNumber} of ${subject.weeks.length}` : ''}, {mode} mode ·{' '}
             {daysRecorded} of 7 days recorded
           </p>
         </div>
@@ -140,14 +142,6 @@ export function OverviewView() {
         <section className="card col-span-2 overflow-hidden lg:col-span-8">
           {week ? (
             <div className="relative p-4 sm:p-5">
-              <div
-                className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-60"
-                style={{
-                  background:
-                    'linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 62%)',
-                }}
-                aria-hidden
-              />
               <div className="relative flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -155,11 +149,11 @@ export function OverviewView() {
                     {weekStatusValue ? <WeekBadge status={weekStatusValue} /> : null}
                     {week.capstone ? <Badge tone="warn">Capstone</Badge> : null}
                   </div>
-                  <p className="eyebrow">
-                    Week {week.weekNumber} · {subject.phases.find((phase) => phase.id === week.phaseId)?.name ?? 'Phase'}
+                  <p className="meta">
+                    Week {week.weekNumber}, {subject.phases.find((phase) => phase.id === week.phaseId)?.name ?? 'Phase'}
                   </p>
                   <h2 className="h1 mt-1 max-w-2xl text-[1.45rem] sm:text-[1.65rem]">{week.title}</h2>
-                  <p className="muted mt-2 max-w-2xl text-[13px] leading-relaxed">{week.anchor}</p>
+                  <p className="muted mt-2 max-w-2xl text-[0.875rem] leading-relaxed">{week.anchor}</p>
                 </div>
                 <ProgressRing
                   value={weekProgress(week)}
@@ -172,8 +166,8 @@ export function OverviewView() {
               <div className="relative mt-4 grid gap-3 md:grid-cols-2">
                 <div className="rounded-xl border border-line bg-s2/70 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <p className="eyebrow">{mode} block · next up</p>
-                    <span className="faint num text-[11.5px]">
+                    <p className="meta">{mode} block, next up</p>
+                    <span className="faint num text-[0.75rem]">
                       {modeDone}/{modeTotal} done
                     </span>
                   </div>
@@ -185,12 +179,12 @@ export function OverviewView() {
                           checked={item.done}
                           onToggle={() => toggleChecklist(week.id, item.id)}
                           label={item.label}
-                          meta={item.minutes ? `${minutesLabel(item.minutes)}${item.tier ? ` · Tier ${item.tier}` : ''}` : undefined}
+                          meta={item.minutes ? `${minutesLabel(item.minutes)}${item.tier ? `, Tier ${item.tier}` : ''}` : undefined}
                         />
                       ))}
                     </div>
                   ) : (
-                    <div className="flex items-start gap-2 py-2 text-[12.5px] text-t2">
+                    <div className="flex items-start gap-2 py-2 text-[0.875rem] text-t2">
                       <CheckCircle2 size={15} className="mt-0.5 flex-none text-good" aria-hidden />
                       <p>
                         {modeTotal > 0
@@ -204,7 +198,7 @@ export function OverviewView() {
                 <div className="flex flex-col justify-between rounded-xl border border-line bg-s1 p-3">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <p className="eyebrow">Mastery gate</p>
+                      <p className="meta">Mastery gate</p>
                       {week.gate.passedAt ? (
                         <Badge tone="good" icon={<CheckCircle2 size={11} />}>
                           Cleared {formatShortDate(week.gate.passedAt)}
@@ -213,7 +207,7 @@ export function OverviewView() {
                         <Badge tone="neutral">Not cleared</Badge>
                       )}
                     </div>
-                    <p className="muted mt-1.5 line-clamp-3 text-[12px] leading-relaxed">
+                    <p className="muted mt-1.5 line-clamp-3 text-[0.75rem] leading-relaxed">
                       {week.gate.notes ??
                         'Four questions: explain it, build it, finish it on the phone, fix it when it breaks.'}
                     </p>
@@ -222,8 +216,8 @@ export function OverviewView() {
                         const yes = week.gate.checks?.[key]
                         return (
                           <div key={key} className="rounded-md bg-s2 px-1.5 py-1 text-center">
-                            <p className="faint text-[11px]">{GATE_SHORT[key]}</p>
-                            <p className={cn('num text-[12px] font-semibold', yes ? 'text-good' : 'text-t3')}>
+                            <p className="faint text-[0.75rem]">{GATE_SHORT[key]}</p>
+                            <p className={cn('num text-[0.75rem] font-semibold', yes ? 'text-good' : 'text-t3')}>
                               {yes ? 'Yes' : '—'}
                             </p>
                           </div>
@@ -266,10 +260,10 @@ export function OverviewView() {
         <section className="card card-pad col-span-2 lg:col-span-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="eyebrow">Daily rhythm · {mode}</p>
+              <p className="meta">Daily rhythm, {mode}</p>
               <h2 className="h2 mt-1 flex items-baseline gap-2">
                 <span className="num text-[1.55rem]">{daysRecorded}</span>
-                <span className="muted text-[12px] font-medium">of 7 days recorded</span>
+                <span className="muted text-[0.75rem] font-medium">of 7 days recorded</span>
               </h2>
             </div>
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-s2 text-t2" aria-hidden>
@@ -281,7 +275,7 @@ export function OverviewView() {
             {dots.map((dot) => (
               <div key={dot.key} className="flex flex-1 flex-col items-center gap-1">
                 <div
-                  className="grid h-7 w-full place-items-center rounded-md border text-[11px] font-semibold"
+                  className="grid h-7 w-full place-items-center rounded-md border text-[0.75rem] font-semibold"
                   style={{
                     background: dot.core > 0 ? 'var(--accent-soft)' : 'var(--surface-2)',
                     borderColor: dot.core > 0 ? 'color-mix(in srgb, var(--accent) 24%, transparent)' : 'var(--border)',
@@ -291,14 +285,14 @@ export function OverviewView() {
                 >
                   {dot.core > 0 ? dot.core : '·'}
                 </div>
-                <span className="faint text-[11px]">{dot.weekday}</span>
+                <span className="faint text-[0.75rem]">{dot.weekday}</span>
               </div>
             ))}
           </div>
 
           <div className="mt-3 flex items-center gap-2">
             <ProgressBar value={rhythmItems.length ? rhythmDone / rhythmItems.length : 0} className="flex-1" />
-            <span className="num faint text-[11.5px]">
+            <span className="num faint text-[0.75rem]">
               {rhythmDone}/{rhythmItems.length}
             </span>
           </div>
@@ -310,7 +304,7 @@ export function OverviewView() {
                 checked={todayItems.includes(item.id)}
                 onToggle={() => toggleDailyItem(item.id)}
                 label={item.label}
-                meta={`${minutesLabel(item.minutes)}${item.mode === 'both' ? ' · any context' : ''}`}
+                meta={`${minutesLabel(item.minutes)}${item.mode === 'both' ? ', any context' : ''}`}
               />
             ))}
           </div>
@@ -362,9 +356,9 @@ export function OverviewView() {
         <section className="card card-pad col-span-2 lg:col-span-4">
           <SectionHead
             title="Concept pulse"
-            eyebrow="What the proofs say"
+            meta="What the proofs say"
             action={
-              <button type="button" className="link text-[11.5px]" onClick={() => navigate('#/map')}>
+              <button type="button" className="link text-[0.75rem]" onClick={() => navigate('#/map')}>
                 Open the index
               </button>
             }
@@ -404,7 +398,7 @@ export function OverviewView() {
                     ['Not proved', stats.badgeCounts.new, 'text-t3', <Lock key="k" size={13} />],
                   ] as const
                 ).map(([label, count, colour, icon]) => (
-                  <div key={label} className="flex items-center gap-1.5 text-[11.5px]">
+                  <div key={label} className="flex items-center gap-1.5 text-[0.75rem]">
                     <span className={colour}>{icon}</span>
                     <span className="muted flex-1">{label}</span>
                     <span className="num font-semibold">{count}</span>
@@ -412,7 +406,7 @@ export function OverviewView() {
                 ))}
               </div>
               <div className="mt-3 rounded-lg border border-line bg-s2 px-2.5 py-2">
-                <p className="faint text-[11.5px]">
+                <p className="faint text-[0.75rem]">
                   {stats.proved === subject.concepts.length
                     ? 'Every concept proved. Defend them blind on the checkpoint.'
                     : `${subject.concepts.length - stats.proved} concepts await their first proof. A proof is your answer, not a guess.`}
@@ -426,9 +420,9 @@ export function OverviewView() {
         <section className="card card-pad col-span-2 lg:col-span-4">
           <SectionHead
             title="The 30-minute canon"
-            eyebrow="Passive input"
+            meta="Passive input"
             action={
-              <button type="button" className="link text-[11.5px]" onClick={() => navigate('#/library')}>
+              <button type="button" className="link text-[0.75rem]" onClick={() => navigate('#/library')}>
                 Vault
               </button>
             }
@@ -441,12 +435,12 @@ export function OverviewView() {
                     <BookOpen size={13} aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-semibold">{book.title}</p>
-                    <p className="faint truncate text-[11.5px]">{book.pillar}</p>
+                    <p className="truncate text-[0.75rem] font-semibold">{book.title}</p>
+                    <p className="faint truncate text-[0.75rem]">{book.pillar}</p>
                   </div>
                   <button
                     type="button"
-                    className="num flex-none rounded-md border border-line bg-s2 px-1.5 py-0.5 text-[11px] font-semibold hover:border-line-strong"
+                    className="num flex-none rounded-md border border-line bg-s2 px-1.5 py-0.5 text-[0.75rem] font-semibold hover:border-line-strong"
                     onClick={() =>
                       updateBook(book.id, {
                         currentChapter: Math.min(book.totalChapters, book.currentChapter + 1),
@@ -465,7 +459,7 @@ export function OverviewView() {
                     tone={book.status === 'done' ? 'good' : 'accent'}
                     className="!h-1.5 flex-1"
                   />
-                  <span className="faint num text-[11px]">
+                  <span className="faint num text-[0.75rem]">
                     {book.currentChapter}/{book.totalChapters}
                   </span>
                 </div>
@@ -475,7 +469,7 @@ export function OverviewView() {
           <button
             type="button"
             onClick={() => navigate('#/library')}
-            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line py-1.5 text-[11px] text-t3 hover:border-line-strong hover:text-t2"
+            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line py-1.5 text-[0.75rem] text-t3 hover:border-line-strong hover:text-t2"
           >
             <Library size={12} /> Manage the canon
           </button>
@@ -485,22 +479,22 @@ export function OverviewView() {
         <section className="card card-pad col-span-2 flex flex-col lg:col-span-4">
           <SectionHead
             title="Prompt of the day"
-            eyebrow="Generation over consumption"
+            meta="Generation over consumption"
             action={<Badge tone="info">{prompt.category}</Badge>}
           />
           <div className="flex flex-1 flex-col">
             <div className="rounded-xl border border-line bg-s2 p-3">
-              <p className="text-[13px] font-semibold">{prompt.title}</p>
-              <p className="muted mt-1 text-[12px] leading-relaxed">{prompt.description}</p>
+              <p className="text-[0.875rem] font-semibold">{prompt.title}</p>
+              <p className="muted mt-1 text-[0.75rem] leading-relaxed">{prompt.description}</p>
               <div className="mt-2 flex flex-wrap gap-1">
                 {prompt.tags.slice(0, 3).map((tag) => (
-                  <span key={tag} className="pill !py-0.5 !text-[11px]">
+                  <span key={tag} className="pill !py-0.5 !text-[0.75rem]">
                     {tag}
                   </span>
                 ))}
               </div>
             </div>
-            <p className="prose-mh mt-3 line-clamp-3 text-[12px] whitespace-pre-line opacity-80">
+            <p className="prose-mh mt-3 line-clamp-3 text-[0.75rem] whitespace-pre-line opacity-80">
               {prompt.template.split('\n').slice(0, 4).join('\n')}
             </p>
             <div className="mt-auto pt-3">
@@ -522,14 +516,14 @@ export function OverviewView() {
           <section className="card card-pad col-span-2 border-accent/25 lg:col-span-8">
             <SectionHead
               title="Concepts due today"
-              eyebrow="From your proofs only"
+              meta="From your proofs only"
               action={
                 <Button size="sm" variant="outline" onClick={() => navigate('#/practice')} trailingIcon={<ArrowRight size={12} />}>
                   Review queue
                 </Button>
               }
             />
-            <p className="muted mb-3 text-[12.5px]">
+            <p className="muted mb-3 text-[0.875rem]">
               These came back on the schedule your own answers set. Answer honestly; the ladder follows.
             </p>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -543,11 +537,11 @@ export function OverviewView() {
                     className="card card-hover rounded-xl p-3 text-left"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="eyebrow">W{concept.weekNumber}</span>
+                      <span className="meta">W{concept.weekNumber}</span>
                       <CalendarCheck2 size={13} className="text-accent" aria-hidden />
                     </div>
-                    <p className="mt-1 line-clamp-2 text-[12px] font-semibold">{concept.term}</p>
-                    <p className="faint mt-1 text-[11.5px]">
+                    <p className="mt-1 line-clamp-2 text-[0.75rem] font-semibold">{concept.term}</p>
+                    <p className="faint mt-1 text-[0.75rem]">
                       {last?.outcome === 'cold' ? 'last recalled without notes' : 'needs another cold recall'}
                     </p>
                   </button>
@@ -557,12 +551,12 @@ export function OverviewView() {
           </section>
         ) : (
           <section className="card card-pad col-span-2 overflow-hidden lg:col-span-8">
-            <SectionHead title="The operating system" eyebrow="Non-negotiable" />
+            <SectionHead title="The operating system" meta="Non-negotiable" />
             <div className="rounded-xl border border-accent/20 bg-accent-soft p-3.5">
-              <p className="text-[13px] leading-relaxed font-semibold text-t1">{SKILL_FORMULA.line1}</p>
-              <p className="num muted mt-2 text-[11.5px] leading-relaxed">{SKILL_FORMULA.line2}</p>
+              <p className="text-[0.875rem] leading-relaxed font-semibold text-t1">{SKILL_FORMULA.line1}</p>
+              <p className="num muted mt-2 text-[0.75rem] leading-relaxed">{SKILL_FORMULA.line2}</p>
             </div>
-            <p className="muted mt-2.5 text-[12px] leading-relaxed">{SKILL_FORMULA.note}</p>
+            <p className="muted mt-2.5 text-[0.75rem] leading-relaxed">{SKILL_FORMULA.note}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 ['1', 'Primitive', 'Name it from memory'],
@@ -571,9 +565,9 @@ export function OverviewView() {
                 ['4', 'Prove', 'Closed book, no notes'],
               ].map(([n, title, detail]) => (
                 <div key={n} className="rounded-lg border border-line bg-s2 p-2">
-                  <span className="num text-[11px] font-bold text-accent">{n}</span>
-                  <p className="mt-0.5 text-[11.5px] font-semibold">{title}</p>
-                  <p className="faint text-[11px]">{detail}</p>
+                  <span className="num text-[0.75rem] font-bold text-accent">{n}</span>
+                  <p className="mt-0.5 text-[0.75rem] font-semibold">{title}</p>
+                  <p className="faint text-[0.75rem]">{detail}</p>
                 </div>
               ))}
             </div>
@@ -582,24 +576,24 @@ export function OverviewView() {
 
         {/* parking lot */}
         <section className="card card-pad col-span-2 lg:col-span-4">
-          <SectionHead title="Parking lot" eyebrow="Deliberately ignored" />
+          <SectionHead title="Parking lot" meta="Deliberately ignored" />
           {week && week.rabbitHoles.length > 0 ? (
             <ul className="space-y-2">
               {week.rabbitHoles.map((item) => (
                 <li key={item} className="flex items-start gap-2 rounded-lg border border-line bg-s2 px-2.5 py-2">
                   <Lock size={12} className="mt-0.5 flex-none text-t3" aria-hidden />
-                  <span className="muted text-[11.5px] leading-snug">{item}</span>
+                  <span className="muted text-[0.75rem] leading-snug">{item}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="muted text-[12.5px]">
+            <p className="muted text-[0.875rem]">
               No rabbit holes recorded. Add the tempting detours to the week so they stay out of the critical
               path until they earn a slot.
             </p>
           )}
           <div className="mt-3 rounded-lg border border-line border-dashed px-2.5 py-2">
-            <p className="faint text-[11.5px] leading-relaxed">
+            <p className="faint text-[0.75rem] leading-relaxed">
               Rule: if it is not in the current week's gate, it is a parked idea — not a side quest.
             </p>
           </div>

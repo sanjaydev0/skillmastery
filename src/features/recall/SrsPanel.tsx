@@ -114,14 +114,14 @@ export function SrsPanel() {
               <CheckCircle2 size={24} />
             </span>
             <h2 className="h1 mt-3 text-[1.35rem]">Session complete</h2>
-            <p className="muted mt-1 text-[13px]">
+            <p className="muted mt-1 text-[0.875rem]">
               {total} card{total === 1 ? '' : 's'} reviewed. The schedule now owns them; trust it until tomorrow.
             </p>
             <div className="mini-ledger mt-4 rounded-[6px] text-left">
               {GRADE_ORDER.map((grade) => (
                 <div key={grade}>
-                  <p className="faint text-[11px] capitalize">{grade}</p>
-                  <p className="num text-[17px] font-semibold">{session.grades[grade]}</p>
+                  <p className="faint text-[0.75rem] capitalize">{grade}</p>
+                  <p className="num text-[1.0625rem] font-semibold">{session.grades[grade]}</p>
                 </div>
               ))}
             </div>
@@ -142,7 +142,7 @@ export function SrsPanel() {
                 </Button>
               ) : null}
             </div>
-            <p className="faint mt-3 text-[11.5px]">
+            <p className="faint mt-3 text-[0.75rem]">
               Every card now has a next review date. No streak is awarded for cramming.
             </p>
           </div>
@@ -171,7 +171,7 @@ export function SrsPanel() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Badge tone="accent">{session.mode === 'mixed' ? 'Mixed session' : session.mode === 'due' ? 'Due review' : 'New cards'}</Badge>
-            <span className="faint num text-[11px]">
+            <span className="faint num text-[0.75rem]">
               {session.index + 1} / {session.ids.length}
             </span>
           </div>
@@ -186,25 +186,25 @@ export function SrsPanel() {
             <Badge tone={currentCard.source === 'mistake' ? 'bad' : 'neutral'}>
               {currentCard.source === 'mistake' ? 'Mistake log' : 'Core concept'}
             </Badge>
-            {week ? <span className="pill !py-0.5 !text-[11px]">Week {week.weekNumber}</span> : null}
-            {node ? <span className="faint truncate text-[11.5px]">· {node.term}</span> : null}
-            <span className="faint ml-auto text-[11px]">{relativeDays(currentCard.dueAt)}</span>
+            {week ? <span className="pill !py-0.5 !text-[0.75rem]">Week {week.weekNumber}</span> : null}
+            {node ? <span className="faint truncate text-[0.75rem]">· {node.term}</span> : null}
+            <span className="faint ml-auto text-[0.75rem]">{relativeDays(currentCard.dueAt)}</span>
           </div>
 
           <div className="flex flex-1 items-center justify-center px-1 py-8">
-            <p className="max-w-xl text-center text-[19px] leading-snug font-semibold sm:text-[21px]">
+            <p className="max-w-xl text-center text-[1.1875rem] leading-snug font-semibold sm:text-[1.3125rem]">
               {currentCard.front}
             </p>
           </div>
 
           {revealed ? (
             <div className="rounded-xl border border-line bg-s2 p-3.5">
-              <p className="eyebrow mb-1.5">Answer</p>
-              <p className="text-[13.5px] leading-relaxed text-t2">{currentCard.back}</p>
+              <p className="meta mb-1.5">Answer</p>
+              <p className="text-[1rem] leading-relaxed text-t2">{currentCard.back}</p>
               {currentCard.tags.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1">
                   {currentCard.tags.map((tag) => (
-                    <span key={tag} className="pill !py-0 !text-[11px]">
+                    <span key={tag} className="pill !py-0 !text-[0.75rem]">
                       {tag}
                     </span>
                   ))}
@@ -216,7 +216,7 @@ export function SrsPanel() {
               <Button variant="primary" size="lg" onClick={() => setRevealed(true)} className="px-8">
                 Show answer
               </Button>
-              <p className="faint mt-1.5 text-[11px]">Space / Enter</p>
+              <p className="faint mt-1.5 text-[0.75rem]">Space / Enter</p>
             </div>
           )}
 
@@ -239,15 +239,15 @@ export function SrsPanel() {
                             : 'border-good/25 bg-good-soft text-good hover:border-good/50',
                     )}
                   >
-                    <span className="text-[12px] font-semibold">
+                    <span className="text-[0.75rem] font-semibold">
                       {grade[0]!.toUpperCase() + grade.slice(1)}
-                      <span className="faint ml-1 font-mono text-[11px]">{index + 1}</span>
+                      <span className="faint ml-1 font-mono text-[0.75rem]">{index + 1}</span>
                     </span>
-                    <span className="text-[11px] opacity-80">{nextInterval(currentCard, grade)}</span>
+                    <span className="text-[0.75rem] opacity-80">{nextInterval(currentCard, grade)}</span>
                   </button>
                 ))}
               </div>
-              <p className="faint mt-2 text-center text-[11px]">
+              <p className="faint mt-2 text-center text-[0.75rem]">
                 Grade only what you retrieved. “Good” is not a reward for recognising the answer.
               </p>
             </div>
@@ -266,11 +266,11 @@ export function SrsPanel() {
         <section className="card card-pad">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="eyebrow">Today, {new Date().toLocaleDateString(undefined, { weekday: 'long' })}</p>
-              <h2 className="display mt-1 text-[1.4rem] leading-tight font-medium">
+              <h2 className="display text-[1.4rem] leading-tight font-medium">
                 {queue > 0 ? 'Answer from memory.' : 'Queue clear.'}
               </h2>
-              <p className="muted mt-1.5 max-w-md text-[12.5px]">
+              <p className="meta mt-1">Today, {new Date().toLocaleDateString(undefined, { weekday: 'long' })}</p>
+              <p className="muted mt-1.5 max-w-md text-[0.875rem]">
                 {queue > 0
                   ? 'A card counts as learned when you can answer it without looking. Due reviews come first, then new cards.'
                   : 'No scheduled reviews are due and no new cards are waiting. Add cards or enjoy the empty queue.'}
@@ -311,14 +311,14 @@ export function SrsPanel() {
           </div>
 
           {total === 0 ? (
-            <p className="faint mt-3 text-[11px]">
+            <p className="faint mt-3 text-[0.75rem]">
               The deck is empty. Add cards in the Deck tab or import AI-generated JSON.
             </p>
           ) : null}
         </section>
 
         <section className="card card-pad">
-          <SectionHead title="The schedule" eyebrow="Fixed ladder" />
+          <SectionHead title="The schedule" meta="Fixed ladder" />
           <div className="grid grid-cols-5 border-y border-line">
             {[1, 3, 6, 10, 7].map((days, index) => (
               <div
@@ -327,32 +327,32 @@ export function SrsPanel() {
               >
                 <span
                   className={cn(
-                    'display block text-[18px] leading-none font-medium',
+                    'display block text-[1.125rem] leading-none font-medium',
                     index === 4 ? 'text-good' : 'text-t1',
                   )}
                 >
                   {index === 4 ? '∞' : `${days}d`}
                 </span>
-                <span className="faint mt-1 block text-[11px]">step {index + 1}</span>
+                <span className="faint mt-1 block text-[0.75rem]">step {index + 1}</span>
               </div>
             ))}
           </div>
-          <p className="muted mt-3 text-[11.5px] leading-relaxed">
+          <p className="muted mt-3 text-[0.75rem] leading-relaxed">
             Again resets to tomorrow. Hard keeps the current interval. Good advances one step; Easy skips a step.
             The ladder caps at weekly forever.
           </p>
           <div className="mt-3 border-t border-line">
             <div className="flex items-center justify-between gap-3 border-b border-line py-2">
-              <span className="faint text-[11px]">Total lapses</span>
-              <span className="num text-[12px] font-semibold">{lapses}</span>
+              <span className="faint text-[0.75rem]">Total lapses</span>
+              <span className="num text-[0.75rem] font-semibold">{lapses}</span>
             </div>
             <div className="flex items-center justify-between gap-3 border-b border-line py-2">
-              <span className="faint text-[11px]">Cards due today</span>
-              <span className="num text-[12px] font-semibold">{subject.cards.filter((card) => isCardDue(card)).length}</span>
+              <span className="faint text-[0.75rem]">Cards due today</span>
+              <span className="num text-[0.75rem] font-semibold">{subject.cards.filter((card) => isCardDue(card)).length}</span>
             </div>
             <div className="flex items-center justify-between gap-3 border-b border-line py-2">
-              <span className="faint text-[11px]">Next scheduled card</span>
-              <span className="text-[11.5px] font-medium">
+              <span className="faint text-[0.75rem]">Next scheduled card</span>
+              <span className="text-[0.75rem] font-medium">
                 {scheduled.length
                   ? relativeDays(Math.min(...scheduled.map((card) => card.dueAt)))
                   : 'none'}
@@ -362,10 +362,10 @@ export function SrsPanel() {
         </section>
       </div>
 
-      <section className="card card-pad mt-2">
+      <section className="mt-6">
         <SectionHead
           title="Today’s queue"
-          eyebrow="Due first, new second"
+          meta="Due first, new second"
           action={
             due.length > 0 ? (
               <Button size="sm" variant="soft" onClick={() => start('due')}>
@@ -393,12 +393,12 @@ export function SrsPanel() {
                     )}
                     aria-hidden
                   />
-                  <span className="faint text-[11px] tracking-wide">
+                  <span className="faint text-[0.75rem] tracking-wide">
                     {card.dueAt === 0 ? 'New' : 'Due'}
                   </span>
-                  <span className="faint ml-auto text-[11px]">{relativeDays(card.dueAt)}</span>
+                  <span className="faint ml-auto text-[0.75rem]">{relativeDays(card.dueAt)}</span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-[11.5px] font-medium">{card.front}</p>
+                <p className="mt-1 line-clamp-2 text-[0.75rem] font-medium">{card.front}</p>
               </div>
             ))}
           </div>
@@ -421,8 +421,8 @@ function QueueStat({
     tone === 'accent' ? 'text-accent' : tone === 'info' ? 'text-info' : tone === 'good' ? 'text-good' : 'text-t1'
   return (
     <div>
-      <p className="eyebrow truncate">{label}</p>
-      <p className={cn('num mt-1 text-[18px] leading-none font-semibold', colour)}>{value}</p>
+      <p className="meta truncate">{label}</p>
+      <p className={cn('num mt-1 text-[1.125rem] leading-none font-semibold', colour)}>{value}</p>
     </div>
   )
 }

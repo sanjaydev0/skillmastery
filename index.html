@@ -6,7 +6,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0f17" />
+    <meta name="theme-color" content="#0e1b1e" />
     <meta name="color-scheme" content="dark light" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -15,7 +15,7 @@
     <meta name="application-name" content="SkillMastery" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="description" content="SkillMastery — an offline-first control centre for a 24-week Dart, Flutter and UI/UX course, with honest estimates, proof-based mastery and spaced recall." />
-    <title>SkillMastery — Learning Command Center</title>
+    <title>SkillMastery — Learning Programme</title>
     <script>
       // Theme boot before paint. Mirrors the prefs kept in IndexedDB.
       try {
@@ -24,7 +24,7 @@
         document.documentElement.classList.toggle('dark', dark);
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', dark ? '#0b0f17' : '#f8fafc');
+        if (meta) meta.setAttribute('content', dark ? '#0e1b1e' : '#f4f7f6');
       } catch (e) {}
     </script>
     <style>
@@ -33,8 +33,8 @@
         inset: 0;
         display: grid;
         place-items: center;
-        background: #0b0f17;
-        color: #8a958b;
+        background: #0e1b1e;
+        color: #a9bfbb;
         font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
         letter-spacing: 0;
       }
@@ -42,20 +42,20 @@
         width: 34px;
         height: 34px;
         border-radius: 10px;
-        border: 2px solid #e7dc7f;
+        border: 2px solid #f0bd58;
         display: grid;
         place-items: center;
         margin: 0 auto 14px;
-        color: #e7dc7f;
+        color: #f0bd58;
         font-weight: 700;
       }
-      html:not(.dark) #boot { background: #f8fafc; color: #64748b; }
-      html:not(.dark) #boot .mark { border-color: #7a6410; color: #7a6410; }
+      html:not(.dark) #boot { background: #f4f7f6; color: #52666a; }
+      html:not(.dark) #boot .mark { border-color: #d99a2b; color: #76500d; }
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <div id="boot"><div><div class="mark">S</div>Opening your course…</div></div>
+    <div id="boot"><div><div class="mark">S</div>Opening your programme…</div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

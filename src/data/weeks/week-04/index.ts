@@ -39,7 +39,6 @@ const week: WeekContent = {
         "Hierarchy comes from three channels used together: size, weight and contrast. Before: a title at 16px bold and a body at 16px regular. After: a title at 20px semibold, a body at 15px regular and a muted label at 12px. The eye now has an order to follow.",
       transferNote:
         "This is grouping by space rather than decoration; every visual medium uses the same laws.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -68,7 +67,6 @@ const week: WeekContent = {
         "A type scale is a small set of sizes with one ratio. Before: 12, 13, 15, 17 and 19 on one screen. After: 12, 15, 20 and 32. Fewer sizes make the hierarchy louder and the code shorter, because every size becomes a token.",
       transferNote:
         "This is a constraint system for space; every design tool and platform ships the same scale.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -97,7 +95,6 @@ const week: WeekContent = {
         "Five states are five layouts with one frame. Before: a happy path, then a red box pasted over it. After: one frame with a slot for the message, the skeleton and the empty prompt. The frame proves the screen can hold every answer.",
       transferNote:
         "This is designing edge states before the happy path; every platform has the same five.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -126,7 +123,6 @@ const week: WeekContent = {
         "A role name is a promise. `canvas` stays the page colour in both themes, while `blue600` stops being true the moment the theme changes. Before: `Color(0xFF2563EB)`. After: `surface.accent`. The second survives a redesign.",
       transferNote:
         "This is separating a value from its role; CSS variables and iOS asset catalogs do the same.",
-      estMinutes: 90,
       origin: "authored",
     },
     {
@@ -155,7 +151,6 @@ const week: WeekContent = {
         "In the dark theme, height is a lighter fill. Before: three cards with the same fill and a shadow that cannot be seen. After: canvas, then surface, then a lighter surface. The eye reads three levels without a single line.",
       transferNote:
         "This is using lightness to show height; every dark theme does it without shadows.",
-      estMinutes: 45,
       origin: "authored",
     },
     {
@@ -184,7 +179,6 @@ const week: WeekContent = {
         "Muted text is a contrast decision, not a mood. Before: a label at 2.8:1 that looks gentle on a laptop. After: the same label at 4.6:1 with a slightly darker tone. The screen still reads calm, and the label survives daylight.",
       transferNote:
         "This is measuring a visual claim; WCAG runs the same test on every platform.",
-      estMinutes: 75,
       origin: "authored",
     },
     {
@@ -213,7 +207,6 @@ const week: WeekContent = {
         "One screen, one question: can this order be approved? Cut every element that does not answer it. Before: a header, a logo, three badges and a greeting. After: the order total, the stock warning and one action. The answer arrives first.",
       transferNote:
         "This is rebuilding a design system from memory; it works the same for any platform.",
-      estMinutes: 90,
       origin: "authored",
     },
   ],

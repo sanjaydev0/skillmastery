@@ -24,17 +24,17 @@ import { Button, Kbd } from '../../components/ui/primitives'
 
 export function HelpView() {
   const openPalette = useUiStore((state) => state.openPalette)
+  const openSettings = useUiStore((state) => state.openSettings)
 
   return (
     <div>
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">Short answers, no lectures</p>
-          <h1 className="h1 mt-1">Help</h1>
-          <p className="muted mt-1 max-w-2xl text-[13px]">
-            SkillMastery is the control centre, not the classroom. It tells you what to do next, keeps the estimate
-            honest and points you at the real work.
+          <h1 className="h1">Help</h1>
+          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
+            SkillMastery is a self-paced learning programme. It shows the next useful activity, keeps estimates honest and points you at the real work.
           </p>
+          <p className="meta mt-1">Short answers, no lectures</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" icon={<Keyboard size={14} />} onClick={openPalette}>
@@ -46,11 +46,11 @@ export function HelpView() {
         </div>
       </header>
 
-      <section className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="First steps">
-        <Step n={1} title="Open Today" body="See the current week and only today's tasks." href="#/today" />
-        <Step n={2} title="Do the next task" body="Read, build, break and explain. Check it when it is real." href="#/plan" />
-        <Step n={3} title="Clear the checkpoint" body="Rebuild the week's work without notes to unlock the next week." href="#/progress" />
-        <Step n={4} title="Back up" body="Export a JSON copy from Settings. Data lives only on this device." href="#/progress" />
+      <section className="card mt-5 divide-y divide-line overflow-hidden" aria-label="First steps">
+        <Step n={1} title="Open Today" body="See the current lesson and a programme that fits your time." href="#/today" />
+        <Step n={2} title="Do the next Build task" body="Practise or make something, then check it when it is real." href="#/plan" />
+        <Step n={3} title="Clear the checkpoint" body="Finish every Build task, then prove the work without notes." href="#/plan" />
+        <Step n={4} title="Back up" body="Export a JSON copy from Settings. Data lives only on this device." onClick={openSettings} />
       </section>
 
       {/* items-start stops a closed <details> from stretching to the height of
@@ -63,12 +63,10 @@ export function HelpView() {
           defaultOpen
         >
           <p>
-            <strong>Today</strong> reads the current week and shows the tasks scheduled for today's weekday. Days are
-            numbered Monday (Day 1) through Sunday (Day 7).
+            <strong>Today</strong> finds your first unfinished Build lesson and suggests a short programme for the time you choose. Build means practising or making something; Explore means reading, watching, reviewing and comparing.
           </p>
           <p className="mt-2">
-            If today has no tasks, it is a buffer day: catch up, review cards, or open the week and pick the next
-            unfinished task. Nothing is hidden.
+            Lesson slots are not calendar dates. Optional Explore never blocks practical progress, and a missed day never makes you behind.
           </p>
         </Faq>
 
@@ -82,8 +80,7 @@ export function HelpView() {
             That is why totals are ranges too.
           </p>
           <p className="mt-2">
-            A day over your capacity is flagged in the week plan. Move a task to another day or lower the estimate;
-            do not pretend the day is longer.
+            The composer fits whole activities by their upper bounds. If the next Build task is longer than your allowance, it stays visible with its honest range so you can start and finish later.
           </p>
         </Faq>
 
@@ -93,21 +90,28 @@ export function HelpView() {
             and Day 7 is buffer plus checkpoint.
           </p>
           <p className="mt-2">
-            Passive reading is always followed by an active output. Across the six months the balance shifts from
-            roughly half passive to mostly active.
+            Explore prepares and Build proves. Reading and watching are useful learning, but only finished Build tasks and the four-question checkpoint master a week.
           </p>
         </Faq>
 
         <Faq id="capacity" title="How do I change my available time?" icon={<Gauge size={15} />}>
           <p>
-            Set your weekly hours in <strong>Settings → Weekly capacity</strong> (press Manage, change the two sliders,
-            then OK) or during Day 0. There are only two numbers: active hours (building, debugging, testing) and
-            passive hours (reading, notes, videos).
+            Choose 20, 45, 60 or 120 minutes directly on <strong>Today</strong>. The recommendation changes immediately and is announced politely for screen readers.
           </p>
           <p className="mt-2">
-            The week is spread across seven study days, so there is no weekday/weekend split and no buffer day.
-            Capacity belongs to this device and is never replaced by an imported backup. It never appears on the Plan
-            page.
+            <strong>Settings → Learning defaults</strong> changes only the usual starting suggestion on this device. Backups and optional sync never replace that choice or your reading size.
+          </p>
+        </Faq>
+
+        <Faq id="offline" title="What works offline?" icon={<Gauge size={15} />}>
+          <p>
+            The app shell, current lessons, concepts, proofs, notes and the card queue are local and work without a
+            connection. A ready Explore session also survives a reload.
+          </p>
+          <p className="mt-2">
+            External docs, videos, books and design examples need a connection. SkillMastery links to them only when
+            you press Open and never downloads or embeds them in the background. The composer hides external Explore
+            choices while offline and keeps local concept review available.
           </p>
         </Faq>
 
@@ -129,19 +133,23 @@ export function HelpView() {
 
         <Faq id="locked" title="What does “locked” mean?" icon={<Lock size={15} />}>
           <p>
-            A week is locked when the week before it has not been cleared yet. The course is one line, so Week N
-            opens when Week N−1&apos;s checkpoint passes.
+            A week is locked when the previous week is not mastered yet. Mastery means every Build task is checked and
+            the four-question checkpoint passes, or an audited override opens the week.
           </p>
           <p className="mt-2">
-            If you deliberately want to jump ahead, open the week&apos;s <strong>Advanced workshop</strong> and unlock it.
-            The override is visible, and clearing it restores the normal rule.
+            Open the week and read <strong>Before you begin</strong> for its assumed abilities, concepts and review
+            links. If you deliberately want to jump ahead, the <strong>Advanced workshop</strong> can record an
+            override; that override is visible and can be cleared later.
           </p>
         </Faq>
 
         <Faq id="checkpoints" title="How does a checkpoint pass?" icon={<Sparkles size={15} />}>
           <p>
-            A checkpoint is four honest yes/no questions: can you explain it, can you build it, does it look right on
-            the phone, and can you fix it when it breaks?
+            First finish every Build task in the week. Explore tasks are optional and never block the checkpoint.
+          </p>
+          <p className="mt-2">
+            Then answer four honest yes/no questions: can you explain it, can you build it, does it look right on the
+            phone, and can you fix it when it breaks?
           </p>
           <p className="mt-2">
             All four must be yes. A no is useful information, not a failure: it names exactly what to practise before
@@ -168,29 +176,29 @@ export function HelpView() {
 
         <Faq id="no-streak" title="Why is there no streak?" icon={<Timer size={15} />}>
           <p>
-            A streak punishes an ordinary bad week and rewards opening the app over doing the work. This course is six
-            months long, so missing a day is normal.
+            A streak punishes an ordinary bad week and rewards opening the app over doing the work. The programme is
+            self-paced, so a missed day does not move your lesson backwards.
           </p>
           <p className="mt-2">
-            The Overview shows <strong>days recorded</strong>, a plain count of days with evidence. Consistency is a
-            ratio: a missed day lowers it a little, and it never resets to zero. You can pause the course when life
-            interrupts; the course day freezes and nothing is taken away.
+            Progress may show a ratio of days with Build or Explore evidence. A missed day lowers that ratio a little;
+            nothing resets to zero, and the ratio never gates the next lesson. Only Build work and the checkpoint
+            advance the course.
           </p>
         </Faq>
 
         <Faq id="game" title="How does the game layer work?" icon={<Trophy size={15} />}>
           <p>
-            The game layer is a second reading of the same evidence. A checked task is 10 XP, a day with one active
-            task adds 15 XP, a without-notes day proof adds 40 XP, a cleared checkpoint adds 120 XP and a finished week
-            adds 200 XP. XP never comes from opening the app, so it cannot be farmed.
+            The game layer is a second reading of the same evidence. A checked task is 10 XP, a calendar day with one
+            Build task adds 15 XP, a without-notes day proof adds 40 XP, a cleared checkpoint adds 120 XP and a
+            finished week adds 200 XP. XP never comes from opening the app, so it cannot be farmed.
           </p>
           <p className="mt-2">
-            <strong>Levels</strong> start at 100 XP and rise on a fixed table. Your level and today&apos;s XP appear at
-            the top of the Today page, and a level up is announced in a toast.
+            <strong>Levels</strong> start at 100 XP and rise on a fixed table. The level, quests and weekly boss live
+            in the optional Progress panel; they are not part of the Today composer.
           </p>
           <p className="mt-2">
             <strong>Quests</strong> are the day and week goals on the Progress page. A quest marks XP you already
-            earned; it does not pay twice. The <strong>boss</strong> is the current week: every task plus the
+            earned; it does not pay twice. The <strong>boss</strong> is the current week: every Build task plus the
             checkpoint.
           </p>
           <p className="mt-2">
@@ -209,8 +217,8 @@ export function HelpView() {
             proved. It never counts days, streaks, sessions or time in the app.
           </p>
           <p className="mt-2">
-            A missed day cannot take a mark away, and a pause does not reset one. The checklist stays the evidence; a
-            mark is only a second way to read it.
+            A missed day cannot take a mark away. The checklist stays the evidence; a mark is only a second way to
+            read it.
           </p>
         </Faq>
 
@@ -221,7 +229,7 @@ export function HelpView() {
           </p>
           <ol className="mt-2 list-decimal space-y-1.5 pl-4">
             <li>
-              Open <strong>Practice → Deck</strong>. Clear the search and set both filters to <em>All weeks</em> and{' '}
+              Open <strong>Review → Practice → Deck</strong>. Clear the search and set both filters to <em>All weeks</em> and{' '}
               <em>All sources</em> — export uses the current filter.
             </li>
             <li>
@@ -254,7 +262,7 @@ export function HelpView() {
           </p>
           <p className="mt-2">
             <strong>JSON is different.</strong> It never goes into AnkiDroid. Use{' '}
-            <strong>Practice → Deck → Import JSON</strong> to bring generated cards back into SkillMastery; paste an
+            <strong>Review → Practice → Deck → Import JSON</strong> to bring generated cards back into SkillMastery; paste an
             array of objects with <Code>front</Code> and <Code>back</Code>.
           </p>
         </Faq>
@@ -275,7 +283,7 @@ export function HelpView() {
               changes to <em>Key saved</em>.
             </li>
             <li>
-              Open <strong>Practice → Prompts</strong>, pick a skill, choose the week to inject and press{' '}
+              Open <strong>Review → Practice → Prompts</strong>, pick a skill, choose the week to inject and press{' '}
               <strong>Run prompt</strong>.
             </li>
             <li>
@@ -305,26 +313,28 @@ export function HelpView() {
             They are not generated, and the app does not offer to replace them.
           </p>
           <p className="mt-2">
-            For a later week, open <strong>Plan</strong>, then the week. Press <strong>Write the seven cards</strong>.
+            For a later week, open <strong>Course</strong>, then the week. Press <strong>Write the seven cards</strong>.
             The writer reads this week's blueprint, your earlier checkpoints and the failure modes you already met, so
             the week continues your course instead of starting a new one.
           </p>
           <p className="mt-2">
-            A generated week is a draft. You see seven titles, the plan in minutes and anything the checker found. If a
-            card breaks the prose standard, Save stays off until you discard the draft. Warnings about a timer, a
-            forward reference or a missing artefact are advice, so read them before you save.
+            A generated week is a draft. You see seven titles, the Build and Explore evidence and anything the
+            checker found. Task estimate ranges come from the checklist; the writer never adds a second lesson
+            duration. If a card breaks the prose standard, Save stays off until you discard the draft. Warnings about
+            a timer, a forward reference or a missing artefact are advice, so read them before you save.
           </p>
           <p className="mt-2">
             The draft costs one request. Up to 120,000 characters go in, up to 8,000 tokens come back, and the upstream
             call stops at 280 seconds inside a 300-second function. Nothing is saved until you press{' '}
             <strong>Save the seven cards</strong>. <strong>Cancel</strong> or <strong>Discard</strong> writes nothing.
-            Generated cards never earn credit; only a checked task does.
+            Generated cards never earn credit; only a checked task does. A week with no Build task shows a guided
+            warning instead of offering a draft, because cards cannot create evidence.
           </p>
         </Faq>
 
         <Faq id="prompts" title="Can I edit the prompt skills?" icon={<Wand2 size={15} />}>
           <p>
-            Yes. Open <strong>Practice → Prompts</strong>, pick a skill and press <strong>Edit skill</strong>. The
+            Yes. Open <strong>Review → Practice → Prompts</strong>, pick a skill and press <strong>Edit skill</strong>. The
             editor changes the instructions only; week context is still injected at copy or run time.
           </p>
           <p className="mt-2">
@@ -345,7 +355,7 @@ export function HelpView() {
             Clearing browser data or uninstalling the PWA deletes it.
           </p>
           <p className="mt-2">
-            Open <strong>Settings → Data</strong> and export a JSON backup regularly. To move machines, import that
+            Open <strong>Settings → Backup &amp; restore</strong> and export a JSON backup regularly. To move machines, import that
             file on the new device. An older schema is migrated automatically, with a raw pre-migration copy kept
             locally.
           </p>
@@ -357,12 +367,24 @@ export function HelpView() {
 
         <Faq id="reset" title="What happens when I reset progress?" icon={<RotateCcw size={15} />}>
           <p>
-            A week reset clears checks, checkpoint attempts, concept status and card scheduling for that week only.
-            Curriculum text, notes and IDs stay. Subject and full resets follow the same rule at a larger scope.
+            <strong>Review again</strong> opens the relevant Explore and Practice material without erasing evidence.
+            Reset is separate and always warns before it acts.
           </p>
           <p className="mt-2">
-            Reset is undoable in the current session. For anything irreversible, export first. The full reset in
-            Settings keeps your theme, mode and capacity.
+            A <strong>lesson reset</strong> clears that lesson&apos;s Build and Explore checks, its daily proof and its
+            Explore sessions. The week checkpoint, concept history and card scheduling stay.
+          </p>
+          <p className="mt-2">
+            A <strong>week reset</strong> clears all Build and Explore checks, checkpoint attempts and mastery, day
+            proofs, concept proof progress, card scheduling and Explore sessions for that week. Later weeks can lock
+            again. Content, notes and IDs stay.
+          </p>
+          <p className="mt-2">
+            Every reset is undoable in the current session. With optional cloud sync, reset watermarks travel so
+            another device cannot bring cleared evidence back; work recorded after the reset is kept.
+          </p>
+          <p className="mt-2">
+            The full reset in Settings keeps your theme, reading size and usual session allowance.
           </p>
         </Faq>
 
@@ -413,11 +435,16 @@ export function HelpView() {
 
         <Faq id="privacy" title="What leaves this device?" icon={<ShieldCheck size={15} />}>
           <p>
-            Curriculum, progress, notes, cards and prompt edits stay in this browser. There is no account, analytics,
-            cloud sync or time tracking, and this app makes no telemetry requests.
+            Curriculum, progress, notes, cards and prompt edits stay in this browser. There is no account requirement,
+            analytics or time tracking, and this app makes no telemetry requests.
           </p>
           <p className="mt-2">
-            There is exactly one outbound action, and it is optional: pressing <strong>Run prompt</strong> or <strong>Write the
+            Optional cloud sync is off until you sign in with Google in <strong>Settings → Cloud sync</strong>. It
+            uploads progress and day cards to your own Firestore documents. Signing out leaves the local app untouched;
+            the AI key and device-local settings never travel.
+          </p>
+          <p className="mt-2">
+            There is one optional AI action: pressing <strong>Run prompt</strong> or <strong>Write the
             seven cards</strong> sends that prompt to Velona through this app's <Code>/api/chat</Code> function. The function forwards the
             request with your key and returns the answer; it does not write the prompt or key to app storage and does
             not log them. Vercel processes the request in transit like any HTTPS host.
@@ -437,18 +464,18 @@ export function HelpView() {
             Keyboard
           </h2>
         </div>
-        <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-[12px] sm:grid-cols-2">
+        <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-[0.75rem] sm:grid-cols-2">
           <Shortcut keys={['Ctrl', 'K']} label="Search everything" />
           <Shortcut keys={['Ctrl', 'Z']} label="Undo the last change" />
           <Shortcut keys={['Ctrl', 'Shift', 'Z']} label="Redo" />
           <Shortcut keys={['Esc']} label="Close a panel or the palette" />
         </dl>
-        <p className="faint mt-2 text-[11.5px]">On macOS, use ⌘ instead of Ctrl.</p>
+        <p className="faint mt-2 text-[0.75rem]">On macOS, use ⌘ instead of Ctrl.</p>
       </section>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-s1 px-3.5 py-2.5">
-        <p className="faint text-[11px]">Still unsure? Start with Today, then open the week's checkpoint.</p>
-        <button type="button" className="link inline-flex items-center gap-1 text-[11px]" onClick={() => navigate('#/progress')}>
+        <p className="faint text-[0.75rem]">Still unsure? Start with Today, then open the week's checkpoint.</p>
+        <button type="button" className="link inline-flex items-center gap-1 text-[0.75rem]" onClick={() => navigate('#/progress')}>
           See course progress
         </button>
       </div>
@@ -456,15 +483,37 @@ export function HelpView() {
   )
 }
 
-function Step({ n, title, body, href }: { n: number; title: string; body: string; href: string }) {
-  return (
-    <a href={href} className="card card-hover p-3">
-      <span className="grid h-6 w-6 place-items-center rounded-full bg-accent-soft text-[11px] font-bold text-accent-strong">
+function Step({
+  n,
+  title,
+  body,
+  href,
+  onClick,
+}: {
+  n: number
+  title: string
+  body: string
+  href?: string
+  onClick?: () => void
+}) {
+  const className = 'flex min-h-12 items-start gap-3 p-4 text-left transition-colors hover:bg-s2'
+  const content = (
+    <>
+      <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-accent-soft text-[0.75rem] font-bold text-accent-strong">
         {n}
       </span>
-      <p className="mt-2 text-[12.5px] font-semibold">{title}</p>
-      <p className="faint mt-0.5 text-[11.5px] leading-snug">{body}</p>
-    </a>
+      <span>
+        <span className="block text-[0.875rem] font-semibold">{title}</span>
+        <span className="faint mt-0.5 block text-[0.75rem] leading-snug">{body}</span>
+      </span>
+    </>
+  )
+  return href ? (
+    <a href={href} className={className}>{content}</a>
+  ) : (
+    <button type="button" onClick={onClick} className={`${className} w-full`}>
+      {content}
+    </button>
   )
 }
 
@@ -487,10 +536,10 @@ function Faq({
         <span className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-s2 text-t2" aria-hidden>
           {icon}
         </span>
-        <span className="min-w-0 flex-1 text-[12.5px] font-semibold">{title}</span>
+        <span className="min-w-0 flex-1 text-[0.875rem] font-semibold">{title}</span>
         <HelpCircle size={14} className="flex-none text-t3" aria-hidden />
       </summary>
-      <div className="border-t border-line px-3.5 py-3 text-[12.5px] leading-relaxed text-t2">{children}</div>
+      <div className="border-t border-line px-3.5 py-3 text-[0.875rem] leading-relaxed text-t2">{children}</div>
     </details>
   )
 }
@@ -510,6 +559,6 @@ function Shortcut({ keys, label }: { keys: string[]; label: string }) {
 
 function Code({ children }: { children: ReactNode }) {
   return (
-    <code className="rounded bg-s2 px-1 py-0.5 font-mono text-[11.5px] break-words text-t1">{children}</code>
+    <code className="rounded bg-s2 px-1 py-0.5 font-mono text-[0.75rem] break-words text-t1">{children}</code>
   )
 }

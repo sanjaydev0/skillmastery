@@ -26,8 +26,8 @@ export const START_VIEW = { id: 'start', label: 'Day 0', hash: '#/start' } as co
 
 export const VIEWS: { id: ViewName; label: string; hash: string }[] = [
   { id: 'today', label: 'Today', hash: '#/today' },
-  { id: 'plan', label: 'Plan', hash: '#/plan' },
-  { id: 'map', label: 'Concepts', hash: '#/map' },
+  { id: 'plan', label: 'Course', hash: '#/plan' },
+  { id: 'map', label: 'Review', hash: '#/map' },
   { id: 'practice', label: 'Practice', hash: '#/practice' },
   { id: 'library', label: 'Library', hash: '#/library' },
   { id: 'progress', label: 'Progress', hash: '#/progress' },

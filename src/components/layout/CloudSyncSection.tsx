@@ -28,15 +28,15 @@ export function CloudSyncSection() {
     <section aria-labelledby="cloud-sync-heading">
       <SectionHead
         title={<span id="cloud-sync-heading">Cloud sync</span>}
-        eyebrow="Optional, local-first"
+        meta="Optional, local-first"
         description="The app works offline with no account. Sign in only if you want the same progress on your laptop and phone."
       />
 
       <div className="rounded-xl border border-line bg-s2 p-3">
         {!configured ? (
           <>
-            <p className="text-[12px] font-semibold">Not configured on this build</p>
-            <p className="faint mt-1 text-[11.5px] leading-relaxed">
+            <p className="text-[0.75rem] font-semibold">Not configured on this build</p>
+            <p className="faint mt-1 text-[0.75rem] leading-relaxed">
               Add the four public Firebase values (project settings, web app) as Vercel environment
               variables, then redeploy. Nothing is uploaded until those values exist.
             </p>
@@ -47,9 +47,9 @@ export function CloudSyncSection() {
               <div className="flex items-center gap-2">
                 <Cloud size={15} className="text-t2" aria-hidden />
                 <div>
-                  <p className="text-[12px] font-semibold">{email ?? 'Signed in'}</p>
-                  <p className="faint text-[11.5px]">
-                    Last sync {timeLabel(lastSyncedAt)} · merged, never overwritten
+                  <p className="text-[0.75rem] font-semibold">{email ?? 'Signed in'}</p>
+                  <p className="faint text-[0.75rem]">
+                    Last sync {timeLabel(lastSyncedAt)}, merged, never overwritten
                   </p>
                 </div>
               </div>
@@ -67,7 +67,7 @@ export function CloudSyncSection() {
             </div>
 
             {error ? (
-              <p className="mt-2 rounded-lg border border-bad/30 bg-bad-soft px-2 py-1.5 text-[11px] text-t1">
+              <p className="mt-2 rounded-lg border border-bad/30 bg-bad-soft px-2 py-1.5 text-[0.75rem] text-t1">
                 {error}
               </p>
             ) : null}
@@ -94,17 +94,17 @@ export function CloudSyncSection() {
           </>
         ) : (
           <>
-            <p className="text-[12px] font-semibold">Keep progress across devices</p>
-            <p className="faint mt-1 text-[11.5px] leading-relaxed">
+            <p className="text-[0.75rem] font-semibold">Keep progress across devices</p>
+            <p className="faint mt-1 text-[0.75rem] leading-relaxed">
               Use the same Google account on any number of phones and laptops. Checks, proofs,
               cards and day cards merge. Your planner, theme and AI key stay on each device.
             </p>
-            <p className="faint mt-1.5 text-[11px] leading-relaxed">
+            <p className="faint mt-1.5 text-[0.75rem] leading-relaxed">
               Android: if sign-in keeps returning to the app, sign in once in Chrome at
               skillmastery-jay.vercel.app, then reopen the installed app.
             </p>
             {error ? (
-              <p className="mt-2 rounded-lg border border-bad/30 bg-bad-soft px-2 py-1.5 text-[11px] text-t1">
+              <p className="mt-2 rounded-lg border border-bad/30 bg-bad-soft px-2 py-1.5 text-[0.75rem] text-t1">
                 {error}
               </p>
             ) : null}
@@ -121,7 +121,7 @@ export function CloudSyncSection() {
           </>
         )}
 
-        <p className="faint mt-3 border-t border-line pt-2.5 text-[11px] leading-relaxed">
+        <p className="faint mt-3 border-t border-line pt-2.5 text-[0.75rem] leading-relaxed">
           Only progress and day cards are uploaded. The Velona AI key never leaves this device.
           Deleting a week is honoured by the merge; a permanent purge is final.
         </p>

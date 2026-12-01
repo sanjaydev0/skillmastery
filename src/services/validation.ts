@@ -9,8 +9,10 @@ import type {
   Journey,
   MasteryScores,
   PlannerSettings,
+  SessionAllowance,
   Subject,
   TrashEntry,
+  Week,
   Weekday,
 } from '../types/schema'
 import {
@@ -85,7 +87,7 @@ const nodeSchema = z.object({
 const checklistItemSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
-  context: z.enum(['passive', 'active']),
+  context: z.enum(['passive', 'active', 'build', 'explore']),
   tier: z.enum(['A', 'B', 'C']).optional(),
   day: z.number().int().min(0).max(7).optional(),
   minutes: z.number().int().min(0).optional(),
@@ -174,6 +176,7 @@ const weekSchema = z.object({
   prerequisiteWeekIds: z.array(z.string()).default([]),
   checklist: z.array(checklistItemSchema).default([]),
   gate: gateSchema.default({ attempts: [] }),
+  legacyMasteryAt: z.number().optional(),
   capstone: z.string().optional(),
   detail: z.enum(['full', 'compact']).default('compact'),
   review: z
@@ -210,11 +213,38 @@ const resourceSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   url: z.string().url(),
-  kind: z.enum(['docs', 'curriculum', 'article']),
+  kind: z.enum(['docs', 'curriculum', 'article', 'video', 'example']),
   description: z.string().optional(),
   tags: z.array(z.string()).default([]),
   status: z.enum(['toRead', 'reading', 'done']).default('toRead'),
   weekId: z.string().optional(),
+  estimate: z
+    .object({ min: z.number().int().min(0), max: z.number().int().min(0) })
+    .refine((value) => value.max >= value.min, 'estimate.max must be >= estimate.min')
+    .optional(),
+})
+
+const exploreSessionSchema = z.object({
+  id: z.string().min(1),
+  weekId: z.string().min(1),
+  day: z.number().int().min(1).max(7),
+  allowance: z.union([z.literal(20), z.literal(45), z.literal(60), z.literal(120)]),
+  activities: z
+    .array(z.object({ type: z.enum(['task', 'resource', 'concept', 'book']), id: z.string().min(1) }))
+    .max(20)
+    .default([]),
+  status: z.enum(['ready', 'done', 'cleared']),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  completedAt: z.number().optional(),
+  note: z.string().max(1000).optional(),
+})
+
+const progressResetSchema = z.object({
+  scope: z.enum(['week', 'day']),
+  weekId: z.string().min(1),
+  day: z.number().int().min(1).max(7).optional(),
+  at: z.number(),
 })
 
 const bookSchema = z.object({
@@ -243,6 +273,8 @@ const subjectSchema = z.object({
   dayProofs: z.array(dayProofSchema).default([]),
   cards: z.array(cardSchema),
   resources: z.array(resourceSchema),
+  exploreSessions: z.array(exploreSessionSchema).default([]),
+  progressResets: z.array(progressResetSchema).default([]),
   /** v5 import only. The migration turns nodes into concepts and drops them. */
   nodes: z.array(nodeSchema).optional(),
 })
@@ -258,6 +290,7 @@ const prefsSchema = z.object({
   lastExportAt: z.number().optional(),
   lastBackupReminderAt: z.number().optional(),
   localStorageThresholdMB: z.number().min(1).max(5).default(4),
+  textScale: z.union([z.literal(100), z.literal(112), z.literal(125)]).default(100),
 })
 
 const overridesSchema = z.object({
@@ -265,16 +298,15 @@ const overridesSchema = z.object({
 })
 
 /**
- * Capacity is weekly in v4. The four per-day fields are still accepted so a
- * v3 backup keeps its real capacity, then they are folded into the weekly
- * total by `normalisePlanner()` and dropped.
+ * Legacy capacity is accepted so old backups still open, then deliberately
+ * dropped by `normalisePlanner()`. Only the session suggestion remains.
  */
 const plannerSchema = z.object({
   weeklyActiveMinutes: z.number().int().min(0).max(10_080).optional(),
   weeklyPassiveMinutes: z.number().int().min(0).max(10_080).optional(),
-  studyDays: z.array(z.number().int().min(0).max(6)).default([0, 1, 2, 3, 4, 5, 6]),
-  bufferDay: z.number().int().min(0).max(6).nullable().default(null),
-  sessionMinutes: z.number().int().min(5).max(180).default(25),
+  studyDays: z.array(z.number().int().min(0).max(6)).optional(),
+  bufferDay: z.number().int().min(0).max(6).nullable().optional(),
+  sessionMinutes: z.number().int().min(5).max(180).default(45),
   weekdayActiveMinutes: z.number().int().min(0).max(720).optional(),
   weekdayPassiveMinutes: z.number().int().min(0).max(720).optional(),
   weekendActiveMinutes: z.number().int().min(0).max(720).optional(),
@@ -296,7 +328,8 @@ const dayPlanSchema = z.object({
   direction: z.string().default(''),
   designNote: z.string().default(''),
   transferNote: z.string().max(180).optional(),
-  estMinutes: z.number().int().min(0).max(600).default(60),
+  /** Legacy v1–v9 lesson-minute field. Accepted on import, never generated or displayed. */
+  estMinutes: z.number().int().min(0).max(600).optional(),
   origin: z.enum(['authored', 'ai', 'user']).default('user'),
   model: z.string().optional(),
   generatedAt: z.number().optional(),
@@ -357,8 +390,8 @@ export const appDataSchema = z.object({
   dailyLog: z.record(z.string(), dayLogSchema).default({}),
   bugLog: z.record(z.string(), z.string().max(280)).default({}),
   overrides: overridesSchema.default({ weeks: {} }),
-  prefs: prefsSchema.default({ theme: 'dark', mode: 'active', sidebarCollapsed: false, localStorageThresholdMB: 4 }),
-  planner: plannerSchema.default(() => ({ ...DEFAULT_PLANNER, studyDays: [...DEFAULT_PLANNER.studyDays] })),
+  prefs: prefsSchema.default({ theme: 'dark', mode: 'active', sidebarCollapsed: false, localStorageThresholdMB: 4, textScale: 100 }),
+  planner: plannerSchema.default(() => ({ ...DEFAULT_PLANNER })),
   promptOverrides: z.record(z.string(), z.string().max(PROMPT_TEMPLATE_MAX_CHARS)).default({}),
   journey: journeySchema.default(() => ({ ...DEFAULT_JOURNEY, pauses: [] })),
   dayPlans: z.record(z.string(), z.array(dayPlanSchema)).default({}),
@@ -396,7 +429,11 @@ export type MigratableAppData = Omit<
       Partial<Pick<Subject, 'concepts' | 'dayProofs'>> & { nodes?: LegacyKnowledgeNode[] }
   >
   planner?: Partial<PlannerSettings> & {
-    /** v3 per-day capacity, folded into the weekly total on upgrade. */
+    /** Legacy capacity is accepted on import and deliberately discarded. */
+    weeklyActiveMinutes?: number
+    weeklyPassiveMinutes?: number
+    studyDays?: number[]
+    bufferDay?: number | null
     weekdayActiveMinutes?: number
     weekdayPassiveMinutes?: number
     weekendActiveMinutes?: number
@@ -410,88 +447,17 @@ export type MigratableAppData = Omit<
   trash?: Array<TrashEntry | { kind: 'node' }>
 }
 
-const LEGACY_WEEKDAY_ACTIVE = 90
-const LEGACY_WEEKDAY_PASSIVE = 45
-const LEGACY_WEEKEND_ACTIVE = 120
-const LEGACY_WEEKEND_PASSIVE = 60
-
-function clampInt(value: number, min: number, max: number): number {
-  if (!Number.isFinite(value)) return min
-  return Math.max(min, Math.min(max, Math.round(value)))
+function sessionAllowance(value: number | undefined): SessionAllowance {
+  if (value === undefined || !Number.isFinite(value)) return DEFAULT_PLANNER.sessionMinutes
+  const allowances: SessionAllowance[] = [20, 45, 60, 120]
+  return allowances.reduce((nearest, candidate) =>
+    Math.abs(candidate - value) < Math.abs(nearest - value) ? candidate : nearest,
+  )
 }
 
-function uniqueWeekdays(days: number[]): Weekday[] {
-  return [...new Set(days)]
-    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
-    .sort((a, b) => a - b) as Weekday[]
-}
-
-/**
- * Capacity moved from four per-day numbers to two weekly totals in v4. A v3
- * payload is converted from five weekdays plus two weekend days, so nobody
- * loses the capacity they had actually configured.
- */
+/** Legacy capacity fields are import-only; only the session suggestion survives. */
 export function normalisePlanner(raw: MigratableAppData['planner']): PlannerSettings {
-  const source = raw ?? {}
-  // Only a payload that actually carried per-day numbers gets converted. A
-  // payload with no planner at all should receive today's defaults, not a
-  // conversion of defaults from two versions ago.
-  const hasLegacyCapacity = [
-    source.weekdayActiveMinutes,
-    source.weekdayPassiveMinutes,
-    source.weekendActiveMinutes,
-    source.weekendPassiveMinutes,
-  ].some((value) => typeof value === 'number')
-
-  const weeklyActiveMinutes = clampInt(
-    source.weeklyActiveMinutes ??
-      (hasLegacyCapacity
-        ? (source.weekdayActiveMinutes ?? LEGACY_WEEKDAY_ACTIVE) * 5 +
-          (source.weekendActiveMinutes ?? LEGACY_WEEKEND_ACTIVE) * 2
-        : DEFAULT_PLANNER.weeklyActiveMinutes),
-    0,
-    10_080,
-  )
-  const weeklyPassiveMinutes = clampInt(
-    source.weeklyPassiveMinutes ??
-      (hasLegacyCapacity
-        ? (source.weekdayPassiveMinutes ?? LEGACY_WEEKDAY_PASSIVE) * 5 +
-          (source.weekendPassiveMinutes ?? LEGACY_WEEKEND_PASSIVE) * 2
-        : DEFAULT_PLANNER.weeklyPassiveMinutes),
-    0,
-    10_080,
-  )
-
-  let studyDays = uniqueWeekdays(source.studyDays ?? DEFAULT_PLANNER.studyDays)
-  let bufferDay =
-    source.bufferDay === null || source.bufferDay === undefined ? null : (source.bufferDay as Weekday)
-
-  // Seven study days leave nothing for a buffer: the buffer is dropped rather
-  // than silently removing a day the learner asked to study.
-  if (studyDays.length >= 7) {
-    bufferDay = null
-  }
-  // A buffer day that is also a study day would double-count capacity.
-  if (bufferDay !== null) {
-    const pruned = studyDays.filter((day) => day !== bufferDay)
-    if (pruned.length > 0) {
-      studyDays = pruned
-    } else {
-      bufferDay = null
-    }
-  }
-  if (studyDays.length === 0) {
-    studyDays = [...DEFAULT_PLANNER.studyDays]
-    bufferDay = null
-  }
-
-  return {
-    weeklyActiveMinutes,
-    weeklyPassiveMinutes,
-    studyDays,
-    bufferDay,
-    sessionMinutes: clampInt(source.sessionMinutes ?? DEFAULT_PLANNER.sessionMinutes, 5, 180),
-  }
+  return { sessionMinutes: sessionAllowance(raw?.sessionMinutes) }
 }
 
 export function normaliseJourney(raw: MigratableAppData['journey']): Journey {
@@ -556,22 +522,36 @@ function normaliseChecklistDay(raw: number | undefined): DaySlot | undefined {
   return undefined
 }
 
-function normaliseSubjects(subjects: Subject[], fillMissingDays: boolean): Subject[] {
+function normaliseWeek(week: Week, fillMissingDays: boolean, legacyV10: boolean): Week {
+  const checklist = week.checklist.map((item, index): ChecklistItem => {
+    const fallback = fillMissingDays ? (index % 7) + 1 : undefined
+    const day = normaliseChecklistDay(item.day ?? fallback)
+    const estimate = item.estimate ?? estimateForMinutes(item.minutes)
+    const legacyContext = (item as unknown as { context: string }).context
+    return {
+      ...item,
+      context: legacyContext === 'active' || legacyContext === 'build' ? 'build' : 'explore',
+      ...(day === undefined ? {} : { day }),
+      ...(estimate.max > 0 ? { estimate } : {}),
+    }
+  })
+  const needsLegacyMastery =
+    legacyV10 &&
+    week.gate.passedAt !== undefined &&
+    (checklist.length === 0 || checklist.some((item) => item.context === 'build' && !item.done))
+  return {
+    ...week,
+    checklist,
+    ...(needsLegacyMastery ? { legacyMasteryAt: week.gate.passedAt } : {}),
+  }
+}
+
+function normaliseSubjects(subjects: Subject[], fillMissingDays: boolean, legacyV10: boolean): Subject[] {
   return subjects.map((subject) => ({
     ...subject,
-    weeks: subject.weeks.map((week) => ({
-      ...week,
-      checklist: week.checklist.map((item, index): ChecklistItem => {
-        const fallback = fillMissingDays ? (index % 7) + 1 : undefined
-        const day = normaliseChecklistDay(item.day ?? fallback)
-        const estimate = item.estimate ?? estimateForMinutes(item.minutes)
-        return {
-          ...item,
-          ...(day === undefined ? {} : { day }),
-          ...(estimate.max > 0 ? { estimate } : {}),
-        }
-      }),
-    })),
+    exploreSessions: subject.exploreSessions ?? [],
+    progressResets: subject.progressResets ?? [],
+    weeks: subject.weeks.map((week) => normaliseWeek(week, fillMissingDays, legacyV10)),
   }))
 }
 
@@ -671,18 +651,35 @@ export function migrateAppData(input: MigratableAppData): AppData {
   // Schema v8: a one-line bug log, keyed by local date. Older payloads simply
   // start empty rather than being rejected.
   const bugLog = input.bugLog ?? {}
-  // Concept trash entries died with the graph; a deleted week keeps its own
-  // concepts inside its payload.
-  const trash = (input.trash ?? [])
-    .filter((entry) => entry.kind !== 'node')
-    .slice(0, TRASH_LIMIT)
   // The v6 concept/gate conversion must only run for pre-v6 payloads. Bumping
   // the schema version must not re-run an older step against newer data.
   const legacyV6 = input.schemaVersion < 6
+  const legacyV10 = input.schemaVersion < 10
   const subjects = migrateSubjectsV6(
-    normaliseSubjects(input.subjects as Subject[], legacyV6),
+    normaliseSubjects(input.subjects as Subject[], legacyV6, legacyV10),
     legacyV6,
   )
+  // Concept trash entries died with the graph; a deleted week keeps its own
+  // concepts inside its payload. A restorable week/track is migrated too, so
+  // restoring old content never reintroduces active/passive task values.
+  const trash = (input.trash ?? [])
+    .filter((entry) => entry.kind !== 'node')
+    .slice(0, TRASH_LIMIT)
+    .map((entry) => {
+      if (entry.kind === 'week') {
+        return {
+          ...entry,
+          payload: normaliseWeek(entry.payload as Week, legacyV6, legacyV10),
+        }
+      }
+      if (entry.kind === 'subject') {
+        return {
+          ...entry,
+          payload: normaliseSubjects([entry.payload as Subject], legacyV6, legacyV10)[0]!,
+        }
+      }
+      return entry
+    })
 
   if (input.schemaVersion >= SCHEMA_VERSION) {
     return { ...input, subjects, planner, promptOverrides, journey, dayPlans, trash, bugLog }

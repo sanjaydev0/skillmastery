@@ -44,7 +44,6 @@ export const weekOneDayPlans: DayPlan[] = [
       'A profile card is a tiny table, even when it is plain text. Put every label at the same left edge and every value at the same second edge. Before: `name Aarav, 13, 7`. After: three lines with labels in one column. The second version lets a reader scan values without reading the labels again.',
     transferNote:
       'This is a typed box for one value; TypeScript, Rust and Swift all check the same rule.',
-    estMinutes: 80,
     origin: 'authored',
   },
   {
@@ -74,7 +73,6 @@ export const weekOneDayPlans: DayPlan[] = [
       'A receipt shows one amount in two forms: whole paise in the code and rupees with two decimals on the screen. Format at the edge. Before: `19.990000000000002`. After: `₹19.99`. The reader sees money, not a floating-point error, and the ledger still holds an exact int.',
     transferNote:
       'This is exact integer money with conversion at the edge; every language with floats needs the same trick.',
-    estMinutes: 85,
     origin: 'authored',
   },
   {
@@ -102,7 +100,6 @@ export const weekOneDayPlans: DayPlan[] = [
       'An error message is part of the interface. Put it where the input is, one line under the field, and say what to do. Before: `Invalid input.` After: `Enter a price like 19.99.` The second line names the shape of a correct answer. The reader can fix the problem without guessing.',
     transferNote:
       'This is parsing that is allowed to fail; Go returns an error and Rust returns an Option for the same reason.',
-    estMinutes: 85,
     origin: 'authored',
   },
   {
@@ -131,7 +128,6 @@ export const weekOneDayPlans: DayPlan[] = [
       'The balance is the one loud number on the screen. Make it 32px and semibold, and make the labels 13px and muted. Before: every line at 24px, so the eye has no anchor. After: one number at 32px, entries at 13px. The reader answers “how much is left?” in one glance.',
     transferNote:
       'This is a fold over a list; JavaScript reduce and Python sum run the same shape.',
-    estMinutes: 85,
     origin: 'authored',
   },
   {
@@ -160,7 +156,6 @@ export const weekOneDayPlans: DayPlan[] = [
       'An error state is a screen, not a gap. Show the same layout with a short message in the space where the result would be. Before: a blank receipt and a console trace. After: the receipt frame with `Enter an amount above zero.` The reader sees a place to fix, not a broken app.',
     transferNote:
       'This is a claim with a check; every language ships a test runner for the same idea.',
-    estMinutes: 65,
     origin: 'authored',
   },
   {
@@ -190,7 +185,6 @@ export const weekOneDayPlans: DayPlan[] = [
       'Alignment is a reading aid. A receipt with labels at one edge and amounts at another lets the eye compare numbers without reading words. Before: `Lunch - 450` and `Bus - 120` in a ragged list. After: two columns with the amounts right-aligned. The decimal points line up, so the largest spend is visible first.',
     transferNote:
       'This is a save point with a message; Git history works the same in every language and editor.',
-    estMinutes: 100,
     origin: 'authored',
   },
   {
@@ -219,7 +213,6 @@ export const weekOneDayPlans: DayPlan[] = [
       'The week’s artefact answers one question: how much money do I have? A date, a greeting and a logo do not help. Before: six lines of decoration above the balance. After: balance first, last three entries under it. Cut until the answer is the first line the reader sees.',
     transferNote:
       'This is active recall rather than rereading; it works the same for a language, a piano or a poem.',
-    estMinutes: 90,
     origin: 'authored',
   },
 ]

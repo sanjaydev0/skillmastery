@@ -114,17 +114,145 @@ describe('cloud sync merge', () => {
   it('keeps device-local planning, theme and prompt edits', () => {
     const local = seed()
     const remote = seed()
-    local.planner.weeklyActiveMinutes = 600
+    local.planner.sessionMinutes = 60
     local.prefs.theme = 'light'
     local.promptOverrides['skill-x'] = 'local edit'
-    remote.planner.weeklyActiveMinutes = 720
+    remote.planner.sessionMinutes = 120
     remote.prefs.theme = 'dark'
     remote.promptOverrides['skill-x'] = 'remote edit'
 
     const merged = mergeAppData(local, remote)
-    expect(merged.planner.weeklyActiveMinutes).toBe(600)
+    expect(merged.planner.sessionMinutes).toBe(60)
     expect(merged.prefs.theme).toBe('light')
     expect(merged.promptOverrides['skill-x']).toBe('local edit')
+  })
+
+  it('does not resurrect evidence covered by a newer week reset', () => {
+    const local = seed()
+    const remote = seed()
+    const weekId = local.subjects[0]!.weeks[0]!.id
+    local.subjects[0]!.progressResets = [{ scope: 'week', weekId, at: 1000 }]
+
+    const remoteSubject = remote.subjects[0]!
+    const remoteWeek = remoteSubject.weeks[0]!
+    remoteWeek.checklist = remoteWeek.checklist.map((item) => ({
+      ...item,
+      done: true,
+      doneAt: 100,
+      touchedAt: 100,
+    }))
+    remoteWeek.gate = {
+      attempts: [
+        {
+          at: 100,
+          passed: true,
+          checks: { explain: true, build: true, finish: true, debug: true },
+        },
+      ],
+      passedAt: 100,
+      checks: { explain: true, build: true, finish: true, debug: true },
+    }
+    remoteSubject.dayProofs = [{ weekId, day: 1, at: 100, outcome: 'cold' }]
+    remoteSubject.concepts = remoteSubject.concepts.map((concept) =>
+      concept.weekId === weekId
+        ? {
+            ...concept,
+            checks: [{ at: 100, outcome: 'cold' as const }],
+            step: 0,
+            dueAt: 500,
+            updatedAt: 100,
+          }
+        : concept,
+    )
+    remoteSubject.cards = remoteSubject.cards.map((card) =>
+      card.weekId === weekId
+        ? { ...card, scheduleStep: 2, dueAt: 500, reviews: 2, updatedAt: 100 }
+        : card,
+    )
+    remoteSubject.exploreSessions = [
+      {
+        id: 's1',
+        weekId,
+        day: 1,
+        allowance: 45,
+        activities: [],
+        status: 'done',
+        createdAt: 100,
+        updatedAt: 100,
+        completedAt: 100,
+      },
+    ]
+
+    const merged = mergeAppData(local, remote).subjects[0]!
+    expect(merged.weeks[0]!.checklist.every((item) => !item.done)).toBe(true)
+    expect(merged.weeks[0]!.gate.passedAt).toBeUndefined()
+    expect(merged.dayProofs).toEqual([])
+    expect(merged.concepts.find((concept) => concept.weekId === weekId)?.checks).toEqual([])
+    expect(merged.cards.find((card) => card.weekId === weekId)?.reviews).toBe(0)
+    expect(merged.exploreSessions[0]!.status).toBe('cleared')
+  })
+
+  it('keeps evidence created after a reset watermark', () => {
+    const local = seed()
+    const remote = seed()
+    const weekId = local.subjects[0]!.weeks[0]!.id
+    local.subjects[0]!.progressResets = [{ scope: 'week', weekId, at: 1000 }]
+    const remoteWeek = remote.subjects[0]!.weeks[0]!
+    const build = remoteWeek.checklist.find((item) => item.context === 'build')!
+    remoteWeek.checklist = remoteWeek.checklist.map((item) =>
+      item.id === build.id
+        ? { ...item, done: true, doneAt: 2000, touchedAt: 2000 }
+        : item,
+    )
+    remote.subjects[0]!.exploreSessions = [
+      {
+        id: 's1',
+        weekId,
+        day: 1,
+        allowance: 45,
+        activities: [],
+        status: 'done',
+        createdAt: 1500,
+        updatedAt: 2000,
+        completedAt: 2000,
+      },
+    ]
+
+    const merged = mergeAppData(local, remote).subjects[0]!
+    expect(merged.weeks[0]!.checklist.find((item) => item.id === build.id)?.done).toBe(true)
+    expect(merged.exploreSessions[0]!.status).toBe('done')
+  })
+
+  it('keeps the newest Explore session state and the earliest creation time', () => {
+    const local = seed()
+    const remote = seed()
+    const weekId = local.subjects[0]!.weeks[0]!.id
+    const base = {
+      id: 'session-shared',
+      weekId,
+      day: 1 as const,
+      allowance: 45 as const,
+      activities: [],
+      status: 'ready' as const,
+      createdAt: 100,
+      updatedAt: 100,
+    }
+    local.subjects[0]!.exploreSessions = [{ ...base, createdAt: 50, updatedAt: 100 }]
+    remote.subjects[0]!.exploreSessions = [
+      {
+        ...base,
+        createdAt: 100,
+        updatedAt: 300,
+        status: 'done',
+        completedAt: 300,
+      },
+    ]
+
+    const merged = mergeAppData(local, remote).subjects[0]!
+    const session = merged.exploreSessions.find((entry) => entry.id === base.id)!
+    expect(session.status).toBe('done')
+    expect(session.completedAt).toBe(300)
+    expect(session.createdAt).toBe(50)
   })
 
   it('unions daily items and fills missing bug notes without overwriting today', () => {

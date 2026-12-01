@@ -19,16 +19,16 @@ SkillMastery is an offline-first React PWA that acts as a control centre for a s
 
 It is **not** a course player, code editor, terminal, or cloud account. It stores progress locally, shows the next real task, keeps estimates honest, and points at external docs, GitHub and AnkiDroid.
 
-One 24-week track is bundled (Flutter, Dart and High-Craft UI/UX). Weeks 1 and 2 are fully authored as seven day cards each. Weeks 3–24 draw their weekly brief from the blueprint and gain day cards when a week module is written.
+One 24-week track is bundled (Flutter, Dart and High-Craft UI/UX). Weeks 1–6 have authored seven-day modules. Weeks 7–24 draw their weekly brief from the blueprint and gain day cards when a week module is written.
 
-The guided course adds a start-date clock, pausable progress, weekly capacity, restorable deletion and an editorial day-card layer. Schema is v9. The record book is a linear route, a read-only concept index, and two kinds of proof: the daily answer and the four-question weekly checkpoint.
+The programme is self-paced and mastery-based. Each week has seven lesson slots rather than calendar dates. The current position is the first unfinished Build lesson; optional Explore supports it but never advances the week. Schema is v10. The record book is a linear route, a read-only concept index, Explore sessions, and two kinds of proof: the daily answer and the four-question weekly checkpoint.
 
 **What is built:**
 
-- Local-first foundation, honest estimates, the seven-view shell, the command palette and the mobile shell.
-- Authored Weeks 1–2, the 24-week blueprint, Help, the resource library and the optional AI prompt runner.
-- Guided course: Day 0 and the start clock, pause and resume, the day-card layer, a reviewed draft flow for AI week generation, the three-thread syllabus, derived progress marks and a restorable trash.
-- The record book: a derived concept index, the daily proof, the four-question weekly checkpoint, the review queue and the Markdown export.
+- Local-first foundation, honest estimates, the Learning Programme shell, the command palette and the mobile PWA.
+- Authored Weeks 1–6, the 24-week blueprint, Help, the resource library and the optional AI prompt runner.
+- Self-paced course: short setup, the vertical/horizontal session composer, Build/Explore recommendations, the day-card layer, a reviewed draft flow for AI week generation, the three-thread syllabus, prerequisites, derived marks, scoped reset watermarks and a restorable trash.
+- The record book: a derived concept index, the daily proof, the four-question weekly checkpoint, the review queue, estimate-aware Obsidian/record exports and optional sync.
 - **Not built:** a native Android companion and a second language track. Do not assume either exists.
 
 ---
@@ -102,7 +102,7 @@ public/                  Icons, manifest assets
 docs/source/             Long-form course source (not shipped)
 ```
 
-**Routing** is hash-based in `src/lib/router.ts`. The canonical views are `today`, `plan`, `map`, `practice`, `library`, `progress`, `help`. Legacy hashes (`overview`, `curriculum`, `nodes`, `recall`, `vault`) must keep working. Week detail is `#/plan/<weekId>`; concept detail is `#/concept/<id>`, and `#/map` is the concept index (the old `#/node/<id>` hash still opens the same record).
+**Routing** is hash-based in `src/lib/router.ts`. The canonical views are `today`, `plan` (Course), `map` (Review concepts), `practice` (Review practice), `library`, `progress`, `help` and the short `start` setup. Desktop navigation is Today/Course/Review/Library/Progress; the phone has Today/Course/Review/More. Legacy hashes (`overview`, `curriculum`, `nodes`, `recall`, `vault`) must keep working. Week detail is `#/plan/<weekId>`; concept detail is `#/concept/<id>`, and the old `#/node/<id>` hash still opens the same record.
 
 **State** is one Zustand store (`AppStore`) plus a small UI store for sheets, palette and toasts. Engine functions are pure and independently tested. Do not put derived totals into storage.
 
@@ -110,34 +110,35 @@ docs/source/             Long-form course source (not shipped)
 
 ## 5. Data model and invariants
 
-Schema: `SCHEMA_VERSION = 9`, `SEED_VERSION = 12` in `src/types/schema.ts`.
+Schema: `SCHEMA_VERSION = 10`, `SEED_VERSION = 13` in `src/types/schema.ts`.
 
 `AppData` contains:
 
-- `subjects[]` — each with phases, weeks, concepts, day proofs, cards and resources.
+- `subjects[]` — each with phases, weeks, concepts, day proofs, cards, resources, `exploreSessions` and `progressResets`.
 - `books[]` — the shared 30-minute canon.
 - `dailyLog`, `overrides`, `prefs`, `planner`.
 - `promptOverrides` — edited prompt skills keyed by authored prompt id. Included in backups.
-- `journey` — the course clock: `startedAt`, `startWeekday`, `pauses[]`, `gameLayer`, `onboardedAt`.
+- `journey` — legacy start/pause history and the optional game layer. Dates are completion history only and never drive progression.
 - `dayPlans` — editorial cards keyed by week id, seven per week. Absent weeks are generation-ready.
 - `trash` — the last 20 deletions, restorable. A purged week also drops its day cards.
 - `activeSubjectId`, `schemaVersion`, `seedVersion`, timestamps.
 
 Rules:
 
-1. **Estimates** live on `ChecklistItem.estimate` (`{ min, max }`). A legacy `minutes` field is a fallback only. `estimateOf()` handles the fallback; `formatEstimate()` renders a task range; `formatTotal()` renders any aggregate.
-2. **Completion credit.** Checking a task adds its full estimate range to the completed total for the day, week and course. The planned total stays fixed; unchecking removes the credit. Do not add a separate “actual time” field.
-3. **Weekdays and day slots.** `Weekday` is `0 = Sunday … 6 = Saturday`, matching `Date.getDay()`, and is used by the planner. `ChecklistItem.day` and `DayPlan.day` are day slots 1–7 inside the course week, so Day 1 stays Day 1 even when it is a Wednesday. Derive the real weekday with `weekdayOfSlot(journey.startWeekday, slot)`. Display strips are Monday-first; use `weekdayOf()` / the ordered helpers. Do not flip these by hand.
-4. **Capacity** lives in `planner` and is device-local. It is two weekly totals (`weeklyActiveMinutes`, `weeklyPassiveMinutes`) split across `studyDays`; `dailyCapacity()` is the only divisor. Importing a backup must not replace it. `resetToSeed` keeps the current planner and theme. The default is 720 active / 420 passive over seven days: 103 / 60 per day.
-5. **Gating.** A week opens when the previous week's checkpoint passed, or when an audited override exists. The checkpoint passes only when all four yes/no answers are yes (`explain`, `build`, `finish`, `debug`). Never add a silent bypass.
+1. **Estimates** live on `ChecklistItem.estimate` (`{ min, max }`). A legacy `minutes` field is a fallback only. `estimateOf()` handles the fallback; `formatEstimate()` renders a task range; `formatTotal()` renders any aggregate. `DayPlan.estMinutes` is import-only legacy and is never displayed or used for fit.
+2. **Completion credit.** Checking a task adds its full estimate range to the completed total for the relevant Build or Explore kind. The planned total stays fixed; unchecking removes the credit. Do not add a separate “actual time” field.
+3. **Lesson slots.** `ChecklistItem.day` and `DayPlan.day` are slots 1–7 inside the week, not weekdays. `journey.startWeekday` may label a legacy weekday but never advances the current lesson. Two fields called “day” must not be conflated.
+4. **Device-local defaults.** `planner` holds only `sessionMinutes` (`20 | 45 | 60 | 120`); it shapes the composer's first suggestion. Importing a backup or resetting never replaces it. `AppPrefs.textScale` (`100 | 112 | 125`) is also device-local. There is no weekly capacity contract.
+5. **Gating and mastery.** A week is available when the previous week is mastered or an audited override exists. A week is mastered when every Build task is checked and all four checkpoint answers are yes (`explain`, `build`, `finish`, `debug`). Explore never opens a week. A zero-Build week cannot pass. `legacyMasteryAt` preserves a pre-v10 passed week.
 6. **Proof is earned, never guessed.** A concept carries only its `checks` and a review date; a day carries one `DayProof` (`cold`, `warm`, `failed`). Only `cold` advances the proof ladder (`1, 3, 7, 14, 30, 60` days). There is no 1–5 score, no manual mastery button and no second ledger.
 7. **Cards** use the fixed ladder `1 / 3 / 6 / 10 / 7 days` (`SRS_INTERVALS`). `scheduleStep` indexes it; `dueAt` is epoch ms. Review grades map through `gradeCard`.
-8. **Resources** are `docs | curriculum | article`; books are separate. Do not merge them into one entity.
+8. **Explore sessions and resources.** A done `ExploreSession` records an intention and typed activity references, never elapsed time. Ready and cleared sessions are not evidence. Resources are `docs | curriculum | article | video | example`, with an optional estimate; books are separate. Unknown-length resources are not auto-fitted.
 9. **Prompt skills** are authored in `src/data/prompts.ts`; learner edits live in `AppData.promptOverrides` and win a backup merge. The Velona key is not AppData: it lives only under `skillmastery:ai-key` in localStorage and never enters a backup or export.
-10. **Day cards are stored, rollups are derived.** `dayPlans[weekId]` holds the editorial layer; `summariseWeek`/`summariseSubject` are the only places that compute capacity, totals and overload. Never store a computed total.
-11. **The clock is derived, the start date is stored.** `courseDay()`, `courseWeek()` and `consistency()` in `src/lib/courseClock.ts` read `journey`. A pause starts the next calendar day, so pausing never moves the course day backwards. Consistency is a ratio, never a streak.
-12. **Marks are derived, never stored.** `milestonesFor()` in `src/engine/milestones.ts` reads checked tasks, passed checkpoints and proved concepts. A mark never counts days, sessions or streaks, so a pause cannot remove one. `journey.gameLayer` only hides the surface.
-13. **The game layer is derived too.** `gameStatsFor()` in `src/engine/gamification.ts` pays 10 XP per checked task, one 15 XP active-day bonus per calendar day, 40 XP per cold day proof, 120 XP per cleared checkpoint and 200 XP per finished week. Quests and the boss restate that XP; they never pay a second time. `journey.gameLayer` hides Today's strip and the Progress panel without changing a number.
+10. **Day cards are stored, rollups are derived.** `dayPlans[weekId]` holds the editorial layer; `summariseWeek`/`summariseSubject` derive Build and Explore ranges. Never store a computed total.
+11. **Resets are scoped watermarks.** `ProgressReset` records a week or a week-and-lesson reset. The pure reset path clears only that scope, marks matching Explore sessions cleared, and is applied after sync merge. Evidence written after the watermark survives. Undo covers the local action.
+12. **Marks are derived, never stored.** `milestonesFor()` reads checked tasks, passed checkpoints and proved concepts. A mark never counts days, sessions or streaks.
+13. **The game layer is derived and optional.** `gameStatsFor()` pays 10 XP per checked task, one 15 XP Build-day bonus per calendar day, 40 XP per cold day proof, 120 XP per cleared checkpoint and 200 XP per finished week. It never pays a second time and is off in Today by default.
+14. **Consistency and journey history are not progression.** A ratio of days with Build or Explore evidence may be shown, but no streak, elapsed day count or pause state gates a lesson. Migrated journey dates remain import-only.
 
 ### Persistence
 
@@ -147,27 +148,28 @@ Rules:
 - Boot: `loadPersisted()` chooses the newest valid copy; invalid data is quarantined and a fresh seed opens with an explicit warning.
 - Autosave debounces 500ms, flushes on `pagehide` and visibility change, and mirrors immediately.
 - Export is schema-validated on import. Replace and merge are different operations; merge keeps the higher book chapter, unions daily log items, and lets this device's prompt-skill edits win while incoming files only fill gaps.
-- Undo history is **session-only**, 50 entries, and excludes preferences and navigation. It includes prompt-skill edits. Persisted reset checkpoints are a future feature; do not claim they exist.
-- Undo also covers the course clock, day cards, track deletion and restore. Deleting a week records its concepts, cards and day proofs in `trash`, so a restore returns the record as it was.
-- Seed upgrades are non-destructive: `refreshSeedContent()` refreshes authored weeks, preserves checks, gate attempts, notes, overrides and user-added weeks/items, and appends new seed resources without touching reading status or user-added links. Authored seed ids ending in `-cN` are replaced by matching day + active/passive task. Removed seed resources are never deleted.
+- Undo history is **session-only**, 50 entries, and excludes preferences and navigation. It includes prompt-skill edits and covers Explore sessions, scoped resets, day cards, track deletion and restore. Reset watermarks persist in `AppData`; Undo restores the local action. Do not claim persisted undo checkpoints.
+- Deleting a week records its concepts, cards and day proofs in `trash`, so a restore returns the record as it was.
+- Seed upgrades are non-destructive: `refreshSeedContent()` refreshes authored weeks, preserves checks, gate attempts, notes, overrides, Explore sessions, reset watermarks and user-added weeks/items, and appends new seed resources without touching reading status or user-added links. Authored seed ids ending in `-cN` are replaced by matching day + Build/Explore task. Removed seed resources are never deleted.
 
 ### Optional cloud sync
 
 - **Opt-in only.** `src/services/cloudSync.ts` starts inert unless the four public `VITE_FIREBASE_*` values exist. Signing out leaves the local app untouched.
 - **Documents.** `users/{uid}/state/core` holds AppData without `dayPlans`; `users/{uid}/dayPlans/{weekId}` holds one week's seven cards. Both carry `deviceId` and `updatedAt`. A push is refused above 900 KB for the core document and 700 KB for one week.
-- **Merge, never replace.** `mergeAppData` in `src/services/syncMerge.ts` is monotonic: a checked task stays checked, a passed gate stays passed, a card keeps the higher review count, reading progress keeps the higher chapter, and a week in `trash` is not resurrected. Device-local planner, theme, journey and prompt edits never travel.
+- **Merge, never replace.** `mergeAppData` in `src/services/syncMerge.ts` is monotonic: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps the higher review count, reading progress keeps the higher chapter, and a week in `trash` is not resurrected. Explore sessions merge by id, then resets apply. Device-local planner, theme, journey and prompt edits never travel.
 - **Secret boundary.** The Velona key is not in AppData, so it cannot be pushed. Firebase config is public client data; access control lives in `firestore.rules`.
 - **No server.** Sync talks to Firestore directly from the browser. Do not add a Vercel route, background sync or polling.
 
 ### Migrations
 
 - Schema change → bump `SCHEMA_VERSION`, add a `migrateAppData` step, keep a raw pre-migration backup, add tests, and verify an old export still imports.
+- Schema v10 maps `ChecklistItem.context` `active → build` and `passive → explore`; adds `Subject.exploreSessions`, `Subject.progressResets`, video/example resources and optional resource estimates; records pre-v10 mastery as `Week.legacyMasteryAt`; maps `planner.sessionMinutes` to the nearest allowed choice and drops legacy capacity fields; and adds `AppPrefs.textScale`.
 - Schema v9 adds `ChecklistItem.touchedAt`, so a sync merge can let a later uncheck win over an earlier check; a v8 payload opens with the field absent and the old monotonic rule.
 - Schema v8 adds `bugLog`, one line per local date.
 - Schema v7 adds `DayPlan.transferNote`.
 - Schema v6 adds `Concept`, `ProofCheck`, `DayProof`, `GateChecks` and `WeekReview`. Concept records are derived on seed; a v5 payload converts mastered nodes into carried concept checks, folds numeric gate scores into yes/no answers, and keeps the old values only as import-only fields. Do not drop a legacy `node` trash entry: accept it and discard it.
 - Schema v5 turns `ChecklistItem.day` into a day slot 1–7. A v4 payload stored Sunday as weekday `0`, so the migration maps `0 → 7`; a v5 payload keeps a missing day missing, and does not invent one.
-- Schema v4 folds the four per-day capacity fields into two weekly totals, and adds `journey`, `dayPlans` and `trash`. A v3 payload keeps its real capacity; a payload with no planner gets today's defaults, not a conversion of old defaults. Seven study days force `bufferDay: null`.
+- Schema v4 folds the four per-day capacity fields into two weekly totals, and adds `journey`, `dayPlans` and `trash`. Those capacity fields remain accepted for old backups but are intentionally discarded by the v10 planner normaliser; only the session suggestion survives.
 - Schema v2 predates `promptOverrides`; migration adds `{}` without touching the rest of the payload. A v1 backup still gets estimates and planner defaults in the same pass.
 - Authored content change → bump `SEED_VERSION` and update `refreshSeedContent` + `seedUpgrade.test.ts`. Do not wipe checks to refresh copy. New resources are additive; do not replace the resource array.
 - Never reuse an old seed id for a different task or resource.
@@ -176,13 +178,13 @@ Rules:
 
 ## 6. Content authoring
 
-- Flutter Week 1: 15 tasks spread across all seven days, with seven authored day cards, written for an adult beginner. Each day pairs passive input with active output.
+- Flutter Week 1: 15 tasks spread across all seven days, with seven authored day cards, written for an adult beginner. Each day has evidence; most days pair optional Explore input with a Build output.
 - Every day card follows `docs/CONTENT-STYLE.md`: one idea, a five-minute start, one concrete example, a named failure and an observable check. `checkDayPlans()` in `src/content/style.ts` enforces the mechanical rules in tests.
 - Every day card names one idea that outlives Flutter. `transferNote` is one sentence, at most 25 words, in the shape “This is <mechanism>; you meet it again in <another language or domain>”. Name the mechanism, never the API.
 - Week shape: Days 1–2 orient, 3–4 build/debug, 5 test, 6 apply, 7 buffer + checkpoint.
-- Every week names an artefact (“You build”), a git habit, a one-sentence anchor, outcomes, rabbit holes, and a blind checkpoint. The blueprint carries three threads (Dart, Flutter, design) for all 24 weeks; a week page shows all three, and the Plan syllabus lists them together. A coding week without a design thread is a content bug.
+- Every week names an artefact (“You build”), a git habit, a one-sentence anchor, outcomes, rabbit holes, and a blind checkpoint. The blueprint carries three threads (Dart, Flutter, design) for all 24 weeks; a week page shows all three, and the Course syllabus lists them together. A coding week without a design thread is a content bug.
 - Git is threaded through the whole course: Week 1 first push, Week 2 branch + PR, every later week commit + push, Week 24 signed release tag.
-- Estimates must fit the default capacity: 720 active / 420 passive per week across seven days, which is 103 / 60 per day. A week that cannot fit is a content bug, not a UI warning.
+- Every authored week has at least one Build task. Task estimate ranges are honest and belong to the checklist; Explore never blocks mastery. Do not add a second lesson-minute budget or make content fit a weekly capacity quota.
 - Technical terms are defined on first use. “Go deeper” carries the compiler/runtime detail.
 - `docs/source/flutter-24-week-plan.txt` is reference material. `src/data/curriculum/blueprint.ts` is the executable 24-week summary; keep them aligned when changing the route.
 - The track follows the same schema and UI. Keep the copy plain for an adult beginner; technical depth belongs behind “Go deeper”.
@@ -193,15 +195,16 @@ Rules:
 
 `DESIGN.md` is the contract — a map with the non-negotiables; the full text lives in `.impeccable/design-full.md`. The short version:
 
-- Calm Studio: amber action accent on a green-slate canvas, petrol `--shell` chrome. Atkinson Hyperlegible Next for UI and the one loud statement; Source Serif 4 for reading copy; system monospace for code only.
+- The Learning Programme: marigold action accent on a mineral/green-slate canvas, petrol `--shell` chrome, Atkinson Hyperlegible Next for UI and titles, Source Serif 4 for reading, system monospace for code only.
 - One accent action per screen. If two elements are accent-filled, fix one.
 - Related stats use `.ledger`; nested stats use `.mini-ledger`. Do not add a second layer of cards.
 - Day cards use four callouts only: One idea, Common failure, Design note, What transfers.
-- 12px minimum text. No ALL-CAPS eyebrows. No middle-dot meta strings. No `→` appended to links.
+- 12px minimum text. Body defaults to 16px. Lessons keep a 65–72ch measure. No ALL-CAPS eyebrows. No middle-dot meta strings. No `→` appended to links.
 - No gradients, glows, glass, hover lifts or fake urgency.
 - 48px touch targets below 768px; visible focus states; icon-only buttons need `aria-label`.
 - Use tokens from `src/index.css`; never hard-code a hex value in a component.
 - Use `cn()` for conditional classes, `percent()` for ratios, `formatEstimate`/`formatTotal` for time.
+- The phone shell is Today/Course/Review/More; desktop adds Library and Progress to the rail. Settings and Help stay quiet utility actions.
 
 When adding a view, update the router, the shell navigation, the command palette, and the mobile More sheet together. A view that exists only at a hash is not shipped.
 
@@ -210,7 +213,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **328 tests / 49 files** (November 2026).
+- Baseline: **327 tests / 49 files** (December 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;
@@ -246,7 +249,7 @@ When adding a view, update the router, the shell navigation, the command palette
 - Read the key from `Authorization: Bearer`, never a query string. Do not log it, echo it in an error, or include it in a response. Return normalized errors: `401` invalid key, `429` rate limited, `502` upstream unavailable, `504` timeout.
 - The client stores the key under `skillmastery:ai-key` only. It is never exported, merged or backed up, and Settings has a visible **Forget key** action.
 - Prompt skills are editable in `AppData.promptOverrides` (template cap 20,000 characters). The PromptHub shows the exact rendered prompt, character count and output cap; Run is disabled past 24,000 rendered characters. `runAi` takes `maxPromptChars` only for week generation; do not raise the prompt-skill ceiling without changing Help.
-- Week generation is one call per week: `buildWeekBrief` → `buildGenerationPrompt` → `runAi` → `parseWeekGeneration` → `checkDayPlans` → explicit Save. `src/services/generateWeek.ts` owns the single in-flight request and the `AbortController`. A draft never enters the store on its own, Week 1 is never generated, and `driftFlags`/`coverageGaps` are advisory while `checkDayPlans` issues block Save.
+- Week generation is one call per week: `buildWeekBrief` → `buildGenerationPrompt` → `runAi` → `parseWeekGeneration` → `checkDayPlans` → explicit Save. `src/services/generateWeek.ts` owns the single in-flight request and the `AbortController`. A draft never enters the store on its own, Week 1 is never generated, a week with no Build task is refused, and `driftFlags`/`coverageGaps` are advisory while `checkDayPlans` issues block Save. The brief carries Build/Explore ranges and the device-local session suggestion as advice, never a capacity quota.
 - One in-flight request per tab, an explicit Cancel via `AbortController`, and no automatic retries that can multiply spend. Answers are not stored.
 - No streaming. Add it only if the abort path and the token caps remain enforced.
 
@@ -260,7 +263,7 @@ When adding a view, update the router, the shell navigation, the command palette
 4. **Weekday indexing.** Sunday is `0`. A Monday-first display helper applied to stored data shifts every task by a day. Check both `schemaWeekday()` and `weekdayOf()`.
 5. **Estimate formatting.** `formatEstimate` takes an `Estimate`; `formatTotal` takes an aggregate with `min`/`max`. Mixing them produces `0–0 min` or a falsely precise single number.
 6. **Seed ids.** `fl-w1-c3`-style ids are regenerated on seed refresh. User-added ids use `uniqueId()` and must survive. Never hard-code a seed id in a test without going through the seed builder.
-7. **Import replaces planner?** It must not. `importData('replace')` keeps the current theme and planner; `resetToSeed` keeps theme, mode and planner.
+7. **Import replaces planner?** It must not. `importData('replace')` keeps the current theme, mode and session suggestion; `resetToSeed` keeps theme, mode, reading size and session suggestion.
 8. **Book merge direction.** Merge keeps the higher `currentChapter`; never move a learner backwards.
 9. **PWA weight.** The precache is ~1.1 MB after fonts. Adding another font family or a large icon set will slow first install on the phone. Check the build output.
 10. **`logo-mark` has no CSS rule.** It is a positioning hook, not a tile. Do not assume it paints a background.
@@ -274,6 +277,9 @@ When adding a view, update the router, the shell navigation, the command palette
 18. **AnkiDroid takes TSV/CSV, not JSON.** JSON is only for re-importing generated cards into SkillMastery. Help and empty states must keep that distinction.
 19. **A Firestore rule cannot measure bytes.** `request.resource.data.size()` counts top-level fields, not payload size. The 1 MB document limit is enforced by splitting documents and by a client-side cap, never by a rule such as `size() <= 50`.
 20. **Sync merges; it never replaces.** A pulled payload goes through `migrateAppData` and `mergeAppData` before it reaches the store. Applying a remote snapshot directly can erase a check made on the other device.
+21. **Build is evidence; Explore is not.** Only checked Build tasks count toward week mastery and checkpoint eligibility. A done Explore session is immersion evidence, never a practical unlock.
+22. **The current lesson is derived, not dated.** `currentLearningPosition()` selects the first available week with unfinished Build work. Journey dates, pauses and calendar drift must never choose a lesson.
+23. **A reset is a watermark, not a deletion.** Sync applies progress resets after merge; evidence written after the reset timestamp must survive. Do not remove the scoped reset path or replace it with a boolean.
 
 ---
 
@@ -285,11 +291,12 @@ When adding a view, update the router, the shell navigation, the command palette
 | 2 | Schema v2, estimates, planner, undo, scoped resets | Shipped |
 | 3 | Seven-view IA, command palette, mobile shell | Shipped |
 | 4 | Authored Weeks 1–2, 24-week blueprint, Vercel-only hosting | Shipped |
-| — | Board-and-paper design pass, later replaced by Calm Studio | Shipped (`53e8cab`) |
+| — | Board-and-paper design pass, later replaced by The Learning Programme | Shipped (`53e8cab`) |
 | 5 | Help expansion, resource library, AI proxy + prompt runner, legibility | Shipped |
-| 6 | Guided course: start clock, pause, day cards, generation, syllabus, marks, trash | Built |
+| 6 | Self-paced course: Build/Explore mastery, session composer, day cards, generation, prerequisites, marks, trash | Built |
 | — | Record book: concept index, daily proof, four-question checkpoint, review note, Markdown record | Built |
-| — | Calm Studio: adult-beginner contract, transfer rule, tokens and fonts | In progress |
+| — | Self-paced learning: schema v10, Build/Explore mastery, session composer, Explore sessions, scoped resets, prerequisites | Built |
+| — | The Learning Programme: mobile shell, local fonts, marigold/petrol tokens, responsive screens | Built |
 | 7 | Android/AnkiDroid companion and exact device setup | Later |
 | — | Release signing and store delivery | Course content, Week 17; not app infrastructure |
 
@@ -313,7 +320,7 @@ A change is done when:
 - [ ] The deployment is READY and the production alias serves the new bundle hash.
 - [ ] `README.md` or `DESIGN.md` is updated if behaviour or visual rules changed.
 
-Commit style: imperative sentence, no prefix, explain the learner-visible change. Example: `Give SkillMastery a Calm Studio visual identity`.
+Commit style: imperative sentence, no prefix, explain the learner-visible change. Example: `Give SkillMastery a self-paced Learning Programme identity`.
 
 ---
 

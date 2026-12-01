@@ -2,7 +2,6 @@ import type {
   ChecklistItem,
   DaySlot,
   Estimate,
-  PlannerSettings,
   Subject,
   Week,
   Weekday,
@@ -78,92 +77,45 @@ export function formatTotal(estimate: Estimate): string {
   return formatEstimate(estimate)
 }
 
-export interface DayCapacity {
-  active: number
-  passive: number
-}
-
-/**
- * The weekly total is the promise; the daily figure is arithmetic. Splitting
- * it across study days keeps one number honest instead of four that drift.
- */
-export function dailyCapacity(planner: PlannerSettings): DayCapacity {
-  const days = Math.max(1, planner.studyDays.length)
-  return {
-    active: Math.round(planner.weeklyActiveMinutes / days),
-    passive: Math.round(planner.weeklyPassiveMinutes / days),
-  }
-}
-
-export function capacityFor(day: Weekday, planner: PlannerSettings): DayCapacity {
-  // A day the learner is not studying has no new-work capacity. The buffer day
-  // is reserved for catch-up, so it carries none either.
-  if (!planner.studyDays.includes(day)) return { active: 0, passive: 0 }
-  if (planner.bufferDay === day) return { active: 0, passive: 0 }
-  return dailyCapacity(planner)
-}
-
 export interface DaySummary {
   /** 1–7 inside the course week, independent of weekday names. */
   slot: DaySlot
-  /** The real calendar weekday this slot lands on. */
+  /** Retained for legacy schedule displays; never used for progression. */
   weekday: Weekday
   items: ChecklistItem[]
+  /** Practical work only. */
+  build: Estimate
+  /** Optional Explore work, reported separately. */
+  explore: Estimate
   planned: Estimate
   done: Estimate
-  activeMinutes: number
-  passiveMinutes: number
-  capacity: DayCapacity
-  /** Minutes over capacity, using the upper bound of each estimate. 0 = fits. */
-  overBy: DayCapacity
 }
 
 export interface WeekSummary {
   days: DaySummary[]
   unassigned: ChecklistItem[]
+  build: Estimate
+  explore: Estimate
   planned: Estimate
   done: Estimate
   remaining: Estimate
-  activeMinutes: number
-  passiveMinutes: number
-  overloadedDays: DaySlot[]
-}
-
-function minutesByMode(items: ChecklistItem[], context: 'active' | 'passive'): number {
-  return items
-    .filter((item) => item.context === context)
-    .reduce((total, item) => total + estimateOf(item).max, 0)
 }
 
 /**
- * `startWeekday` is the weekday of course Day 1. It only moves capacity: the
- * content stays on slots 1–7, so a course that starts on a Wednesday still
- * opens with the Week 1 Day 1 card.
+ * `startWeekday` only labels the legacy weekday strip. Lesson slots and
+ * self-paced progression never depend on a calendar day.
  */
-export function summariseWeek(
-  week: Week,
-  planner: PlannerSettings,
-  startWeekday: Weekday = 1,
-): WeekSummary {
+export function summariseWeek(week: Week, startWeekday: Weekday = 1): WeekSummary {
   const days: DaySummary[] = DAY_SLOTS.map((slot) => {
-    const weekday = weekdayOfSlot(startWeekday, slot)
     const items = week.checklist.filter((item) => item.day === slot)
-    const capacity = capacityFor(weekday, planner)
-    const activeMinutes = minutesByMode(items, 'active')
-    const passiveMinutes = minutesByMode(items, 'passive')
     return {
       slot,
-      weekday,
+      weekday: weekdayOfSlot(startWeekday, slot),
       items,
+      build: sumItems(items.filter((item) => item.context === 'build')),
+      explore: sumItems(items.filter((item) => item.context === 'explore')),
       planned: sumItems(items),
       done: sumItems(items.filter((item) => item.done)),
-      activeMinutes,
-      passiveMinutes,
-      capacity,
-      overBy: {
-        active: Math.max(0, activeMinutes - capacity.active),
-        passive: Math.max(0, passiveMinutes - capacity.passive),
-      },
     }
   })
   const unassigned = week.checklist.filter((item) => item.day === undefined)
@@ -172,28 +124,34 @@ export function summariseWeek(
   return {
     days,
     unassigned,
+    build: sumItems(week.checklist.filter((item) => item.context === 'build')),
+    explore: sumItems(week.checklist.filter((item) => item.context === 'explore')),
     planned,
     done,
     remaining: makeEstimate(planned.min - done.min, planned.max - done.max),
-    activeMinutes: minutesByMode(week.checklist, 'active'),
-    passiveMinutes: minutesByMode(week.checklist, 'passive'),
-    overloadedDays: days
-      .filter((entry) => entry.overBy.active > 0 || entry.overBy.passive > 0)
-      .map((entry) => entry.slot),
   }
 }
 
 export interface CourseTotals {
+  /** Practical Build work is the course total. */
   planned: Estimate
   done: Estimate
   remaining: Estimate
+  /** Optional Explore range, never counted as practical completion. */
+  explorePlanned: Estimate
+  exploreDone: Estimate
   items: number
   doneItems: number
   weeks: number
 }
 
 export function summariseSubject(subject: Subject): CourseTotals {
-  const items = subject.weeks.flatMap((week) => week.checklist)
+  const items = subject.weeks.flatMap((week) =>
+    week.checklist.filter((item) => item.context === 'build'),
+  )
+  const explore = subject.weeks.flatMap((week) =>
+    week.checklist.filter((item) => item.context === 'explore'),
+  )
   const doneItems = items.filter((item) => item.done)
   const planned = sumItems(items)
   const done = sumItems(doneItems)
@@ -201,6 +159,8 @@ export function summariseSubject(subject: Subject): CourseTotals {
     planned,
     done,
     remaining: makeEstimate(planned.min - done.min, planned.max - done.max),
+    explorePlanned: sumItems(explore),
+    exploreDone: sumItems(explore.filter((item) => item.done)),
     items: items.length,
     doneItems: doneItems.length,
     weeks: subject.weeks.length,

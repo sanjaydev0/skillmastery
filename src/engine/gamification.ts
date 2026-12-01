@@ -136,7 +136,7 @@ function currentWeek(e: Evidence): Week | null {
 function dayActiveTasks(e: Evidence, slot: number): { done: number; total: number } {
   const week = currentWeek(e)
   if (!week) return { done: 0, total: 0 }
-  const items = week.checklist.filter((item) => item.day === slot && item.context === 'active')
+  const items = week.checklist.filter((item) => item.day === slot && item.context === 'build')
   return {
     done: items.filter((item) => item.done).length,
     total: items.length,
@@ -242,7 +242,7 @@ function totalXp(subject: Subject): number {
   const activeDays = new Set<number>()
   for (const week of subject.weeks) {
     for (const item of week.checklist) {
-      if (item.done && item.doneAt && item.context === 'active') {
+      if (item.done && item.doneAt && item.context === 'build') {
         activeDays.add(dayKey(item.doneAt))
       }
     }
@@ -261,7 +261,7 @@ function xpToday(subject: Subject, now: number): number {
     for (const item of week.checklist) {
       if (!item.done || !item.doneAt || item.doneAt < floor) continue
       xp += XP.task
-      if (item.context === 'active') hasActiveToday = true
+      if (item.context === 'build') hasActiveToday = true
     }
   }
   if (hasActiveToday) xp += XP.activeDay
@@ -284,7 +284,7 @@ function xpThisWeek(subject: Subject, journey: Journey, now: number): number {
 
   const activeDaysThisWeek = new Set<number>()
   for (const item of week.checklist) {
-    if (item.done && item.doneAt && item.context === 'active') {
+    if (item.done && item.doneAt && item.context === 'build') {
       activeDaysThisWeek.add(dayKey(item.doneAt))
     }
   }

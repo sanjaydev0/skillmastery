@@ -62,9 +62,9 @@ export function DeckPanel() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="eyebrow">Anki-compatible deck</p>
-          <p className="muted mt-1 text-[12px]">
-            {subject.cards.length} cards · {filtered.length} shown · schedule days 1/3/6/10/weekly
+          <p className="meta">Anki-compatible deck</p>
+          <p className="muted mt-1 text-[0.75rem]">
+            {subject.cards.length} cards, {filtered.length} shown, schedule days 1/3/6/10/weekly
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -182,27 +182,27 @@ export function DeckPanel() {
                       <Badge tone={card.source === 'mistake' ? 'bad' : 'neutral'}>
                         {card.source === 'mistake' ? 'Mistake' : 'Core'}
                       </Badge>
-                      {weekNumber ? <span className="pill !py-0 !text-[11px]">W{weekNumber}</span> : null}
-                      {node ? <span className="faint truncate text-[11px]">· {node.term}</span> : null}
-                      <span className="faint text-[11px]">· due {relativeDays(card.dueAt)}</span>
+                      {weekNumber ? <span className="pill !py-0 !text-[0.75rem]">W{weekNumber}</span> : null}
+                      {node ? <span className="faint truncate text-[0.75rem]">· {node.term}</span> : null}
+                      <span className="faint text-[0.75rem]">· due {relativeDays(card.dueAt)}</span>
                     </div>
-                    <p className="mt-1.5 text-[12.5px] font-semibold">{card.front}</p>
-                    <p className="muted mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed">{card.back}</p>
+                    <p className="mt-1.5 text-[0.875rem] font-semibold">{card.front}</p>
+                    <p className="muted mt-0.5 line-clamp-2 text-[0.75rem] leading-relaxed">{card.back}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1">
                       {card.tags.slice(0, 5).map((tag) => (
-                        <span key={tag} className="pill !px-1.5 !py-0 !text-[11px]">
+                        <span key={tag} className="pill !px-1.5 !py-0 !text-[0.75rem]">
                           {tag}
                         </span>
                       ))}
-                      <span className="faint ml-auto num text-[11px]">
-                        {card.reviews} reviews · {card.lapses} lapses · edited {formatTimestamp(card.updatedAt)}
+                      <span className="faint ml-auto num text-[0.75rem]">
+                        {card.reviews} reviews, {card.lapses} lapses, edited {formatTimestamp(card.updatedAt)}
                       </span>
                     </div>
                   </div>
                   <div className="flex flex-none items-center gap-0.5">
                     <button
                       type="button"
-                      className="icon-btn !h-11 !w-11 sm:!h-8 sm:!w-8"
+                      className="icon-btn !h-12 !w-12 sm:!h-8 sm:!w-8"
                       aria-label={`Edit card: ${card.front}`}
                       onClick={() => {
                         setEditing(card)
@@ -213,7 +213,7 @@ export function DeckPanel() {
                     </button>
                     <button
                       type="button"
-                      className="icon-btn !h-11 !w-11 hover:!text-bad sm:!h-8 sm:!w-8"
+                      className="icon-btn !h-12 !w-12 hover:!text-bad sm:!h-8 sm:!w-8"
                       aria-label={`Delete card: ${card.front}`}
                       onClick={() => {
                         if (window.confirm('Delete this card? Review history will be lost.')) {
@@ -232,7 +232,7 @@ export function DeckPanel() {
         </div>
       )}
 
-      <p className="faint mt-3 text-center text-[11.5px]">
+      <p className="faint mt-3 text-center text-[0.75rem]">
         Export uses the current filter. Imported cards are new until their first review.
       </p>
 

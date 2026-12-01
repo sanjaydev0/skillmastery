@@ -129,11 +129,13 @@ The standard is not only prose. The screens that show a day card follow the same
 logic:
 
 - One accent action per screen. The next action is always the obvious one.
-- The current day and its first unchecked task sit above the fold.
+- The current Build lesson and its first unchecked task are the priority; supporting detail sits below or on disclosure.
 - Progress is a ratio, never a streak that resets to zero.
-- No countdowns, no "you are behind", no red badge for a missed day.
-- Pause is one click and never moves the course day backwards.
+- No countdowns, capacity quotas, “you are behind” warnings or red badges for a missed day.
+- Lesson slots are not calendar dates. A gap never moves the lesson backwards.
 - A week always shows what is done and what is next, not a wall of options.
+- Explore may accompany a day, but it is optional and never needs a forced output.
+- A day card explains evidence; it never claims progress. Only checked Build tasks and the checkpoint prove mastery.
 
 ## Checks
 
@@ -157,6 +159,8 @@ its attention on the expensive ones.
 ## Generation
 
 Every week-generation prompt embeds `STYLE_CONTRACT` from `src/content/style.ts`
-verbatim. The generator also receives the week's `termsIntroduced`, so it can
-reuse the course's vocabulary instead of inventing synonyms. Generated cards
-enter the app as `origin: 'ai'`, are reviewed, then become canonical.
+verbatim. The generator also receives the week's `termsIntroduced`, Build/Explore
+task evidence and the device-local session suggestion as advice. It must not require
+an Explore output, invent evidence, add a second lesson duration or write cards for a
+week with no Build task. Generated cards enter the app as `origin: 'ai'`, are
+reviewed, then become canonical.

@@ -58,9 +58,9 @@ export function CurriculumView() {
     <div>
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">The week-by-week operating system</p>
+          <p className="meta">The week-by-week operating system</p>
           <h1 className="h1 mt-1">Curriculum</h1>
-          <p className="muted mt-1 max-w-2xl text-[13px]">
+          <p className="muted mt-1 max-w-2xl text-[0.875rem]">
             Calendar order is not mastery order. Each week opens only after the previous blind gate clears.
           </p>
         </div>
@@ -91,8 +91,8 @@ export function CurriculumView() {
               {icon}
             </span>
             <div className="min-w-0">
-              <p className="faint truncate text-[11px] tracking-wide">{label}</p>
-              <p className="num text-[14px] font-semibold">{value}</p>
+              <p className="faint truncate text-[0.75rem] tracking-wide">{label}</p>
+              <p className="num text-[0.875rem] font-semibold">{value}</p>
             </div>
           </div>
         ))}
@@ -100,9 +100,9 @@ export function CurriculumView() {
 
       <section className="card mt-4 p-2.5 sm:p-3" aria-label="Phase map">
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
-          <p className="eyebrow">Phase map</p>
+          <p className="meta">Phase map</p>
           {phaseFilter !== 'all' ? (
-            <button type="button" className="link text-[11px]" onClick={() => setPhaseFilter('all')}>
+            <button type="button" className="link text-[0.75rem]" onClick={() => setPhaseFilter('all')}>
               Show all weeks
             </button>
           ) : null}
@@ -126,19 +126,19 @@ export function CurriculumView() {
                 aria-pressed={selected}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="eyebrow">Phase {index + 1}</span>
-                  <span className="faint num text-[11px]">
+                  <span className="meta">Phase {index + 1}</span>
+                  <span className="faint num text-[0.75rem]">
                     {phaseCleared}/{phaseWeeks.length}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-[12px] font-semibold">{phase.name.replace(/^Phase \d+ · /, '')}</p>
+                <p className="mt-0.5 truncate text-[0.75rem] font-semibold">{phase.name.replace(/^Phase \d+ · /, '')}</p>
                 <ProgressBar
                   value={phaseWeeks.length ? phaseCleared / phaseWeeks.length : 0}
                   className="mt-2 !h-1.5"
                   tone={phaseCleared === phaseWeeks.length && phaseWeeks.length > 0 ? 'good' : 'accent'}
                   label={`${phase.name} gates`}
                 />
-                <p className="faint mt-1 line-clamp-1 text-[11px]">{phase.subtitle}</p>
+                <p className="faint mt-1 line-clamp-1 text-[0.75rem]">{phase.subtitle}</p>
               </button>
             )
           })}
@@ -168,12 +168,12 @@ export function CurriculumView() {
                 <section key={phase.id}>
                   <div className="flex items-end justify-between gap-2 border-b border-line pb-2">
                     <PhaseHeading phase={phase} index={subject.phases.indexOf(phase) + 1} />
-                    <span className="faint text-[11px]">No weeks yet</span>
+                    <span className="faint text-[0.75rem]">No weeks yet</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setAddOpen(true)}
-                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-4 text-[11.5px] text-t3 hover:border-line-strong hover:text-t2"
+                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-4 text-[0.75rem] text-t3 hover:border-line-strong hover:text-t2"
                   >
                     <Plus size={13} /> Add a week to this phase
                   </button>
@@ -185,7 +185,7 @@ export function CurriculumView() {
                 <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line pb-2">
                   <PhaseHeading phase={phase} index={subject.phases.indexOf(phase) + 1} />
                   <div className="flex items-center gap-2">
-                    <span className="faint num text-[11.5px]">
+                    <span className="faint num text-[0.75rem]">
                       {phaseCleared}/{weeks.length} gates
                     </span>
                     <ProgressBar
@@ -220,9 +220,9 @@ export function CurriculumView() {
 function PhaseHeading({ phase, index }: { phase: Phase; index: number }) {
   return (
     <div>
-      <p className="eyebrow">Phase {index}</p>
+      <p className="meta">Phase {index}</p>
       <h2 className="h2 mt-0.5">{phase.name.replace(/^Phase \d+ · /, '')}</h2>
-      <p className="faint mt-0.5 text-[11px]">{phase.subtitle}</p>
+      <p className="faint mt-0.5 text-[0.75rem]">{phase.subtitle}</p>
     </div>
   )
 }
@@ -258,7 +258,7 @@ function WeekCard({ week, active }: { week: Week; active: boolean }) {
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              'num grid h-9 w-9 place-items-center rounded-lg border text-[12px] font-bold',
+              'num grid h-9 w-9 place-items-center rounded-lg border text-[0.75rem] font-bold',
               status === 'mastered'
                 ? 'border-good/30 bg-good-soft text-good'
                 : status === 'locked'
@@ -275,7 +275,7 @@ function WeekCard({ week, active }: { week: Week; active: boolean }) {
               {week.capstone ? <Badge tone="warn">Capstone</Badge> : null}
               {overridden ? <Badge tone="warn">Override</Badge> : null}
             </div>
-            <p className="faint mt-0.5 text-[11px]">Week {week.weekNumber}</p>
+            <p className="faint mt-0.5 text-[0.75rem]">Week {week.weekNumber}</p>
           </div>
         </div>
         <ArrowRight
@@ -285,13 +285,13 @@ function WeekCard({ week, active }: { week: Week; active: boolean }) {
         />
       </div>
 
-      <h3 className="mt-2 line-clamp-2 text-[13.5px] leading-snug font-semibold">{week.title}</h3>
-      <p className="muted mt-1 line-clamp-2 text-[11.5px] leading-relaxed">{week.anchor}</p>
+      <h3 className="mt-2 line-clamp-2 text-[1rem] leading-snug font-semibold">{week.title}</h3>
+      <p className="muted mt-1 line-clamp-2 text-[0.75rem] leading-relaxed">{week.anchor}</p>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1">
-        <span className="pill !py-0.5 !text-[11px]">{concepts.length} concepts</span>
-        <span className="pill !py-0.5 !text-[11px]">{week.checklist.length} checks</span>
-        <span className="pill !py-0.5 !text-[11px]">{proved} proved</span>
+        <span className="pill !py-0.5 !text-[0.75rem]">{concepts.length} concepts</span>
+        <span className="pill !py-0.5 !text-[0.75rem]">{week.checklist.length} checks</span>
+        <span className="pill !py-0.5 !text-[0.75rem]">{proved} proved</span>
       </div>
 
       <div className="mt-2.5 flex items-center gap-2">
@@ -301,11 +301,11 @@ function WeekCard({ week, active }: { week: Week; active: boolean }) {
           className="flex-1 !h-1.5"
           label={`Week ${week.weekNumber} checks`}
         />
-        <span className="faint num text-[11px]">{percent(weekProgress(week))}%</span>
+        <span className="faint num text-[0.75rem]">{percent(weekProgress(week))}%</span>
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2">
-        <span className="faint truncate text-[11px]">
+        <span className="faint truncate text-[0.75rem]">
           {status === 'locked' && missing.length > 0
             ? `Needs Week ${missing.map((entry) => entry.weekNumber).join(', ')}`
             : week.gate.passedAt
@@ -348,7 +348,7 @@ function AddWeekSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="Add a week"
-      eyebrow={`${subject.shortName} · next number is assigned automatically`}
+      meta={`${subject.shortName}, next number is assigned automatically`}
       onClose={onClose}
       footer={
         <>
@@ -362,7 +362,7 @@ function AddWeekSheet({ onClose }: { onClose: () => void }) {
       }
     >
       <form id="add-week-form" onSubmit={submit} className="space-y-4">
-        <div className="rounded-xl border border-accent/25 bg-accent-soft p-3 text-[12px] leading-relaxed text-t2">
+        <div className="rounded-xl border border-accent/25 bg-accent-soft p-3 text-[0.75rem] leading-relaxed text-t2">
           New weeks start with six default checks: docs, paper, build slice, deliberate error, tests and the blind
           gate. Edit the title and anchor now; refine the rest inside the week.
         </div>

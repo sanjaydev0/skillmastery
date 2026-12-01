@@ -49,7 +49,7 @@ export function SubjectCreateSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="Create a subject track"
-      eyebrow="One click, four phases, a starter week"
+      meta="One click, four phases, a starter week"
       onClose={onClose}
       footer={
         <>
@@ -64,7 +64,7 @@ export function SubjectCreateSheet({ onClose }: { onClose: () => void }) {
     >
       <form id="subject-form" onSubmit={submit} className="space-y-4">
         <div className="rounded-xl border border-accent/25 bg-accent-soft p-3.5">
-          <p className="text-[12.5px] leading-relaxed text-t2">
+          <p className="text-[0.875rem] leading-relaxed text-t2">
             A new track gets the same mastery operating system: 4 phases, a Week 1 orientation week with
             passive/active checks, an empty knowledge graph, and its own Recall deck. You can add weeks,
             nodes, cards and resources immediately.
@@ -110,7 +110,7 @@ export function SubjectCreateSheet({ onClose }: { onClose: () => void }) {
                 >
                   <span
                     className="h-5 w-5 rounded-full"
-                    style={{ background: `var(--swatch-${option.id})` }}
+                    style={{ background: `var(--swatch-${option.id}, var(--surface-3))` }}
                     aria-hidden
                   />
                 </button>
@@ -139,10 +139,10 @@ export function SubjectCreateSheet({ onClose }: { onClose: () => void }) {
               >
                 <span className="kp-index mt-0.5">{index + 1}</span>
                 <div>
-                  <p className="text-[11.5px] font-semibold">
-                    {phase} · {label}
+                  <p className="text-[0.75rem] font-semibold">
+                    {phase}, {label}
                   </p>
-                  <p className="faint text-[11.5px]">{detail}</p>
+                  <p className="faint text-[0.75rem]">{detail}</p>
                 </div>
               </li>
             ))}
@@ -150,19 +150,19 @@ export function SubjectCreateSheet({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="rounded-xl border border-line bg-s2 p-3">
-          <p className="eyebrow mb-1.5">Preview</p>
+          <p className="meta mb-1.5">Preview</p>
           <div className="flex items-center gap-2.5">
             <span
-              className="grid h-8 w-8 flex-none place-items-center rounded-lg text-[11px] font-bold text-white"
-              style={{ background: `var(--swatch-${accent})` }}
+              className="grid h-8 w-8 flex-none place-items-center rounded-lg text-[0.75rem] font-bold text-swatch-ink"
+              style={{ background: `var(--swatch-${accent}, var(--surface-3))` }}
               aria-hidden
             >
               {(shortName || name || 'New').slice(0, 2).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[12.5px] font-semibold">{name || 'Untitled mastery track'}</p>
-              <p className="faint truncate text-[11px]">
-                {shortName || 'New track'} · starter week · offline
+              <p className="truncate text-[0.875rem] font-semibold">{name || 'Untitled mastery track'}</p>
+              <p className="faint truncate text-[0.75rem]">
+                {shortName || 'New track'}, starter week, offline
               </p>
             </div>
           </div>

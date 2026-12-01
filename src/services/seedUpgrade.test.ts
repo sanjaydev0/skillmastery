@@ -8,7 +8,7 @@ function legacyItem(weekId: string, index: number, day: number, done: boolean): 
   return {
     id: `${weekId}-c${index + 1}`,
     label: `Old task ${index + 1}`,
-    context: index < 3 ? 'passive' : 'active',
+    context: index < 3 ? 'explore' : 'build',
     day: day as ChecklistItem['day'],
     minutes: index < 3 ? 60 : 45,
     done,
@@ -35,7 +35,7 @@ describe('seed content refresh', () => {
     week.checklist.push({
       id: 'user-added',
       label: 'A task I wrote myself',
-      context: 'active',
+      context: 'build',
       minutes: 20,
       done: true,
     })
@@ -80,9 +80,17 @@ describe('seed content refresh', () => {
     expect(next.resources.filter((resource) => resource.id === 'fl-doc-4c')).toHaveLength(1)
     expect(next.resources.find((resource) => resource.id === 'fl-doc-1a')?.status).toBe('done')
     expect(next.resources.find((resource) => resource.id === 'user-resource')?.status).toBe('reading')
+    expect(next.resources.find((resource) => resource.id === 'fl-vid-1a')).toMatchObject({
+      kind: 'video',
+      estimate: { min: 2, max: 2 },
+    })
+    expect(next.resources.find((resource) => resource.id === 'fl-ex-4a')).toMatchObject({
+      kind: 'example',
+    })
+    expect(next.resources.find((resource) => resource.id === 'fl-ex-4a')?.estimate).toBeUndefined()
   })
 
-  it('keeps the journey, day cards, trash and weekly capacity through a refresh', () => {
+  it('keeps the journey, day cards, trash and device-local session allowance through a refresh', () => {
     const data = createSeedData()
     data.seedVersion = 1
     data.journey = {
@@ -119,13 +127,7 @@ describe('seed content refresh', () => {
         counts: { concepts: 3, cards: 5, days: 0 },
       },
     ]
-    data.planner = {
-      weeklyActiveMinutes: 300,
-      weeklyPassiveMinutes: 240,
-      studyDays: [1, 2, 3, 4, 5],
-      bufferDay: 6,
-      sessionMinutes: 30,
-    }
+    data.planner = { sessionMinutes: 20 }
 
     const { data: refreshed } = refreshSeedContent(data)
     expect(refreshed.seedVersion).toBe(SEED_VERSION)
@@ -170,6 +172,30 @@ describe('seed content refresh', () => {
     expect(cards[0]!.title).toBe('My own day one')
     expect(cards[0]!.origin).toBe('user')
     expect(cards.slice(1).every((plan) => plan.origin === 'authored')).toBe(true)
+  })
+
+  it('keeps Explore sessions and reset watermarks through a content refresh', () => {
+    const data = createSeedData()
+    data.seedVersion = 1
+    const subject = data.subjects[0]!
+    subject.exploreSessions = [
+      {
+        id: 'kept-session',
+        weekId: subject.weeks[0]!.id,
+        day: 1,
+        allowance: 45,
+        activities: [],
+        status: 'done',
+        createdAt: 100,
+        updatedAt: 100,
+        completedAt: 100,
+      },
+    ]
+    subject.progressResets = [{ scope: 'day', weekId: subject.weeks[0]!.id, day: 2, at: 200 }]
+
+    const { data: refreshed } = refreshSeedContent(data)
+    expect(refreshed.subjects[0]!.exploreSessions).toEqual(subject.exploreSessions)
+    expect(refreshed.subjects[0]!.progressResets).toEqual(subject.progressResets)
   })
 
   it('is a no-op once the seed version is current', () => {

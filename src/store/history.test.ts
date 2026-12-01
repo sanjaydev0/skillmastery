@@ -67,6 +67,9 @@ describe('scoped resets', () => {
     const taskId = week.checklist[0]!.id
     const store = useAppStore.getState()
     store.toggleChecklist(week.id, taskId)
+    for (const item of week.checklist.filter((entry) => entry.context === 'build')) {
+      if (!item.done) useAppStore.getState().toggleChecklist(week.id, item.id)
+    }
     store.saveGate(week.id, { explain: true, build: true, finish: true, debug: true })
 
     const result = useAppStore.getState().resetProgress('week', week.id)
@@ -83,6 +86,31 @@ describe('scoped resets', () => {
     const restored = useAppStore.getState().subjects[0]!.weeks[0]!
     expect(restored.checklist[0]!.done).toBe(true)
     expect(restored.gate.attempts).toHaveLength(1)
+  })
+
+  it('a day reset keeps week-level evidence and is undoable', () => {
+    const week = firstWeek()
+    const firstBuild = week.checklist.find((item) => item.context === 'build')!
+    const otherBuild = week.checklist.find(
+      (item) => item.context === 'build' && item.day !== firstBuild.day,
+    )!
+    const day = firstBuild.day!
+    useAppStore.getState().toggleChecklist(week.id, firstBuild.id)
+    useAppStore.getState().toggleChecklist(week.id, otherBuild.id)
+    useAppStore.getState().saveDayProof(week.id, day, 'cold')
+
+    const result = useAppStore.getState().resetDayProgress(week.id, day)
+    expect(result.ok).toBe(true)
+    const reset = useAppStore.getState().subjects[0]!.weeks[0]!
+    expect(reset.checklist.find((item) => item.id === firstBuild.id)?.done).toBe(false)
+    expect(reset.checklist.find((item) => item.id === otherBuild.id)?.done).toBe(true)
+    expect(useAppStore.getState().subjects[0]!.dayProofs).toEqual([])
+    expect(reset.gate.passedAt).toBeUndefined()
+
+    useAppStore.getState().undo()
+    const restored = useAppStore.getState().subjects[0]!
+    expect(restored.weeks[0]!.checklist.find((item) => item.id === firstBuild.id)?.done).toBe(true)
+    expect(restored.dayProofs).toHaveLength(1)
   })
 
   it('clears the week’s concept proofs and restores them through undo', () => {
@@ -111,12 +139,12 @@ describe('scoped resets', () => {
     const week = firstWeek()
     useAppStore.getState().toggleChecklist(week.id, week.checklist[0]!.id)
     useAppStore.getState().setTheme('light')
-    useAppStore.setState({ planner: { ...DEFAULT_PLANNER, weeklyActiveMinutes: 300 } })
+    useAppStore.setState({ planner: { ...DEFAULT_PLANNER, sessionMinutes: 60 } })
 
     const result = useAppStore.getState().resetProgress('subject')
     expect(result.ok).toBe(true)
     expect(useAppStore.getState().subjects[0]!.weeks[0]!.checklist[0]!.done).toBe(false)
-    expect(useAppStore.getState().planner.weeklyActiveMinutes).toBe(300)
+    expect(useAppStore.getState().planner.sessionMinutes).toBe(60)
     expect(useAppStore.getState().prefs.theme).toBe('light')
   })
 
@@ -132,16 +160,10 @@ describe('scoped resets', () => {
 })
 
 describe('planner settings', () => {
-  it('clamps capacity and never enters the undo history', () => {
-    useAppStore.getState().updatePlanner({
-      weeklyActiveMinutes: 50_000,
-      weeklyPassiveMinutes: -10,
-      sessionMinutes: 1,
-    })
+  it('normalises the session allowance and never enters the undo history', () => {
+    useAppStore.getState().updatePlanner({ sessionMinutes: 1 as never })
     const planner = useAppStore.getState().planner
-    expect(planner.weeklyActiveMinutes).toBe(10_080)
-    expect(planner.weeklyPassiveMinutes).toBe(0)
-    expect(planner.sessionMinutes).toBe(5)
+    expect(planner).toEqual({ sessionMinutes: 20 })
     expect(historyDepth()).toEqual({ undo: 0, redo: 0 })
   })
 })

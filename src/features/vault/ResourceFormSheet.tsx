@@ -10,6 +10,8 @@ const KIND_LABELS: Record<ResourceKind, string> = {
   docs: 'Official docs',
   curriculum: 'Community curriculum',
   article: 'Article / reference',
+  video: 'Video',
+  example: 'Design example',
 }
 
 export function ResourceFormSheet({
@@ -33,13 +35,31 @@ export function ResourceFormSheet({
   const [tags, setTags] = useState(resource?.tags.join(', ') ?? '')
   const [weekId, setWeekId] = useState(resource?.weekId ?? '')
   const [status, setStatus] = useState<ResourceStatus>(resource?.status ?? 'toRead')
+  const [estimateMin, setEstimateMin] = useState(String(resource?.estimate?.min ?? ''))
+  const [estimateMax, setEstimateMax] = useState(String(resource?.estimate?.max ?? ''))
   const [error, setError] = useState('')
+
+  const parsedEstimate = (() => {
+    const min = Number(estimateMin)
+    const max = Number(estimateMax)
+    if (!estimateMin.trim() || !estimateMax.trim()) return undefined
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < min) return undefined
+    return { min: Math.round(min), max: Math.round(max) }
+  })()
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     setError('')
     if (!resource) {
-      const result = addResource({ title, url, kind, description, tags, weekId: weekId || undefined })
+      const result = addResource({
+        title,
+        url,
+        kind,
+        description,
+        tags,
+        weekId: weekId || undefined,
+        ...(parsedEstimate ? { estimate: parsedEstimate } : {}),
+      })
       if (!result.ok) {
         setError(result.message)
         return
@@ -60,6 +80,7 @@ export function ResourceFormSheet({
         .slice(0, 12),
       weekId: weekId || undefined,
       status,
+      estimate: parsedEstimate,
     })
     toast('Resource updated.', 'success')
     onClose()
@@ -68,7 +89,7 @@ export function ResourceFormSheet({
   return (
     <Sheet
       title={resource ? 'Edit resource' : 'Add a resource'}
-      eyebrow="Docs, curricula and references"
+      meta="Docs, curricula and references"
       onClose={onClose}
       footer={
         <>
@@ -93,7 +114,7 @@ export function ResourceFormSheet({
         </Field>
         <Field label="URL" hint="Must be a full https:// address.">
           <input
-            className="input font-mono !text-[12px]"
+            className="input font-mono !text-[0.75rem]"
             type="url"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
@@ -118,12 +139,37 @@ export function ResourceFormSheet({
                 .sort((a, b) => a.weekNumber - b.weekNumber)
                 .map((week) => (
                   <option key={week.id} value={week.id}>
-                    Week {week.weekNumber} · {week.title}
+                    Week {week.weekNumber}, {week.title}
                   </option>
                 ))}
             </select>
           </Field>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Estimate min (optional)">
+            <input
+              className="input"
+              type="number"
+              min={0}
+              value={estimateMin}
+              onChange={(event) => setEstimateMin(event.target.value)}
+              placeholder="10"
+            />
+          </Field>
+          <Field label="Estimate max (optional)">
+            <input
+              className="input"
+              type="number"
+              min={0}
+              value={estimateMax}
+              onChange={(event) => setEstimateMax(event.target.value)}
+              placeholder="15"
+            />
+          </Field>
+        </div>
+        <p className="faint -mt-2 text-[0.75rem]">
+          Needed for automatic session fitting. Leave blank for unknown-length material.
+        </p>
         {resource ? (
           <Field label="Reading status">
             <select className="select" value={status} onChange={(event) => setStatus(event.target.value as ResourceStatus)}>
@@ -152,7 +198,7 @@ export function ResourceFormSheet({
         {error ? <InlineError>{error}</InlineError> : null}
         {resource ? (
           <div className="mt-2 rounded-xl border border-bad/25 bg-bad-soft p-3">
-            <p className="text-[11.5px] font-semibold text-bad">Remove from this track</p>
+            <p className="text-[0.75rem] font-semibold text-bad">Remove from this track</p>
             <Button
               variant="danger"
               size="sm"

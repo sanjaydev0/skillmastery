@@ -66,6 +66,9 @@ export async function generateWeekFor(brief: WeekBrief): Promise<GenerateWeekRes
   if (active) {
     throw new AiError('busy', 'A week is already being written. Wait for it, or cancel it first.')
   }
+  if (!brief.week.checklist.some((item) => item.mode === 'build')) {
+    throw new Error('Add at least one Build task before writing cards. Cards cannot create evidence.')
+  }
 
   const weekId = `${brief.subjectId}:${brief.week.weekNumber}`
   const controller = new AbortController()

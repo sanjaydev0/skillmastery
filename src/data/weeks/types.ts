@@ -4,7 +4,7 @@ import type { DayPlan, DaySlot, ResourceKind } from '../../types/schema'
 export interface WeekCheckSpec {
   id: string
   label: string
-  context: 'passive' | 'active'
+  context: 'build' | 'explore'
   tier?: 'A' | 'B' | 'C'
   day: DaySlot
   minutes: number

@@ -85,6 +85,42 @@ describe('Obsidian export', () => {
     expect(markdown).toContain('## Resource vault')
     expect(markdown).toContain('](https://')
   })
+
+  it('writes Build and Explore ranges, honest checklist estimates and Explore evidence', () => {
+    const seed = createSeedData()
+    const subject = seed.subjects[0]!
+    const week = subject.weeks[0]!
+    const build = week.checklist.find((item) => item.context === 'build')!
+    const explore = week.checklist.find((item) => item.context === 'explore')!
+    build.done = true
+    explore.done = true
+    subject.exploreSessions = [
+      {
+        id: 'obsidian-explore',
+        weekId: week.id,
+        day: explore.day ?? 1,
+        allowance: 45,
+        activities: [{ type: 'task', id: explore.id }],
+        status: 'done',
+        createdAt: 100,
+        updatedAt: 200,
+        completedAt: 200,
+        note: 'Compared two spacing systems.',
+      },
+    ]
+    subject.resources[0]!.estimate = { min: 5, max: 10 }
+
+    const markdown = toObsidianMarkdown(subject, seed.books, new Date('2026-11-28T12:00:00Z'))
+    expect(markdown).toMatch(/\*\*Build:\*\* .* credited of .* across \d+\/\d+ tasks/)
+    expect(markdown).toMatch(/\*\*Explore:\*\* .* credited of .* optional across \d+\/\d+ tasks/)
+    expect(markdown).toContain('**Build**')
+    expect(markdown).toContain('**Explore**')
+    expect(markdown).toMatch(/_\(\d+–\d+ min\)_/)
+    expect(markdown).toContain('#### Explore sessions')
+    expect(markdown).toContain('Compared two spacing systems.')
+    expect(markdown).toContain('5–10 min')
+    expect(markdown).not.toContain('active minute')
+  })
 })
 
 describe('backup envelope', () => {

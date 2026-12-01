@@ -70,6 +70,7 @@ export function GenerateWeekPanel({
   }
 
   const blocked = result !== null && result.issues.length > 0
+  const hasBuildEvidence = week.checklist.some((item) => item.context === 'build')
   const prompt = previewBrief ? buildGenerationPrompt(previewBrief) : ''
 
   const copyPrompt = async () => {
@@ -124,10 +125,7 @@ export function GenerateWeekPanel({
   if (!blueprint) return null
 
   const buildBrief = () => {
-    return buildWeekBrief(subject, week, journey, {
-      active: planner.weeklyActiveMinutes,
-      passive: planner.weeklyPassiveMinutes,
-    })
+    return buildWeekBrief(subject, week, journey, planner.sessionMinutes)
   }
 
   const run = async () => {
@@ -174,12 +172,11 @@ export function GenerateWeekPanel({
     <section className="card mt-2.5 p-3.5" aria-labelledby="write-week-heading">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="eyebrow flex items-center gap-1.5">
-            <Sparkles size={11} aria-hidden /> Day cards
-          </p>
-          <h3 id="write-week-heading" className="mt-0.5 text-[13px] font-semibold">
+          <h3 id="write-week-heading" className="h2 flex items-center gap-2">
+            <Sparkles size={15} aria-hidden />
             {week.weekNumber === 1 ? 'Written by hand' : hasCards ? 'Rewrite this week' : 'Write this week'}
           </h3>
+          <p className="meta mt-1">Day cards</p>
         </div>
         <Badge tone={week.weekNumber === 1 ? 'good' : 'neutral'}>
           {week.weekNumber === 1 ? 'Authored' : hasCards ? 'Seven cards saved' : 'No cards yet'}
@@ -187,22 +184,29 @@ export function GenerateWeekPanel({
       </div>
 
       {week.weekNumber === 1 ? (
-        <p className="muted mt-1.5 text-[12px] leading-relaxed">
+        <p className="muted mt-1.5 text-[0.75rem] leading-relaxed">
           Week 1 is authored, not generated. Seven lessons explain the first Dart program, the money rule and the
           first push. Open a day below to read it.
         </p>
       ) : (
         <>
-          <p className="muted mt-1.5 text-[12px] leading-relaxed">
+          <p className="muted mt-1.5 text-[0.75rem] leading-relaxed">
             The writer reads this week's blueprint, your earlier checkpoints and the failure modes you already met. It
             returns seven draft cards. Nothing is saved until you read them and press Save.
           </p>
+
+          {!hasBuildEvidence ? (
+            <p className="mt-2 rounded-lg border border-warn/30 bg-warn-soft px-2.5 py-2 text-[0.75rem] text-warn">
+              Add at least one Build task in the Advanced workshop before writing cards. Day cards explain the
+              evidence; they cannot create it, and a week with no Build work cannot be mastered.
+            </p>
+          ) : null}
 
           {error ? <InlineError>{error}</InlineError> : null}
           {interruptedWeekId ? (
             <div className="mt-2">
               <Alert tone="warn" title="Generation was interrupted">
-                <p className="text-[11.5px]">
+                <p className="text-[0.75rem]">
                   The previous generation didn't finish. Nothing was saved. You can try again or dismiss this message.
                 </p>
                 <div className="mt-2 flex gap-2">
@@ -217,7 +221,7 @@ export function GenerateWeekPanel({
             </div>
           ) : null}
           {!aiKey && phase !== 'review' ? (
-            <p className="faint mt-1.5 text-[11.5px]">
+            <p className="faint mt-1.5 text-[0.75rem]">
               Add a Velona key in Settings to write a week. The key stays on this device.
             </p>
           ) : null}
@@ -225,7 +229,7 @@ export function GenerateWeekPanel({
           {phase === 'idle' ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {hasCards ? (
-                <Button variant="outline" size="sm" icon={<Sparkles size={13} />} onClick={() => setPhase('confirm')}>
+                <Button variant="outline" size="sm" icon={<Sparkles size={13} />} onClick={() => setPhase('confirm')} disabled={!hasBuildEvidence}>
                   Replace the seven cards
                 </Button>
               ) : (
@@ -233,7 +237,7 @@ export function GenerateWeekPanel({
                   variant="soft"
                   size="sm"
                   icon={<Sparkles size={13} />}
-                  disabled={!aiKey}
+                  disabled={!aiKey || !hasBuildEvidence}
                   onClick={showPreview}
                 >
                   Write the seven cards
@@ -249,12 +253,12 @@ export function GenerateWeekPanel({
 
           {phase === 'confirm' ? (
             <div className="mt-2 rounded-lg border border-warn/30 bg-warn-soft p-2.5">
-              <p className="text-[12px] font-medium">Replace the saved cards with a new draft?</p>
-              <p className="faint mt-0.5 text-[11.5px]">
+              <p className="text-[0.75rem] font-medium">Replace the saved cards with a new draft?</p>
+              <p className="faint mt-0.5 text-[0.75rem]">
                 The checklists and your checked tasks stay. Only the seven day cards change, after you save.
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Button variant="primary" size="sm" onClick={showPreview}>
+                <Button variant="primary" size="sm" onClick={showPreview} disabled={!hasBuildEvidence}>
                   Preview what will be sent
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setPhase('idle')}>
@@ -266,13 +270,20 @@ export function GenerateWeekPanel({
 
           {phase === 'preview' && previewBrief ? (
             <div className="mt-2 rounded-lg border border-line bg-s2 p-2.5">
-              <p className="text-[12px] font-medium">This is what will be sent to the AI:</p>
-              <div className="mt-2 space-y-2 text-[11px]">
+              <p className="text-[0.75rem] font-medium">This is what will be sent to the AI:</p>
+              <div className="mt-2 space-y-2 text-[0.75rem]">
                 <div>
                   <p className="font-semibold text-t2">Week {previewBrief.week.weekNumber} blueprint:</p>
                   <p className="faint mt-0.5">{previewBrief.week.theme}</p>
                   <p className="faint mt-0.5">Project: {previewBrief.week.project}</p>
                   <p className="faint mt-0.5">Checkpoint: {previewBrief.week.checkpoint}</p>
+                  <p className="faint mt-0.5">
+                    Build tasks: {previewBrief.week.checklist.filter((item) => item.mode === 'build').length}, Explore
+                    tasks: {previewBrief.week.checklist.filter((item) => item.mode === 'explore').length}
+                  </p>
+                  <p className="faint mt-0.5">
+                    Session suggestion: {previewBrief.sessionMinutes} min, advisory only
+                  </p>
                 </div>
                 {previewBrief.history.length > 0 && (
                   <div>
@@ -304,14 +315,14 @@ export function GenerateWeekPanel({
                 )}
               </div>
               <details className="mt-2 rounded-lg border border-line bg-s1 p-2.5">
-                <summary className="link cursor-pointer text-[11.5px]">
+                <summary className="link cursor-pointer text-[0.75rem]">
                   Read the exact prompt ({prompt.length.toLocaleString()} of{' '}
                   {GENERATION_PROMPT_MAX_CHARS.toLocaleString()} characters)
                 </summary>
-                <p className="faint mt-1.5 text-[11px]">
+                <p className="faint mt-1.5 text-[0.75rem]">
                   Output cap: {GENERATION_MAX_TOKENS.toLocaleString()} tokens. Nothing is sent until you press Generate.
                 </p>
-                <pre className="scroll-thin mt-2 max-h-[40vh] overflow-y-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-t2">
+                <pre className="scroll-thin mt-2 max-h-[40vh] overflow-y-auto whitespace-pre-wrap font-mono text-[0.75rem] leading-relaxed text-t2">
                   {prompt}
                 </pre>
                 <div className="mt-2">
@@ -334,7 +345,7 @@ export function GenerateWeekPanel({
           {phase === 'running' ? (
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-s2 px-2.5 py-2">
               <Spinner size={14} />
-              <span className="text-[12px]">Writing seven cards. This can take a few minutes.</span>
+              <span className="text-[0.75rem]">Writing seven cards. This can take a few minutes.</span>
               <Button variant="ghost" size="sm" onClick={cancel}>
                 Cancel
               </Button>
@@ -343,22 +354,20 @@ export function GenerateWeekPanel({
 
           {phase === 'review' && result ? (
             <div className="mt-2">
-              <p className="text-[12px] font-medium">
-                Draft ready: {result.plans.length} cards, {result.plans.reduce((total, plan) => total + plan.estMinutes, 0)}{' '}
-                minutes planned.
+              <p className="text-[0.75rem] font-medium">
+                Draft ready: {result.plans.length} cards. Task estimate ranges come from the checklist.
               </p>
               <div className="mt-1.5 divide-y divide-line rounded-lg border border-line">
                 {result.plans.map((plan) => (
                   <details key={plan.day} className="p-2.5">
-                    <summary className="flex cursor-pointer items-start justify-between gap-2 text-[11.5px]">
+                    <summary className="flex cursor-pointer items-start justify-between gap-2 text-[0.75rem]">
                       <span className="min-w-0">
                         <span className="num text-t3">Day {plan.day}</span> {plan.title}
                       </span>
-                      <span className="faint num flex-none text-[11px]">{plan.estMinutes} min</span>
                     </summary>
-                    <div className="mt-2 space-y-2 text-[11.5px] leading-relaxed">
+                    <div className="mt-2 space-y-2 text-[0.75rem] leading-relaxed">
                       <div>
-                        <p className="eyebrow">Summary</p>
+                        <p className="meta">Summary</p>
                         {paragraphs(plan.summary).map((paragraph, index) => (
                           <p key={index} className="muted mt-1">
                             {paragraph}
@@ -366,7 +375,7 @@ export function GenerateWeekPanel({
                         ))}
                       </div>
                       <div>
-                        <p className="eyebrow">Tasks</p>
+                        <p className="meta">Tasks</p>
                         <ol className="mt-1 list-decimal space-y-0.5 pl-4">
                           {plan.tasks.map((task, index) => (
                             <li key={index}>{task}</li>
@@ -374,21 +383,21 @@ export function GenerateWeekPanel({
                         </ol>
                       </div>
                       <div>
-                        <p className="eyebrow">Do this, not that</p>
+                        <p className="meta">Do this, not that</p>
                         <p className="muted mt-1">{plan.direction}</p>
                       </div>
                       <div>
-                        <p className="eyebrow">Design note</p>
+                        <p className="meta">Design note</p>
                         <p className="muted mt-1">{plan.designNote}</p>
                       </div>
                       <div>
-                        <p className="eyebrow">Resources</p>
+                        <p className="meta">Resources</p>
                         <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                           {plan.resources.map((resource) => (
                             <li key={`${resource.label}-${resource.url ?? ''}`}>
                               {resource.url ? (
                                 <a
-                                  className="link text-[11.5px]"
+                                  className="link text-[0.75rem]"
                                   href={resource.url}
                                   target="_blank"
                                   rel="noreferrer"
@@ -396,7 +405,7 @@ export function GenerateWeekPanel({
                                   {resource.label}
                                 </a>
                               ) : (
-                                <span className="faint text-[11.5px]">{resource.label}</span>
+                                <span className="faint text-[0.75rem]">{resource.label}</span>
                               )}
                             </li>
                           ))}
@@ -410,7 +419,7 @@ export function GenerateWeekPanel({
               {blocked ? (
                 <div className="mt-2">
                   <Alert tone="bad" title="Fix these before saving">
-                    <ul className="list-disc space-y-0.5 pl-4 text-[11.5px]">
+                    <ul className="list-disc space-y-0.5 pl-4 text-[0.75rem]">
                       {result.issues.slice(0, 8).map((issue) => (
                         <li key={`${issue.field}-${issue.code}-${issue.message}`}>
                           {issue.field}: {issue.message}
@@ -420,17 +429,17 @@ export function GenerateWeekPanel({
                   </Alert>
                 </div>
               ) : (
-                <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-good">
+                <p className="mt-2 flex items-center gap-1.5 text-[0.75rem] text-good">
                   <CheckCircle2 size={13} aria-hidden /> All seven cards meet the prose standard.
                 </p>
               )}
 
               {result.flags.length > 0 || result.gaps.length > 0 ? (
                 <div className="mt-2 rounded-lg border border-warn/30 bg-warn-soft p-2.5">
-                  <p className="flex items-center gap-1.5 text-[12px] font-medium">
+                  <p className="flex items-center gap-1.5 text-[0.75rem] font-medium">
                     <AlertTriangle size={13} aria-hidden /> Check these by eye
                   </p>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11.5px]">
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[0.75rem]">
                     {[...result.flags, ...result.gaps].map((line) => (
                       <li key={line}>{line}</li>
                     ))}

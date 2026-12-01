@@ -89,4 +89,6 @@ export const flutterSubject: Subject = {
   // link a card to a concept in the card form.
   cards: uniqueById(baseCards, authoredCards),
   resources: uniqueById(baseResources, authoredResources),
+  exploreSessions: [],
+  progressResets: [],
 }

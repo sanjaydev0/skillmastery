@@ -4,8 +4,8 @@
  * against the user's local timezone at read time, never stored as dates.
  */
 
-export const SCHEMA_VERSION = 9
-export const SEED_VERSION = 12
+export const SCHEMA_VERSION = 10
+export const SEED_VERSION = 13
 
 /** A prompt skill is edited text, not a document. Keep it well under the AI cap. */
 export const PROMPT_TEMPLATE_MAX_CHARS = 20_000
@@ -22,9 +22,16 @@ export type MasteryScores = Record<MasteryCategory, number>
 
 export type Mode = 'passive' | 'active'
 
+/** The two useful learning contexts. Legacy active/passive values migrate to these. */
+export type LearningKind = 'build' | 'explore'
+
 export type Theme = 'light' | 'dark' | 'system'
 
-export type ResourceKind = 'docs' | 'curriculum' | 'article'
+export type ResourceKind = 'docs' | 'curriculum' | 'article' | 'video' | 'example'
+
+export type SessionAllowance = 20 | 45 | 60 | 120
+
+export type TextScale = 100 | 112 | 125
 
 export type ResourceStatus = 'toRead' | 'reading' | 'done'
 
@@ -41,33 +48,13 @@ export interface Estimate {
   max: number
 }
 
-/**
- * Per-device planning capacity. Never part of the curriculum content.
- *
- * Capacity is declared per week, because that is the unit a person can
- * honestly promise. The per-day figure is derived by spreading the weekly
- * total across `studyDays`; see `dailyCapacity()`.
- */
+/** One device-local suggestion. Today always lets the learner change it. */
 export interface PlannerSettings {
-  weeklyActiveMinutes: number
-  weeklyPassiveMinutes: number
-  /** Days the learner intends to study. 0 = Sunday. */
-  studyDays: Weekday[]
-  /** Optional catch-up day, excluded from capacity when set. */
-  bufferDay: Weekday | null
-  /** Suggested focus block length, used when splitting a task. */
-  sessionMinutes: number
+  sessionMinutes: SessionAllowance
 }
 
 export const DEFAULT_PLANNER: PlannerSettings = {
-  // Measured from the authored weeks: the busiest day carries 100 active
-  // minutes, so 12 h/week across seven days is the honest floor. Lowering the
-  // slider is allowed; the plan will say which days no longer fit.
-  weeklyActiveMinutes: 720,
-  weeklyPassiveMinutes: 420,
-  studyDays: [0, 1, 2, 3, 4, 5, 6],
-  bufferDay: null,
-  sessionMinutes: 25,
+  sessionMinutes: 45,
 }
 
 /** 1–7: the day slot inside a course week, independent of weekday names. */
@@ -101,7 +88,8 @@ export interface DayPlan {
    * weeks and AI drafts remain valid until they are reviewed.
    */
   transferNote?: string
-  estMinutes: number
+  /** Legacy v1–v9 lesson-minute field, import-only. Never display or plan from it. */
+  estMinutes?: number
   origin: DayPlanOrigin
   model?: string
   generatedAt?: number
@@ -170,7 +158,7 @@ export const TRASH_LIMIT = 20
 export interface ChecklistItem {
   id: string
   label: string
-  context: 'passive' | 'active'
+  context: LearningKind
   tier?: 'A' | 'B' | 'C'
   /**
    * Day slot inside the course week, 1–7. This is deliberately not a weekday:
@@ -290,6 +278,8 @@ export interface Week {
   prerequisiteWeekIds: string[]
   checklist: ChecklistItem[]
   gate: MasteryGate
+  /** A v9 pass remains valid even when its old task mixture predates Build-only mastery. */
+  legacyMasteryAt?: number
   capstone?: string
   detail: DetailLevel
   /** One sentence for next week's learner, saved on the weekly review. */
@@ -328,6 +318,39 @@ export interface Resource {
   tags: string[]
   status: ResourceStatus
   weekId?: string
+  /** Optional planning estimate. Unknown-length resources are not auto-fitted. */
+  estimate?: Estimate
+}
+
+export type ExploreActivityType = 'task' | 'resource' | 'concept' | 'book'
+
+export interface ExploreActivityRef {
+  type: ExploreActivityType
+  id: string
+}
+
+export type ExploreSessionStatus = 'ready' | 'done' | 'cleared'
+
+/** A planned or completed Explore intention. There is deliberately no elapsed time. */
+export interface ExploreSession {
+  id: string
+  weekId: string
+  day: DaySlot
+  allowance: SessionAllowance
+  activities: ExploreActivityRef[]
+  status: ExploreSessionStatus
+  createdAt: number
+  updatedAt: number
+  completedAt?: number
+  note?: string
+}
+
+/** A sync-safe reset watermark. Evidence earned after `at` is retained. */
+export interface ProgressReset {
+  scope: 'week' | 'day'
+  weekId: string
+  day?: DaySlot
+  at: number
 }
 
 export interface Book {
@@ -359,6 +382,8 @@ export interface Subject {
   dayProofs: DayProof[]
   cards: Flashcard[]
   resources: Resource[]
+  exploreSessions: ExploreSession[]
+  progressResets: ProgressReset[]
 }
 
 export interface DayLog {
@@ -373,6 +398,8 @@ export interface AppPrefs {
   lastBackupReminderAt?: number
   /** localStorage mirror threshold in MB (1-5, default 4). IndexedDB is always primary. */
   localStorageThresholdMB?: number
+  /** Device-local reading size. Never imported or synced over another device's choice. */
+  textScale: TextScale
 }
 
 export interface Overrides {

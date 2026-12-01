@@ -38,7 +38,6 @@ const week: WeekContent = {
         "A token file is the kit's contract. Before: a colour literal in each widget, so a theme change is a search across the project. After: one role name that every widget reads. The kit now changes in one place, and the screens follow.",
       transferNote:
         "This is one token source for every widget; CSS custom properties solve the same problem.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -67,7 +66,6 @@ const week: WeekContent = {
         "A breakpoint is a shared constant, not a number in a file. Before: 600 in one screen and 640 in another, so the two layouts disagree at the seam. After: one named step both screens read. The seam disappears.",
       transferNote:
         "This is the space you have on screen; every responsive system asks the pane, not the device.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -96,7 +94,6 @@ const week: WeekContent = {
         "A kit is judged by its worst state. Before: a button with a default and a disabled style, and a pressed state added later. After: four states designed together, with one spacing rule. The pressed state no longer shifts the label.",
       transferNote:
         "This is a contract for reusable parts; every design system ships the same inventory.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -125,7 +122,6 @@ const week: WeekContent = {
         "A gallery is a review surface. Before: components reviewed inside three different screens, at three different widths. After: one screen with every part at the same width. A gap in the kit is now obvious in a glance.",
       transferNote:
         "This is building from tokens instead of screens; every platform ships a component kit.",
-      estMinutes: 90,
       origin: "authored",
     },
     {
@@ -154,7 +150,6 @@ const week: WeekContent = {
         "A row is a minimum, not a measure. Before: a 56-point row that clips at 2.0 text. After: a 56-point minimum that grows to 72. The list keeps its rhythm, and the sentence survives.",
       transferNote:
         "This is layout that grows with the reader; every accessible UI has to survive it.",
-      estMinutes: 45,
       origin: "authored",
     },
     {
@@ -183,7 +178,6 @@ const week: WeekContent = {
         "The announcement is part of the design. Before: an icon button announced as button, button, button. After: Save order, then Delete order. A reader who cannot see the icons can still finish the task.",
       transferNote:
         "This is the screen as a screen reader hears it; every platform exposes the same tree.",
-      estMinutes: 75,
       origin: "authored",
     },
     {
@@ -212,7 +206,6 @@ const week: WeekContent = {
         "A release note is part of the kit. Before: a repository with no screenshots and no component list. After: a README with the gallery, both themes and the state list. A reviewer can judge the kit without running it.",
       transferNote:
         "This is an audit against a contract; it works for a design system or a database schema.",
-      estMinutes: 90,
       origin: "authored",
     },
   ],

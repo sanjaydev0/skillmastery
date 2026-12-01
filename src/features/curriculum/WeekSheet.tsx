@@ -46,7 +46,7 @@ import {
 } from '../../components/ui/primitives'
 
 type WeekTab = 'plan' | 'gate' | 'edit'
-type CheckFilter = 'all' | 'passive' | 'active'
+type CheckFilter = 'all' | 'explore' | 'build'
 
 const GATE_KEYS = ['explain', 'build', 'finish', 'debug'] as const
 
@@ -55,7 +55,6 @@ const EMPTY_CHECKS: GateChecks = { explain: false, build: false, finish: false, 
 export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => void }) {
   const subject = useActiveSubject()
   const overrides = useAppStore((state) => state.overrides)
-  const mode = useAppStore((state) => state.prefs.mode)
   const toggleChecklist = useAppStore((state) => state.toggleChecklist)
   const saveGate = useAppStore((state) => state.saveGate)
   const gameLayer = useAppStore((state) => state.journey.gameLayer)
@@ -65,14 +64,14 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
 
   const week = subject.weeks.find((entry) => entry.id === weekId)
   const [tab, setTab] = useState<WeekTab>('plan')
-  const [checkFilter, setCheckFilter] = useState<CheckFilter>(mode)
+  const [checkFilter, setCheckFilter] = useState<CheckFilter>('all')
   const [checks, setChecks] = useState<GateChecks>(() => week?.gate.checks ?? EMPTY_CHECKS)
   const [confirmUnlock, setConfirmUnlock] = useState(false)
 
   useEffect(() => {
     if (!week) return
     setChecks(week.gate.checks ?? EMPTY_CHECKS)
-    setCheckFilter(mode)
+    setCheckFilter('all')
     setTab('plan')
     setConfirmUnlock(false)
   }, [week?.id])
@@ -113,14 +112,14 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
 
   return (
     <Sheet
-      title={`Week ${week.weekNumber} · ${week.title}`}
-      eyebrow={`${phase?.name ?? 'Phase'} · ${subject.shortName}`}
+      title={`Week ${week.weekNumber}, ${week.title}`}
+      meta={`${phase?.name ?? 'Phase'}, ${subject.shortName}`}
       onClose={onClose}
       headerExtra={<WeekBadge status={status} />}
       footer={
         <>
-          <span className="faint mr-auto hidden text-[11px] sm:block">
-            {provedConcepts}/{concepts.length} concepts proved · {percent(progress)}% checks
+          <span className="faint mr-auto hidden text-[0.75rem] sm:block">
+            {provedConcepts}/{concepts.length} concepts proved, {percent(progress)}% checks
           </span>
           <Button variant="ghost" onClick={onClose}>
             Close
@@ -143,12 +142,12 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
               </Badge>
             ) : null}
           </div>
-          <p className="muted mt-3 border-l-2 border-accent/60 pl-3 text-[13px] leading-relaxed">
+          <p className="lesson-copy mt-3">
             {week.anchor}
           </p>
           <div className="mt-3 flex items-center gap-2">
             <ProgressBar value={progress} className="flex-1" />
-            <span className="num faint text-[11.5px]">{percent(progress)}%</span>
+            <span className="num faint text-[0.75rem]">{percent(progress)}%</span>
           </div>
         </div>
 
@@ -165,25 +164,25 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
         {tab === 'plan' ? (
           <div className="space-y-5">
             <section>
-              <SectionHead title="Outcomes" eyebrow="What this week must prove" />
+              <SectionHead title="Outcomes" meta="What this week must prove" />
               {week.outcomes.length > 0 ? (
                 <ul className="space-y-1.5">
                   {week.outcomes.map((outcome) => (
-                    <li key={outcome} className="flex items-start gap-2 text-[12.5px] text-t2">
+                    <li key={outcome} className="flex items-start gap-2 text-[0.875rem] text-t2">
                       <CheckCircle2 size={14} className="mt-0.5 flex-none text-accent" aria-hidden />
                       <span>{outcome}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="faint text-[12px]">No outcomes written. Add them in Week settings.</p>
+                <p className="faint text-[0.75rem]">No outcomes written. Add them in Week settings.</p>
               )}
             </section>
 
             <section>
               <SectionHead
                 title="Concepts"
-                eyebrow={`${provedConcepts}/${concepts.length} proved`}
+                meta={`${provedConcepts}/${concepts.length} proved`}
                 action={
                   <Button size="sm" variant="soft" icon={<ArrowUpRight size={13} />} onClick={() => navigate('#/map')}>
                     Open the index
@@ -214,16 +213,16 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                             <div className="flex flex-wrap items-center gap-1.5">
                               <ConceptBadgePill status={badge} />
                             </div>
-                            <p className="mt-1.5 text-[12.5px] font-semibold">{concept.term}</p>
+                            <p className="mt-1.5 text-[0.875rem] font-semibold">{concept.term}</p>
                             {concept.definition ? (
-                              <p className="muted mt-0.5 line-clamp-2 text-[11px]">{concept.definition}</p>
+                              <p className="muted mt-0.5 line-clamp-2 text-[0.75rem]">{concept.definition}</p>
                             ) : null}
                           </div>
                           <ArrowUpRight size={14} className="mt-1 flex-none text-t3" aria-hidden />
                         </div>
-                        <p className="faint mt-2 text-[11px]">
+                        <p className="faint mt-2 text-[0.75rem]">
                           {last ? `proved ${formatShortDate(last.at)}` : 'not proved yet'}
-                          {concept.dueAt ? ` · next review ${relativeDays(concept.dueAt)}` : ''}
+                          {concept.dueAt ? `, next review ${relativeDays(concept.dueAt)}` : ''}
                         </p>
                       </button>
                     )
@@ -235,13 +234,13 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
             <section>
               <SectionHead
                 title="Daily checks"
-                eyebrow="Passive / active context"
+                meta="Build / Explore context"
                 action={
                   <Tabs
                     items={[
                       { id: 'all', label: 'All' },
-                      { id: 'passive', label: 'Passive' },
-                      { id: 'active', label: 'Active' },
+                      { id: 'explore', label: 'Explore' },
+                      { id: 'build', label: 'Build' },
                     ]}
                     value={checkFilter}
                     onChange={(value) => setCheckFilter(value as CheckFilter)}
@@ -250,7 +249,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
               />
               <div className="flex items-center gap-2">
                 <ProgressBar value={filteredChecks.length ? done / filteredChecks.length : 0} className="flex-1" />
-                <span className="num faint text-[11.5px]">
+                <span className="num faint text-[0.75rem]">
                   {done}/{filteredChecks.length}
                 </span>
               </div>
@@ -267,24 +266,24 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                       item.minutes ? minutesLabel(item.minutes) : '',
                     ]
                       .filter(Boolean)
-                      .join(' · ')}
+                      .join(', ')}
                   />
                 ))}
                 {filteredChecks.length === 0 ? (
-                  <p className="faint py-3 text-center text-[12px]">No checks in this context.</p>
+                  <p className="faint py-3 text-center text-[0.75rem]">No checks in this context.</p>
                 ) : null}
               </div>
             </section>
 
             <section>
-              <SectionHead title="Canon & capstone" eyebrow="30 minutes per day" />
+              <SectionHead title="Canon & capstone" meta="30 minutes per day" />
               <div className="space-y-2">
                 <div className="rounded-xl border border-line bg-s2 p-3">
                   <div className="flex items-start gap-2">
                     <BookOpen size={14} className="mt-0.5 flex-none text-t2" aria-hidden />
                     <div>
-                      <p className="text-[12px] font-semibold">Book focus</p>
-                      <p className="muted mt-0.5 text-[11.5px]">{week.bookFocus || 'No canon assigned.'}</p>
+                      <p className="text-[0.75rem] font-semibold">Book focus</p>
+                      <p className="muted mt-0.5 text-[0.75rem]">{week.bookFocus || 'No canon assigned.'}</p>
                     </div>
                   </div>
                 </div>
@@ -293,8 +292,8 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                     <div className="flex items-start gap-2">
                       <Sparkles size={14} className="mt-0.5 flex-none text-warn" aria-hidden />
                       <div>
-                        <p className="text-[12px] font-semibold text-warn">Capstone</p>
-                        <p className="muted mt-0.5 text-[11.5px]">{week.capstone}</p>
+                        <p className="text-[0.75rem] font-semibold text-warn">Capstone</p>
+                        <p className="muted mt-0.5 text-[0.75rem]">{week.capstone}</p>
                       </div>
                     </div>
                   </div>
@@ -304,9 +303,9 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
 
             <div className="grid gap-3 sm:grid-cols-2">
               <section>
-                <SectionHead title="Docs & resources" eyebrow={`${resources.length} linked`} />
+                <SectionHead title="Docs & resources" meta={`${resources.length} linked`} />
                 {resources.length === 0 ? (
-                  <p className="faint text-[11.5px]">
+                  <p className="faint text-[0.75rem]">
                     No resources for this week. Add them from the Vault.
                   </p>
                 ) : (
@@ -321,8 +320,8 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                       >
                         <FileText size={13} className="mt-0.5 flex-none text-t2" aria-hidden />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[11.5px] font-medium">{resource.title}</span>
-                          <span className="faint block text-[11px] capitalize">{resource.kind} · {resource.status}</span>
+                          <span className="block text-[0.75rem] font-medium">{resource.title}</span>
+                          <span className="faint block text-[0.75rem] capitalize">{resource.kind}, {resource.status}</span>
                         </span>
                         <ExternalLink size={11} className="mt-0.5 flex-none text-t3" aria-hidden />
                       </a>
@@ -332,13 +331,13 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
               </section>
 
               <section>
-                <SectionHead title="Review schedule" eyebrow="From your proofs only" />
+                <SectionHead title="Review schedule" meta="From your proofs only" />
                 {(() => {
                   const due = subject.concepts.filter(
                     (concept) => concept.dueAt > 0 && concept.dueAt <= Date.now(),
                   )
                   return (
-                    <p className="faint text-[11.5px]">
+                    <p className="faint text-[0.75rem]">
                       {due.length > 0
                         ? `${due.length} concept${due.length === 1 ? '' : 's'} due today. Open Practice to review.`
                         : 'Nothing due. A concept joins this queue only after you prove or review it.'}
@@ -349,18 +348,18 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
             </div>
 
             <section>
-              <SectionHead title="Parking lot" eyebrow="Do not rabbit hole" />
+              <SectionHead title="Parking lot" meta="Do not rabbit hole" />
               {week.rabbitHoles.length > 0 ? (
                 <ul className="space-y-1.5">
                   {week.rabbitHoles.map((hole) => (
-                    <li key={hole} className="flex items-start gap-2 text-[12px] text-t2">
+                    <li key={hole} className="flex items-start gap-2 text-[0.75rem] text-t2">
                       <Lock size={12} className="mt-0.5 flex-none text-t3" aria-hidden />
                       {hole}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="faint text-[12px]">No rabbit holes recorded.</p>
+                <p className="faint text-[0.75rem]">No rabbit holes recorded.</p>
               )}
             </section>
           </div>
@@ -371,8 +370,8 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
             <section className="rounded-xl border border-line bg-s2 p-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="eyebrow">Closed-book challenge</p>
-                  <p className="mt-1 text-[12.5px] font-semibold">
+                  <p className="meta">Closed-book challenge</p>
+                  <p className="mt-1 text-[0.875rem] font-semibold">
                     Four questions. All four must be yes.
                   </p>
                 </div>
@@ -380,7 +379,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                   {week.gate.passedAt ? `Cleared ${formatShortDate(week.gate.passedAt)}` : 'Not cleared'}
                 </Badge>
               </div>
-              <p className="muted mt-2 text-[12px] leading-relaxed">
+              <p className="muted mt-2 text-[0.75rem] leading-relaxed">
                 {week.gate.notes ||
                   'Run the week’s challenge without notes first. Answer what you actually did, not what you meant to learn.'}
               </p>
@@ -393,8 +392,8 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                   <div key={question.key} className="rounded-xl border border-line bg-s1 p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[12.5px] font-semibold">{question.label}</p>
-                        <p className="faint mt-0.5 text-[11.5px]">{question.detail}</p>
+                        <p className="text-[0.875rem] font-semibold">{question.label}</p>
+                        <p className="faint mt-0.5 text-[0.75rem]">{question.detail}</p>
                       </div>
                       <button
                         type="button"
@@ -425,12 +424,12 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
 
             <div className="rounded-xl border border-line bg-s2 p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="eyebrow">Live evaluation</span>
+                <span className="meta">Live evaluation</span>
                 <Badge tone={passed ? 'good' : yesCount > 0 ? 'warn' : 'neutral'}>
                   {yesCount} of 4 answered
                 </Badge>
               </div>
-              <p className="muted mt-1.5 text-[12px]">
+              <p className="muted mt-1.5 text-[0.75rem]">
                 {passed
                   ? 'All four are yes. Save this attempt to unlock the next week.'
                   : weakest.length > 0
@@ -450,7 +449,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
 
             {week.gate.attempts.length > 0 ? (
               <section>
-                <SectionHead title="Attempt history" eyebrow="Last 12 attempts" />
+                <SectionHead title="Attempt history" meta="Last 12 attempts" />
                 <div className="space-y-1.5">
                   {[...week.gate.attempts].reverse().map((attempt, index) => (
                     <div
@@ -458,15 +457,15 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                       className="flex items-center justify-between gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2"
                     >
                       <div>
-                        <p className="text-[11.5px] font-medium">
+                        <p className="text-[0.75rem] font-medium">
                           {formatShortDate(attempt.at)}
-                          {attempt.average !== undefined ? ` · average ${attempt.average.toFixed(1)}` : ''}
+                          {attempt.average !== undefined ? `, average ${attempt.average.toFixed(1)}` : ''}
                         </p>
-                        <p className="faint num text-[11px]">
+                        <p className="faint num text-[0.75rem]">
                           {attempt.checks
                             ? `${GATE_KEYS.filter((key) => attempt.checks?.[key]).length} of 4 yes`
                             : attempt.scores
-                              ? `C${attempt.scores.concept} · I${attempt.scores.implementation} · X${attempt.scores.craft} · D${attempt.scores.debugging}`
+                              ? `C${attempt.scores.concept}, I${attempt.scores.implementation}, X${attempt.scores.craft}, D${attempt.scores.debugging}`
                               : 'attempt saved'}
                         </p>
                       </div>
@@ -481,7 +480,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
 
             {(missing.length > 0 && !overridden) || overridden ? (
               <section>
-                <SectionHead title="Week access" eyebrow="Audited override" />
+                <SectionHead title="Week access" meta="Audited override" />
                 {missing.length > 0 && !overridden ? (
                   <Alert
                     tone="warn"

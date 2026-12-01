@@ -72,12 +72,11 @@ export function ConceptsView() {
     <div>
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">What you learned, and when you proved it</p>
-          <h1 className="h1 mt-1">Concepts</h1>
-          <p className="muted mt-1 max-w-2xl text-[13px]">
-            The route defines the concepts. Your proofs define their state. A concept is solid only after
-            you recalled it without notes.
+          <h2 className="h2">Concepts</h2>
+          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
+            The route defines the concepts. Your proofs define their state. A concept is solid only after you recalled it without notes.
           </p>
+          <p className="meta mt-1">What you learned, and when you proved it</p>
         </div>
       </header>
 
@@ -100,7 +99,7 @@ export function ConceptsView() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search terms and definitions"
             aria-label="Search concepts"
-            className="w-full bg-transparent text-[12.5px] outline-none placeholder:text-t3"
+            className="w-full bg-transparent text-[0.875rem] outline-none placeholder:text-t3"
           />
         </div>
       </div>
@@ -113,7 +112,7 @@ export function ConceptsView() {
             aria-pressed={filter === entry.id}
             onClick={() => setFilter(entry.id)}
             className={cn(
-              'rounded-full border px-2.5 py-1 text-[11.5px] transition',
+              'rounded-full border px-2.5 py-1 text-[0.75rem] transition',
               filter === entry.id ? 'border-accent/50 bg-accent-soft font-medium' : 'border-line bg-s1',
             )}
           >
@@ -143,16 +142,16 @@ export function ConceptsView() {
           {sections.map(({ week, all, shown }) => (
             <section key={week.id} className="card p-3.5" aria-label={`Week ${week.weekNumber} concepts`}>
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[12.5px] font-semibold">
+                <p className="text-[0.875rem] font-semibold">
                   Week {week.weekNumber}
                   <span className="faint ml-1.5 font-normal">{week.title}</span>
                 </p>
                 {shown.length > 0 ? (
-                  <span className="faint num flex-none text-[11px]">{shown.length} shown</span>
+                  <span className="faint num flex-none text-[0.75rem]">{shown.length} shown</span>
                 ) : null}
               </div>
               {shown.length === 0 ? (
-                <p className="faint mt-2 text-[11.5px]">
+                <p className="faint mt-2 text-[0.75rem]">
                   {all.length === 0
                     ? 'No concepts recorded for this week yet.'
                     : 'Nothing here matches the filter.'}
@@ -184,8 +183,8 @@ function ConceptRow({ concept, onOpen }: { concept: Concept; onOpen: () => void 
       className="flex w-full items-center gap-2.5 rounded-lg border border-line bg-s1 px-2.5 py-2 text-left transition hover:border-line-strong"
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12.5px] font-medium">{concept.term}</span>
-        <span className="faint mt-0.5 block truncate text-[11px]">
+        <span className="block truncate text-[0.875rem] font-medium">{concept.term}</span>
+        <span className="faint mt-0.5 block truncate text-[0.75rem]">
           {last ? `proved ${formatShortDate(last.at)}` : 'not proved yet'}
         </span>
       </span>
@@ -197,9 +196,9 @@ function ConceptRow({ concept, onOpen }: { concept: Concept; onOpen: () => void 
 function Total({ label, value, meta }: { label: string; value: number; meta: string }) {
   return (
     <div>
-      <p className="faint text-[11px]">{label}</p>
-      <p className="num mt-0.5 text-[16px] font-semibold">{value}</p>
-      <p className="faint mt-0.5 text-[11px]">{meta}</p>
+      <p className="faint text-[0.75rem]">{label}</p>
+      <p className="num mt-0.5 text-[1rem] font-semibold">{value}</p>
+      <p className="faint mt-0.5 text-[0.75rem]">{meta}</p>
     </div>
   )
 }

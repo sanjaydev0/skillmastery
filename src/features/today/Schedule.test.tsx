@@ -33,40 +33,32 @@ beforeEach(() => {
   useAppStore.setState({ ...createSeedData(), hydrated: true })
 })
 
-describe('the honest schedule', () => {
-  it('shows the drift only when the calendar is more than two days ahead', () => {
+describe('self-paced Today', () => {
+  it('resumes the first unfinished lesson regardless of elapsed calendar days', () => {
     startOn(10)
     proveDay(1)
     render(<TodayView />)
-    expect(screen.getByText('The calendar says Day 11. Your record says Day 1.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Week 1:/ })).toBeInTheDocument()
+    expect(screen.queryByText(/The calendar says/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/of 168/i)).not.toBeInTheDocument()
   })
 
-  it('says so when the record has no days yet', () => {
+  it('does not show pause or behind warnings', () => {
     startOn(10)
     render(<TodayView />)
-    expect(
-      screen.getByText('The calendar says Day 11. Your record has no days yet.'),
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/pause/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/behind/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/capacity/i)).not.toBeInTheDocument()
   })
 
-  it('stays quiet when the record keeps up', () => {
+  it('keeps a completed Explore task from blocking the Build lesson', () => {
     startOn(1)
     proveDay(1)
+    const week = activeSubject().weeks[0]!
+    const explore = week.checklist.find((item) => item.context === 'explore')!
+    useAppStore.getState().toggleChecklist(week.id, explore.id)
     render(<TodayView />)
-    expect(screen.queryByText(/The calendar says/)).not.toBeInTheDocument()
-  })
-
-  it('hides the drift while the course is paused', () => {
-    startOn(10)
-    const state = useAppStore.getState()
-    useAppStore.setState({
-      journey: {
-        ...state.journey,
-        pauses: [{ from: Date.now() - 2 * 86_400_000, to: null }],
-      },
-    })
-    render(<TodayView />)
-    expect(screen.queryByText(/The calendar says/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Open Build lesson/i })).toBeInTheDocument()
   })
 })
 

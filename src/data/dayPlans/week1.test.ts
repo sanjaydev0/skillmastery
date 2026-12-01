@@ -19,14 +19,14 @@ describe('Week 1 day cards', () => {
     expect(weekOneDayPlans.every((plan) => plan.origin === 'authored')).toBe(true)
   })
 
-  it('carries a plan that fits the checklist day it describes', () => {
+  it('carries a plan whose day has Build evidence and honest task ranges', () => {
     for (const slot of DAY_SLOTS) {
       const plan = weekOneDayPlans.find((entry) => entry.day === slot)!
       const items = week.checklist.filter((item) => item.day === slot)
       expect(items.length, `day ${slot} has checklist tasks`).toBeGreaterThan(0)
-      const planned = items.reduce((total, item) => total + (item.estimate?.max ?? item.minutes ?? 0), 0)
-      expect(plan.estMinutes).toBeLessThanOrEqual(110)
-      expect(plan.estMinutes).toBeGreaterThanOrEqual(Math.round(planned * 0.7))
+      expect(items.some((item) => item.context === 'build'), `day ${slot} has Build evidence`).toBe(true)
+      expect(items.every((item) => item.estimate && item.estimate.max >= item.estimate.min)).toBe(true)
+      expect(plan).not.toHaveProperty('minutes')
     }
   })
 

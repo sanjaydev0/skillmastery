@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PLANNER } from '../types/schema'
 import { summariseWeek } from '../engine/estimates'
 import { createSeedData } from './seedData'
 import { BLUEPRINTS, FLUTTER_BLUEPRINT, blueprintFor, blueprintLength } from './curriculum/blueprint'
@@ -89,14 +88,14 @@ describe('24-week blueprint', () => {
 })
 
 describe('day plans', () => {
-  it('fits every seeded week inside the default daily capacity', () => {
+  it('gives every seeded week practical Build work', () => {
     for (const subject of seed.subjects) {
       for (const week of subject.weeks) {
-        const summary = summariseWeek(week, DEFAULT_PLANNER)
+        const summary = summariseWeek(week)
         expect(
-          summary.overloadedDays,
-          `${subject.shortName} week ${week.weekNumber} is over capacity`,
-        ).toEqual([])
+          summary.build.max,
+          `${subject.shortName} week ${week.weekNumber} has no Build estimate`,
+        ).toBeGreaterThan(0)
       }
     }
   })
@@ -104,11 +103,11 @@ describe('day plans', () => {
   it('gives weeks 1–2 a complete seven-day plan with an active output each day', () => {
     for (const weekNumber of [1, 2]) {
       const week = flutter.weeks.find((entry) => entry.weekNumber === weekNumber)!
-      const summary = summariseWeek(week, DEFAULT_PLANNER)
+      const summary = summariseWeek(week)
       expect(week.checklist.length).toBeGreaterThanOrEqual(14)
       for (const day of summary.days) {
         expect(day.items.length, `week ${weekNumber} day ${day.slot}`).toBeGreaterThan(0)
-        expect(day.items.some((item) => item.context === 'active')).toBe(true)
+        expect(day.items.some((item) => item.context === 'build')).toBe(true)
       }
       expect(week.checklist.some((item) => /git|github|commit|pull request/i.test(item.label))).toBe(true)
     }

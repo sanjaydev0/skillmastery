@@ -16,6 +16,16 @@ const ordered = [...subject.weeks].sort((a, b) => a.weekNumber - b.weekNumber)
 const week1 = ordered[0]!
 const week2 = ordered[1]!
 
+function mastered(week: typeof week1, at = 500) {
+  return {
+    ...week,
+    checklist: week.checklist.map((item) =>
+      item.context === 'build' ? { ...item, done: true, doneAt: at } : item,
+    ),
+    gate: { ...week.gate, passedAt: at },
+  }
+}
+
 describe('week gating', () => {
   it('starts with week 1 ready and later weeks locked behind the prior gate', () => {
     expect(isWeekAvailable(week1, subject.weeks, seed.overrides)).toBe(true)
@@ -25,7 +35,7 @@ describe('week gating', () => {
   })
 
   it('unlocks a week after the prerequisite gate passes or an audited override exists', () => {
-    const passed = { ...week1, gate: { ...week1.gate, passedAt: 500 } }
+    const passed = mastered(week1)
     expect(isWeekAvailable(week2, [passed, week2], seed.overrides)).toBe(true)
     expect(missingWeekPrereqs(week2, [passed, week2])).toEqual([])
 
@@ -35,15 +45,16 @@ describe('week gating', () => {
   })
 
   it('reports in-progress and mastered states without mistaking an attempt for a pass', () => {
+    const firstBuild = week1.checklist.find((item) => item.context === 'build')!
     const started = {
       ...week1,
-      checklist: week1.checklist.map((item, index) => (index === 0 ? { ...item, done: true } : item)),
+      checklist: week1.checklist.map((item) =>
+        item.id === firstBuild.id ? { ...item, done: true } : item,
+      ),
     }
     expect(weekProgress(started)).toBeGreaterThan(0)
     expect(weekStatus(started, subject.weeks, seed.overrides)).toBe('in-progress')
-    expect(weekStatus({ ...week1, gate: { ...week1.gate, passedAt: 500 } }, subject.weeks, seed.overrides)).toBe(
-      'mastered',
-    )
+    expect(weekStatus(mastered(week1), subject.weeks, seed.overrides)).toBe('mastered')
     expect(activeWeek(subject.weeks, seed.overrides)?.id).toBe(week1.id)
   })
 
@@ -54,9 +65,7 @@ describe('week gating', () => {
   })
 
   it('moves the course forward one week at a time', () => {
-    const cleared = ordered.map((week, index) =>
-      index === 0 ? { ...week, gate: { ...week.gate, passedAt: 500 } } : week,
-    )
+    const cleared = ordered.map((week, index) => (index === 0 ? mastered(week) : week))
     expect(nextWeek(cleared, seed.overrides)?.id).toBe(week2.id)
   })
 })

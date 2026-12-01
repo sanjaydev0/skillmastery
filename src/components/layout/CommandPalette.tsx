@@ -81,7 +81,6 @@ export function CommandPalette() {
   const prefs = useAppStore((state) => state.prefs)
   const setActiveSubject = useAppStore((state) => state.setActiveSubject)
   const setTheme = useAppStore((state) => state.setTheme)
-  const setMode = useAppStore((state) => state.setMode)
   const closePalette = useUiStore((state) => state.closePalette)
   const openTrash = useUiStore((state) => state.openTrash)
   const openSettings = useUiStore((state) => state.openSettings)
@@ -103,7 +102,6 @@ export function CommandPalette() {
 
   const quickActions: PaletteEntry[] = useMemo(() => {
     const themeTarget = prefs.theme === 'dark' ? 'light' : 'dark'
-    const modeTarget = prefs.mode === 'active' ? 'passive' : 'active'
     return [
       {
         id: 'action-new-track',
@@ -118,12 +116,12 @@ export function CommandPalette() {
         },
       },
       {
-        id: 'action-course-clock',
+        id: 'action-setup',
         group: 'Actions',
-        label: 'Open Day 0 and the course clock',
-        subtitle: 'Start, pause, capacity and study days',
+        label: 'Open learning setup',
+        subtitle: 'Learning loop, default session and text size',
         icon: <CalendarDays size={15} />,
-        keywords: 'start course clock pause resume restart capacity day 0 journey',
+        keywords: 'start setup session length text size learning loop',
         run: () => {
           closePalette()
           navigate('#/start')
@@ -145,7 +143,7 @@ export function CommandPalette() {
         id: 'action-settings',
         group: 'Actions',
         label: 'Open settings',
-        subtitle: 'Theme, mode, storage and backup',
+        subtitle: 'Theme, reading size, storage and backup',
         icon: <Settings size={15} />,
         keywords: 'preferences backup import export storage data',
         run: () => {
@@ -167,20 +165,6 @@ export function CommandPalette() {
         },
       },
       {
-        id: 'action-mode',
-        group: 'Actions',
-        label: `Switch to ${modeTarget} mode`,
-        subtitle:
-          modeTarget === 'active' ? 'PC / deep work / gates' : 'Phone / commute / docs and canon',
-        icon: modeTarget === 'active' ? <BrainCircuit size={15} /> : <BookOpen size={15} />,
-        keywords: 'passive active study mode pc phone',
-        run: () => {
-          setMode(modeTarget)
-          closePalette()
-          toast(`Study mode set to ${modeTarget}.`, 'info', 2400)
-        },
-      },
-      {
         id: 'action-backup',
         group: 'Actions',
         label: 'Export a JSON backup',
@@ -190,11 +174,11 @@ export function CommandPalette() {
         run: () => {
           const result = exportBackupJson()
           closePalette()
-          toast(`Backup downloaded · ${result.subjects} track${result.subjects === 1 ? '' : 's'}.`, 'success', 5200)
+          toast(`Backup downloaded, ${result.subjects} track${result.subjects === 1 ? '' : 's'}.`, 'success', 5200)
         },
       },
     ]
-  }, [prefs.theme, prefs.mode, closePalette, openSettings, openSubjectSheet, openTrash, setTheme, setMode, toast])
+  }, [prefs.theme, closePalette, openSettings, openSubjectSheet, openTrash, setTheme, toast])
 
   const goEntries: PaletteEntry[] = useMemo(
     () =>
@@ -234,8 +218,8 @@ export function CommandPalette() {
         id: `doc-${doc.kind}-${doc.id}`,
         group: 'Results',
         label: doc.title,
-        subtitle: `${KIND_LABEL[doc.kind]}${doc.subjectName ? ` · ${doc.subjectName}` : ''}${
-          doc.subtitle ? ` · ${doc.subtitle}` : ''
+        subtitle: `${KIND_LABEL[doc.kind]}${doc.subjectName ? `, ${doc.subjectName}` : ''}${
+          doc.subtitle ? `, ${doc.subtitle}` : ''
         }`,
         icon: <Icon size={15} />,
         run: () => pickDoc(doc),
@@ -304,7 +288,7 @@ export function CommandPalette() {
 
   return createPortal(
     <div
-      className="no-print fixed inset-0 z-[80] flex items-start justify-center bg-[rgba(3,7,12,0.62)] px-3 pt-[8vh] backdrop-blur-sm sm:pt-[11vh]"
+      className="no-print fixed inset-0 z-[80] flex items-start justify-center bg-[rgba(3,15,18,0.66)] px-3 pt-[8vh] sm:pt-[11vh]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) closePalette()
       }}
@@ -322,7 +306,7 @@ export function CommandPalette() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search weeks, concepts, cards, resources…"
-            className="palette-search min-w-0 flex-1 bg-transparent text-[14px] text-t1 outline-none placeholder:text-t3"
+            className="palette-search min-w-0 flex-1 bg-transparent text-[0.875rem] text-t1 outline-none placeholder:text-t3"
             aria-label="Search everything"
             aria-controls="palette-results"
             aria-activedescendant={flat[active] ? `palette-${flat[active]!.id}` : undefined}
@@ -345,15 +329,15 @@ export function CommandPalette() {
         <div ref={listRef} className="scroll-thin max-h-[min(58vh,500px)] overflow-y-auto p-1.5" id="palette-results" role="listbox">
           {flat.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <p className="text-[13px] font-semibold">No matches</p>
-              <p className="muted mt-1 text-[12px]">
+              <p className="text-[0.875rem] font-semibold">No matches</p>
+              <p className="muted mt-1 text-[0.75rem]">
                 Try a week title, concept term, definition or resource.
               </p>
             </div>
           ) : (
             groups.map((group) => (
               <div key={group.title} className="mb-1">
-                <p className="eyebrow px-2.5 pt-2 pb-1">{group.title}</p>
+                <p className="meta px-2.5 pt-2 pb-1">{group.title}</p>
                 {group.entries.map((entry) => {
                   flatIndex += 1
                   const index = flatIndex
@@ -385,9 +369,9 @@ export function CommandPalette() {
                         {entry.icon}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-medium">{entry.label}</span>
+                        <span className="block truncate text-[0.875rem] font-medium">{entry.label}</span>
                         {entry.subtitle ? (
-                          <span className="faint block truncate text-[11.5px]">{entry.subtitle}</span>
+                          <span className="faint block truncate text-[0.75rem]">{entry.subtitle}</span>
                         ) : null}
                       </span>
                       {selected ? <ArrowRight size={13} className="flex-none text-accent" aria-hidden /> : null}
@@ -400,14 +384,14 @@ export function CommandPalette() {
         </div>
 
         <div className="flex items-center gap-3 border-t border-line bg-s2/60 px-3.5 py-2">
-          <span className="faint flex items-center gap-1 text-[11px]">
+          <span className="faint flex items-center gap-1 text-[0.75rem]">
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd> navigate
           </span>
-          <span className="faint flex items-center gap-1 text-[11px]">
+          <span className="faint flex items-center gap-1 text-[0.75rem]">
             <Kbd>↵</Kbd> open
           </span>
-          <span className="ml-auto flex items-center gap-1 text-[11px] text-t3">
+          <span className="ml-auto flex items-center gap-1 text-[0.75rem] text-t3">
             <Command size={10} aria-hidden /> K anytime
           </span>
         </div>

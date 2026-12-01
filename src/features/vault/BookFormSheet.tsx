@@ -69,7 +69,7 @@ export function BookFormSheet({ book, onClose }: { book?: Book; onClose: () => v
   return (
     <Sheet
       title={book ? 'Edit canon book' : 'Add to the 30-minute canon'}
-      eyebrow="Shared across every track"
+      meta="Shared across every track"
       onClose={onClose}
       footer={
         <>
@@ -83,7 +83,7 @@ export function BookFormSheet({ book, onClose }: { book?: Book; onClose: () => v
       }
     >
       <form id="book-form" onSubmit={submit} className="space-y-4">
-        <div className="rounded-xl border border-accent/25 bg-accent-soft p-3 text-[12px] leading-relaxed text-t2">
+        <div className="rounded-xl border border-accent/25 bg-accent-soft p-3 text-[0.75rem] leading-relaxed text-t2">
           The canon is shared because reading progress belongs to you, not to a technology track. Assign a
           30-minute daily block and advance one chapter at a time.
         </div>
@@ -119,7 +119,7 @@ export function BookFormSheet({ book, onClose }: { book?: Book; onClose: () => v
           </Field>
           <Field label="Book URL" hint="Optional. Opens in a new tab.">
             <input
-              className="input font-mono !text-[12px]"
+              className="input font-mono !text-[0.75rem]"
               type="url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
@@ -181,7 +181,7 @@ export function BookFormSheet({ book, onClose }: { book?: Book; onClose: () => v
         {error ? <InlineError>{error}</InlineError> : null}
         {book ? (
           <div className="rounded-xl border border-bad/25 bg-bad-soft p-3">
-            <p className="text-[11.5px] font-semibold text-bad">Remove from canon</p>
+            <p className="text-[0.75rem] font-semibold text-bad">Remove from canon</p>
             <Button
               variant="danger"
               size="sm"

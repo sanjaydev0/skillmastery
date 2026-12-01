@@ -1,8 +1,9 @@
-import type { DayPlan, Journey, Subject, Week } from '../types/schema'
+import type { DayPlan, Estimate, Journey, SessionAllowance, Subject, Week } from '../types/schema'
+import { DEFAULT_PLANNER } from '../types/schema'
 import { STYLE_CONTRACT } from '../content/style'
 import { blueprintFor } from '../data/curriculum/blueprint'
 import { courseDay, courseWeek } from '../lib/courseClock'
-import { estimateOf } from './estimates'
+import { estimateOf, formatEstimate } from './estimates'
 
 /**
  * The context pack and the parser for generated weeks.
@@ -19,9 +20,9 @@ export const GENERATION_TIMEOUT_MS = 280_000
 
 export interface BriefChecklistItem {
   slot: number
-  mode: 'active' | 'passive'
+  mode: 'build' | 'explore'
   label: string
-  minutes: number
+  estimate: Estimate
 }
 
 export interface BriefWeek {
@@ -57,7 +58,8 @@ export interface WeekBrief {
   history: BriefHistory[]
   mastered: string[]
   failures: string[]
-  capacity: { active: number; passive: number }
+  /** Device-local suggestion, advisory to the writer and never a target. */
+  sessionMinutes: SessionAllowance
 }
 
 function clip(text: string, max: number): string {
@@ -110,7 +112,7 @@ export function buildWeekBrief(
   subject: Subject,
   week: Week,
   journey: Journey,
-  capacity: { active: number; passive: number },
+  sessionMinutes: SessionAllowance = DEFAULT_PLANNER.sessionMinutes,
   now = Date.now(),
 ): WeekBrief {
   const blueprint = blueprintFor(subject.id, week.weekNumber)
@@ -172,13 +174,13 @@ export function buildWeekBrief(
           slot: item.day ?? 1,
           mode: item.context,
           label: clip(item.label, 180),
-          minutes: estimateOf(item).max,
+          estimate: estimateOf(item),
         })),
     },
     history,
     mastered,
     failures,
-    capacity,
+    sessionMinutes,
   }
 }
 
@@ -200,7 +202,7 @@ export function buildGenerationPrompt(brief: WeekBrief): string {
       const items = checklistByDay.get(slot) ?? []
       if (items.length === 0) return `Day ${slot}: (buffer day, no required task)`
       return `Day ${slot}:\n${items
-        .map((item) => `  - [${item.mode}, ${item.minutes} min] ${item.label}`)
+        .map((item) => `  - [${item.mode}, ${formatEstimate(item.estimate)}] ${item.label}`)
         .join('\n')}`
     })
     .join('\n')
@@ -223,7 +225,7 @@ export function buildGenerationPrompt(brief: WeekBrief): string {
     .map((point) => `- ${point.primitive} → ${point.concept}. Failure to prevent: ${point.failureMode}`)
     .join('\n')
 
-  return `You write one week of SkillMastery, a 168-day apprenticeship in Dart, Flutter and interface design.
+  return `You write one week of SkillMastery, a self-paced 24-week programme in Dart, Flutter and interface design.
 
 The learner is an adult beginner. He reads on an Android phone, often while distracted. He has a laptop with Zed and the Flutter CLI.
 
@@ -254,7 +256,7 @@ ${historyLines}
 Concepts proved so far: ${brief.mastered.join('; ') || 'none'}
 Failure modes already seen: ${brief.failures.join('; ') || 'none'}
 
-Weekly capacity: ${brief.capacity.active} active minutes and ${brief.capacity.passive} passive minutes. Keep each day inside its share. Do not add work the learner cannot fit.
+Session suggestion: ${brief.sessionMinutes} minutes, advisory only. Do not split work into timer-sized pieces, invent a weekly time budget, or make the lesson fit one sitting.
 
 ## The evidence checklist (the learner checks these, so match them)
 
@@ -267,11 +269,13 @@ Write seven day cards, one per day slot. Each card explains the day. The checkli
 Rules:
 - Teach exactly the week above. Do not spend a day on next week's topic.
 - Use the learner's history. Name a failure he already met when it applies.
-- Every day pairs passive input with active output.
+- Build means practise or make something; it is the practical evidence. Explore means read, watch, review or compare. Explore is optional and prepares Build.
+- Do not require an Explore task on every day and do not require an output from Explore.
+- The week needs at least one Build task. The checklist supplies the Build work; never invent or imply evidence the checklist does not contain.
 - Day 7 is the checkpoint and the buffer. Do not add new material there.
 - Do not mention timers, streaks, being behind, or time remaining.
 - Tasks in a card must match the checklist for that slot. 2–4 steps, the first startable in under five minutes.
-- Resources must be real documentation URLs from dart.dev, docs.flutter.dev, api.flutter.dev, docs.github.com or pub.dev. Do not invent a URL.
+- Resources must be real URLs from dart.dev, docs.flutter.dev, api.flutter.dev, docs.github.com, pub.dev, github.com or youtube.com. A video or design example may be used only when the exact page exists. Do not invent a URL or a duration.
 
 ${STYLE_CONTRACT}
 
@@ -289,7 +293,6 @@ Return JSON only. No prose before or after. No code fence.
       "direction": "40 words or fewer",
       "designNote": "25–100 words",
       "transferNote": "one sentence, 25 words or fewer",
-      "estMinutes": 80,
       "resources": [{ "label": "Dart language tour", "url": "https://dart.dev/language", "kind": "docs" }]
     }
   ]
@@ -315,7 +318,7 @@ export interface ParsedGenerationOptions {
   generatedAt?: number
 }
 
-const RESOURCE_KINDS = new Set(['docs', 'curriculum', 'article'])
+const RESOURCE_KINDS = new Set(['docs', 'curriculum', 'article', 'video', 'example'])
 
 function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value.trim() : fallback
@@ -406,11 +409,6 @@ export function parseWeekGeneration(text: string, options: ParsedGenerationOptio
       throw new GenerationError('shape', `Day ${day} has no resources. Each card needs at least one resource.`)
     }
 
-    const estMinutes =
-      typeof raw.estMinutes === 'number' && Number.isFinite(raw.estMinutes)
-        ? Math.max(5, Math.min(240, Math.round(raw.estMinutes)))
-        : 60
-
     return {
       day: day as DayPlan['day'],
       title,
@@ -420,7 +418,6 @@ export function parseWeekGeneration(text: string, options: ParsedGenerationOptio
       designNote,
       ...(transferNote ? { transferNote: transferNote.slice(0, 180) } : {}),
       resources,
-      estMinutes,
       origin: 'ai' as const,
       ...(options.model ? { model: options.model } : {}),
       ...(options.generatedAt ? { generatedAt: options.generatedAt } : {}),
@@ -494,14 +491,6 @@ export function driftFlags(brief: WeekBrief, plans: DayPlan[]): string[] {
     flags.push(`The draft never names the week's checkpoint: ${clip(brief.week.checkpoint, 120)}.`)
   }
 
-  const expectedMinutes = plans.reduce((total, plan) => total + plan.estMinutes, 0)
-  const weekly = brief.capacity.active + brief.capacity.passive
-  if (weekly > 0 && expectedMinutes > weekly * 1.1) {
-    flags.push(
-      `The cards plan ${expectedMinutes} min against a ${weekly} min week. Lower the estimates or cut a step.`,
-    )
-  }
-
   return flags
 }
 
@@ -527,8 +516,8 @@ export function briefFromStore(
   subject: Subject,
   week: Week,
   journey: Journey,
-  capacity: { active: number; passive: number },
+  sessionMinutes: SessionAllowance = DEFAULT_PLANNER.sessionMinutes,
   now = Date.now(),
 ): WeekBrief {
-  return buildWeekBrief(subject, week, journey, capacity, now)
+  return buildWeekBrief(subject, week, journey, sessionMinutes, now)
 }

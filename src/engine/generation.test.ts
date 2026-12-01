@@ -20,7 +20,6 @@ const subject = seed.subjects.find((entry) => entry.id === 'flutter') as Subject
 const weekOne = subject.weeks.find((entry) => entry.weekNumber === 1)!
 const weekTwo = subject.weeks.find((entry) => entry.weekNumber === 2)!
 const journey = { ...seed.journey, startedAt: Date.UTC(2026, 9, 1, 12) }
-const capacity = { active: 720, passive: 420 }
 
 function fixture(): string {
   return JSON.stringify({
@@ -31,7 +30,6 @@ function fixture(): string {
       tasks: plan.tasks,
       direction: plan.direction,
       designNote: plan.designNote,
-      estMinutes: plan.estMinutes,
       resources: plan.resources,
     })),
   })
@@ -52,7 +50,7 @@ describe('week brief', () => {
       passed: true,
     })
 
-    const brief = buildWeekBrief(subject, weekTwo, journey, capacity)
+    const brief = buildWeekBrief(subject, weekTwo, journey)
     expect(brief.week.weekNumber).toBe(2)
     expect(brief.history.map((entry) => entry.weekNumber)).toContain(1)
     const first = brief.history.find((entry) => entry.weekNumber === 1)!
@@ -63,29 +61,37 @@ describe('week brief', () => {
     expect(brief.failures.join(' ')).toContain(shaky.failureMode)
   })
 
-  it('lists the checklist against its day slot, not a weekday', () => {
-    const brief = buildWeekBrief(subject, weekOne, journey, capacity)
+  it('lists estimates and learning kinds against each day slot', () => {
+    const brief = buildWeekBrief(subject, weekOne, journey, 60)
     expect(brief.week.checklist.length).toBeGreaterThan(0)
     expect(new Set(brief.week.checklist.map((item) => item.slot))).toEqual(new Set(DAY_SLOTS))
-    expect(brief.capacity).toEqual(capacity)
+    expect(brief.week.checklist.every((item) => item.mode === 'build' || item.mode === 'explore')).toBe(true)
+    expect(brief.week.checklist.every((item) => item.estimate.max >= item.estimate.min)).toBe(true)
+    expect(brief.sessionMinutes).toBe(60)
+    expect('capacity' in brief).toBe(false)
   })
 })
 
 describe('generation prompt', () => {
-  const brief = buildWeekBrief(subject, weekOne, journey, capacity)
+  const brief = buildWeekBrief(subject, weekOne, journey, 45)
   const prompt = buildGenerationPrompt(brief)
 
-  it('states the week, the artefact and the style contract', () => {
+  it('states the self-paced week, artefact, Build/Explore model and style contract', () => {
     expect(prompt).toContain('Week 1')
     expect(prompt).toContain(brief.week.project)
+    expect(prompt).toContain('self-paced 24-week programme')
+    expect(prompt).toContain('Explore is optional')
+    expect(prompt).toContain('Session suggestion: 45 minutes, advisory only')
     expect(prompt).toContain('Write in plain course English.')
     expect(prompt).toContain('Return JSON only')
   })
 
-  it('quotes the checklist so a card cannot invent evidence', () => {
-    const label = brief.week.checklist[0]!.label
-    expect(prompt).toContain(label)
-    expect(prompt).toContain('active')
+  it('quotes checklist ranges and kinds so a card cannot invent evidence', () => {
+    const first = brief.week.checklist[0]!
+    expect(prompt).toContain(first.label)
+    expect(prompt).toContain(`[${first.mode}, ${first.estimate.min}–${first.estimate.max} min]`)
+    expect(prompt).not.toContain('Weekly capacity')
+    expect(prompt).not.toContain('active output')
   })
 
   it('stays well inside the transport guard', () => {
@@ -127,23 +133,32 @@ describe('parseWeekGeneration', () => {
     expect(() => parseWeekGeneration('I cannot write that.')).toThrow(/JSON/)
   })
 
-  it('clamps an estimate that leaves the sane range', () => {
+  it('does not generate a second lesson-minute field', () => {
     const payload = JSON.parse(fixture())
     payload.days[0].estMinutes = 9_000
     const plans = parseWeekGeneration(JSON.stringify(payload))
-    expect(plans[0]!.estMinutes).toBe(240)
+    expect(plans[0]).not.toHaveProperty('estMinutes')
+    expect(promptWithoutEstimateField()).toBe(true)
   })
 
-  it('drops an unknown resource kind and keeps the label', () => {
+  it('accepts video and example resources and drops an unknown kind', () => {
     const payload = JSON.parse(fixture())
-    payload.days[0].resources = [{ label: 'Dart tour', url: 'https://dart.dev/language', kind: 'video' }]
+    payload.days[0].resources = [
+      { label: 'Flutter in 100 seconds', url: 'https://www.youtube.com/watch?v=lHhRhPV--G0', kind: 'video' },
+      { label: 'Flutter samples', url: 'https://github.com/flutter/samples', kind: 'example' },
+      { label: 'Unknown kind', url: 'https://dart.dev', kind: 'podcast' },
+    ]
     const plans = parseWeekGeneration(JSON.stringify(payload))
-    expect(plans[0]!.resources[0]!.kind).toBe('docs')
+    expect(plans[0]!.resources.map((resource) => resource.kind)).toEqual(['video', 'example', 'docs'])
   })
 })
 
+function promptWithoutEstimateField(): boolean {
+  return !buildGenerationPrompt(buildWeekBrief(subject, weekOne, journey)).includes('"estMinutes"')
+}
+
 describe('driftFlags', () => {
-  const brief = buildWeekBrief(subject, weekOne, journey, capacity)
+  const brief = buildWeekBrief(subject, weekOne, journey)
   const base = weekOneDayPlans
 
   it('says nothing about the authored week', () => {
@@ -175,8 +190,8 @@ describe('driftFlags', () => {
     expect(driftFlags(brief, sanitised).join(' ')).toMatch(/never names the week's checkpoint/)
   })
 
-  it('flags cards that plan more minutes than the week allows', () => {
+  it('does not judge cards against a removed weekly capacity budget', () => {
     const heavy = base.map((plan) => ({ ...plan, estMinutes: 200 }))
-    expect(driftFlags(brief, heavy).join(' ')).toMatch(/min against a 1140 min week/)
+    expect(driftFlags(brief, heavy).join(' ')).not.toMatch(/min against|weekly capacity/)
   })
 })

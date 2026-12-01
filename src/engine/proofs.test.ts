@@ -30,6 +30,8 @@ function subjectWithProofs(): Subject {
     ],
     cards: [],
     resources: [],
+    exploreSessions: [],
+    progressResets: [],
   }
 }
 

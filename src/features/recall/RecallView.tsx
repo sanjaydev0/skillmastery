@@ -27,9 +27,8 @@ export function RecallView({ quick }: { quick?: number } = {}) {
     <div>
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">Recall, not recognition</p>
-          <h1 className="h1 mt-1">Practice</h1>
-          <p className="muted mt-1 max-w-2xl text-[13px]">
+          <h2 className="h2">Practice</h2>
+          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
             The SRS queue, the Anki-compatible deck, and the prompt hub. Everything runs against local state.
           </p>
         </div>
@@ -54,16 +53,16 @@ export function RecallView({ quick }: { quick?: number } = {}) {
       {dueList.length > 0 || dueCardList.length > 0 ? (
         <section className="card mt-4 p-3.5" aria-labelledby="due-today-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="due-today-heading" className="h2 flex items-center gap-2 text-[15px]">
+            <h2 id="due-today-heading" className="h2 flex items-center gap-2 text-[0.9375rem]">
               <CalendarCheck2 size={15} className="text-accent" aria-hidden />
               Due today
             </h2>
-            <span className="faint text-[11.5px]">
+            <span className="faint text-[0.75rem]">
               {dueList.length} concept{dueList.length === 1 ? '' : 's'}, {dueCardList.length} card
               {dueCardList.length === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="muted mt-1 text-[11.5px]">
+          <p className="muted mt-1 text-[0.75rem]">
             These came back on the schedule your own answers set. Answer honestly; the next date follows.
           </p>
 
@@ -75,8 +74,8 @@ export function RecallView({ quick }: { quick?: number } = {}) {
                   className="flex items-center justify-between gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[12px] font-medium">{concept.term}</p>
-                    <p className="faint text-[11px]">Week {concept.weekNumber} concept</p>
+                    <p className="truncate text-[0.75rem] font-medium">{concept.term}</p>
+                    <p className="faint text-[0.75rem]">Week {concept.weekNumber} concept</p>
                   </div>
                   <Button size="sm" variant="soft" onClick={() => setOpenConcept(concept.id)}>
                     Review
@@ -88,18 +87,18 @@ export function RecallView({ quick }: { quick?: number } = {}) {
 
           {dueCardList.length > 0 && dueList.length > 0 ? (
             <div className="mt-3 border-t border-line pt-2">
-              <p className="eyebrow">Cards</p>
+              <p className="meta">Cards</p>
             </div>
           ) : null}
 
           {dueCardList.length > 0 ? (
             <div className="mt-1.5 space-y-1">
               {dueCardList.slice(0, 5).map((card) => (
-                <p key={card.id} className="truncate text-[11.5px] text-t2">
+                <p key={card.id} className="truncate text-[0.75rem] text-t2">
                   {card.front}
                 </p>
               ))}
-              <button type="button" className="link text-[11.5px]" onClick={() => setTab('study')}>
+              <button type="button" className="link text-[0.75rem]" onClick={() => setTab('study')}>
                 Open the card queue <ArrowRight size={11} className="inline" aria-hidden />
               </button>
             </div>
@@ -133,8 +132,8 @@ function RecallStat({
     tone === 'accent' ? 'text-accent' : tone === 'info' ? 'text-info' : tone === 'bad' ? 'text-bad' : 'text-t1'
   return (
     <div>
-      <p className="eyebrow truncate">{label}</p>
-      <p className={cn('num mt-1 text-[19px] leading-none font-semibold', colour)}>{value}</p>
+      <p className="meta truncate">{label}</p>
+      <p className={cn('num mt-1 text-[1.1875rem] leading-none font-semibold', colour)}>{value}</p>
     </div>
   )
 }
@@ -156,14 +155,14 @@ function QuickRecall({ count }: { count: number }) {
     return (
       <div>
         <header>
-          <p className="eyebrow">Quick recall</p>
+          <p className="meta">Quick recall</p>
           <h1 className="h1 mt-1">Nothing due right now</h1>
-          <p className="muted mt-2 max-w-[60ch] text-[13px]">
+          <p className="muted mt-2 max-w-[60ch] text-[0.875rem]">
             The queue is clear. Open Practice to add a card or read the deck.
           </p>
         </header>
         <section className="card mt-4 p-4">
-          <a className="link text-[12.5px]" href="#/practice">
+          <a className="link text-[0.875rem]" href="#/practice">
             Back to Practice
           </a>
         </section>
@@ -175,14 +174,14 @@ function QuickRecall({ count }: { count: number }) {
     return (
       <div>
         <header>
-          <p className="eyebrow">Quick recall</p>
+          <p className="meta">Quick recall</p>
           <h1 className="h1 mt-1">Burst done</h1>
-          <p className="muted mt-2 max-w-[60ch] text-[13px]">
+          <p className="muted mt-2 max-w-[60ch] text-[0.875rem]">
             You reviewed {deck.length} card{deck.length === 1 ? '' : 's'}. The next review dates are set.
           </p>
         </header>
         <section className="card mt-4 p-4">
-          <a className="link text-[12.5px]" href="#/practice">
+          <a className="link text-[0.875rem]" href="#/practice">
             Back to Practice
           </a>
         </section>
@@ -199,15 +198,15 @@ function QuickRecall({ count }: { count: number }) {
   return (
     <div>
       <header>
-        <p className="eyebrow">Quick recall</p>
+        <p className="meta">Quick recall</p>
         <h1 className="h1 mt-1">A short burst</h1>
-        <p className="muted mt-2 max-w-[60ch] text-[13px]">
+        <p className="muted mt-2 max-w-[60ch] text-[0.875rem]">
           Card {index + 1} of {deck.length}. Answer from memory, then reveal.
         </p>
       </header>
       <section className="card mt-4 p-4" aria-live="polite">
         <p className="display text-[1.3rem] leading-snug font-medium">{card.front}</p>
-        {shown ? <p className="muted mt-3 text-[13.5px] leading-relaxed">{card.back}</p> : null}
+        {shown ? <p className="muted mt-3 text-[1rem] leading-relaxed">{card.back}</p> : null}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {shown ? (
             <>
@@ -223,7 +222,7 @@ function QuickRecall({ count }: { count: number }) {
               Show answer
             </Button>
           )}
-          <a className="link ml-auto text-[11.5px]" href="#/practice">
+          <a className="link ml-auto text-[0.75rem]" href="#/practice">
             Leave
           </a>
         </div>

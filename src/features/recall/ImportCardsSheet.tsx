@@ -81,7 +81,7 @@ export function ImportCardsSheet({ onClose }: { onClose: () => void }) {
       return
     }
     toast(
-      `Imported ${imported} card${imported === 1 ? '' : 's'}${skipped ? ` · skipped ${skipped}` : ''}.`,
+      `Imported ${imported} card${imported === 1 ? '' : 's'}${skipped ? `, skipped ${skipped}` : ''}.`,
       'success',
       5200,
     )
@@ -91,7 +91,7 @@ export function ImportCardsSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="Import AI-generated cards"
-      eyebrow="Paste JSON · validated locally before import"
+      meta="Paste JSON, validated locally before import"
       onClose={onClose}
       footer={
         <>
@@ -107,14 +107,14 @@ export function ImportCardsSheet({ onClose }: { onClose: () => void }) {
       <form id="import-cards-form" onSubmit={submit} className="space-y-4">
         <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft p-3">
           <ClipboardPaste size={15} className="mt-0.5 flex-none text-accent" aria-hidden />
-          <p className="text-[12px] leading-relaxed text-t2">
+          <p className="text-[0.75rem] leading-relaxed text-t2">
             No network call is made. The prompt hub’s “Anki card generator” returns this exact shape. Cards go
             into <span className="font-medium text-t1">{subject.shortName}</span> and are due immediately.
           </p>
         </div>
         <Field label="JSON payload" hint="Arrays or { cards: [...] } are accepted. Invalid cards are skipped.">
           <textarea
-            className="textarea min-h-[220px] font-mono !text-[11.5px]"
+            className="textarea min-h-[220px] font-mono !text-[0.75rem]"
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder={`{
@@ -133,8 +133,8 @@ export function ImportCardsSheet({ onClose }: { onClose: () => void }) {
         </Field>
         {error ? <InlineError>{error}</InlineError> : null}
         <div className="rounded-xl border border-line bg-s2 p-3">
-          <p className="eyebrow mb-1.5">Contract</p>
-          <pre className="overflow-x-auto font-mono text-[11.5px] leading-relaxed text-t2">{`{
+          <p className="meta mb-1.5">Contract</p>
+          <pre className="overflow-x-auto font-mono text-[0.75rem] leading-relaxed text-t2">{`{
   "cards": [{
     "front": "question",         // required
     "back": "answer",            // required

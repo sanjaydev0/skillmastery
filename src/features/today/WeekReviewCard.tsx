@@ -37,19 +37,19 @@ export function WeekReviewCard({ week }: { week: Week }) {
     <section className="card mt-4 p-3.5" aria-label={`Week ${week.weekNumber} review`}>
       <SectionHead
         title="The weekly review"
-        eyebrow={`Week ${week.weekNumber}`}
+        meta={`Week ${week.weekNumber}`}
         action={
           <span className="flex items-center gap-1.5">
             <NotebookPen size={13} className="text-accent" aria-hidden />
-            <span className="faint text-[11px]">One minute</span>
+            <span className="faint text-[0.75rem]">One minute</span>
           </span>
         }
       />
 
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-s1 p-2.5">
-          <p className="eyebrow">What I proved</p>
-          <ul className="mt-1 space-y-1 text-[12px] leading-snug">
+      <div className="mt-3 grid border-y border-line sm:grid-cols-2">
+        <div className="p-3 sm:border-r sm:border-line">
+          <p className="meta">What I proved</p>
+          <ul className="mt-1 space-y-1 text-[0.75rem] leading-snug">
             <li>
               {daysProved} of 7 days without notes
             </li>
@@ -59,9 +59,9 @@ export function WeekReviewCard({ week }: { week: Week }) {
             <li>{week.gate.passedAt ? 'Checkpoint cleared' : 'Checkpoint not cleared yet'}</li>
           </ul>
         </div>
-        <div className="rounded-xl border border-line bg-s1 p-2.5">
-          <p className="eyebrow">What is still due</p>
-          <ul className="mt-1 space-y-1 text-[12px] leading-snug">
+        <div className="border-t border-line p-3 sm:border-t-0">
+          <p className="meta">What is still due</p>
+          <ul className="mt-1 space-y-1 text-[0.75rem] leading-snug">
             <li>{tasksLeft === 0 ? 'No tasks left' : `${tasksLeft} task${tasksLeft === 1 ? '' : 's'} left`}</li>
             <li>
               {conceptsLeft === 0
@@ -74,19 +74,19 @@ export function WeekReviewCard({ week }: { week: Week }) {
       </div>
 
       <label className="mt-2.5 block">
-        <span className="faint text-[11px]">One sentence for next week</span>
+        <span className="faint text-[0.75rem]">One sentence for next week</span>
         <textarea
           value={note}
           onChange={(event) => setNote(event.target.value)}
           rows={2}
           maxLength={240}
           placeholder="What was hard, and what will you do about it?"
-          className="mt-1 w-full rounded-lg border border-line bg-s1 px-2.5 py-2 text-[12px] outline-none placeholder:text-t3"
+          className="textarea mt-1"
         />
       </label>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="faint text-[11px]">
+        <p className="faint text-[0.75rem]">
           {week.review ? 'Saved. Editing it replaces the sentence, not the proof.' : 'Optional. A blank note is an answer too.'}
         </p>
         <Button variant="soft" size="sm" onClick={save}>

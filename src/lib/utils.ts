@@ -1,5 +1,8 @@
 import type { AppData, Book, Concept, Flashcard, Subject, Week } from '../types/schema'
 import { formatDateTime, relativeDays } from '../lib/dates'
+import { estimateOf, formatEstimate, formatTotal, sumItems } from '../engine/estimates'
+import { buildItems, exploreItems, isWeekMastered } from '../engine/learning'
+import { doneExploreSessions } from '../engine/sessions'
 
 export function slugify(value: string): string {
   return value
@@ -145,10 +148,11 @@ export function toAnkiCsv(cards: Flashcard[], options: AnkiOptions): string {
 /* ---------------- Obsidian ---------------- */
 
 export function toObsidianMarkdown(subject: Subject, books: Book[], now = new Date()): string {
-  const weeksMastered = subject.weeks.filter((week) => week.gate.passedAt).length
+  const weeksMastered = subject.weeks.filter(isWeekMastered).length
   const conceptsProved = subject.concepts.filter(
     (concept) => concept.checks[concept.checks.length - 1]?.outcome === 'cold',
   ).length
+  const sessions = doneExploreSessions(subject)
   const lines: string[] = [
     '---',
     `title: "${subject.name}"`,
@@ -163,7 +167,7 @@ export function toObsidianMarkdown(subject: Subject, books: Book[], now = new Da
     '',
     `> ${subject.tagline}`,
     '',
-    `Compiled ${formatDateTime(now.getTime())} · ${weeksMastered}/${subject.weeks.length} weeks cleared · ${conceptsProved}/${subject.concepts.length} concepts proved.`,
+    `Compiled ${formatDateTime(now.getTime())}, ${weeksMastered}/${subject.weeks.length} weeks mastered, ${conceptsProved}/${subject.concepts.length} concepts proved.`,
     '',
   ]
 
@@ -173,21 +177,54 @@ export function toObsidianMarkdown(subject: Subject, books: Book[], now = new Da
       .filter((week) => week.phaseId === phase.id)
       .sort((a, b) => a.weekNumber - b.weekNumber)
     for (const week of weeks) {
-      const gate = week.gate.passedAt ? 'Mastered' : week.gate.attempts.length > 0 ? 'Attempted' : 'Open'
+      const checkpoint = isWeekMastered(week)
+        ? 'Mastered'
+        : week.gate.attempts.length > 0
+          ? 'Attempted'
+          : 'Open'
+      const build = buildItems(week)
+      const buildDone = build.filter((item) => item.done)
+      const explore = exploreItems(week)
+      const exploreDone = explore.filter((item) => item.done)
+      const weekSessions = sessions.filter((session) => session.weekId === week.id)
       lines.push(`### Week ${String(week.weekNumber).padStart(2, '0')} — ${week.title}`, '')
       lines.push(`**First-principles anchor:** ${week.anchor}`, '')
-      lines.push(`**Mastery gate:** ${gate}${week.gate.passedAt ? ` · ${formatDateTime(week.gate.passedAt)}` : ''}`, '')
-      if (week.bookFocus) lines.push(`**Canon (30m/day):** ${week.bookFocus}`, '')
+      lines.push(
+        `**Checkpoint:** ${checkpoint}${week.gate.passedAt ? `, ${formatDateTime(week.gate.passedAt)}` : ''}`,
+        '',
+      )
+      lines.push(
+        `**Build:** ${formatTotal(sumItems(buildDone))} credited of ${formatTotal(sumItems(build))} across ${buildDone.length}/${build.length} tasks`,
+        '',
+      )
+      lines.push(
+        `**Explore:** ${formatTotal(sumItems(exploreDone))} credited of ${formatTotal(sumItems(explore))} optional across ${exploreDone.length}/${explore.length} tasks`,
+        '',
+      )
+      if (week.bookFocus) lines.push(`**Canon:** ${week.bookFocus}`, '')
       if (week.capstone) lines.push(`**Capstone:** ${week.capstone}`, '')
       if (week.rabbitHoles.length) {
         lines.push('**Parked rabbit holes:**', ...week.rabbitHoles.map((item) => `- ${item}`), '')
       }
-      const done = week.checklist.filter((item) => item.done).length
-      lines.push(`**Checklist:** ${done}/${week.checklist.length} complete`, '')
-      for (const item of week.checklist) {
-        lines.push(`- [${item.done ? 'x' : ' '}] ${item.label}${item.minutes ? ` _(${item.minutes}m)_` : ''}`)
+      lines.push(
+        '**Checklist:**',
+        ...week.checklist.map(
+          (item) =>
+            `- [${item.done ? 'x' : ' '}] **${item.context === 'build' ? 'Build' : 'Explore'}** ${item.label} _(${formatEstimate(estimateOf(item))})_`,
+        ),
+        '',
+      )
+
+      if (weekSessions.length > 0) {
+        lines.push('#### Explore sessions', '')
+        for (const session of weekSessions) {
+          const activity = `${session.activities.length} ${session.activities.length === 1 ? 'activity' : 'activities'}`
+          lines.push(
+            `- ${formatDateTime(session.completedAt ?? session.updatedAt)}: ${session.allowance} min planned, ${activity}.${session.note ? ` ${session.note}` : ''}`,
+          )
+        }
+        lines.push('')
       }
-      lines.push('')
 
       const concepts = subject.concepts.filter((concept) => concept.weekId === week.id)
       if (concepts.length) {
@@ -197,7 +234,7 @@ export function toObsidianMarkdown(subject: Subject, books: Book[], now = new Da
           lines.push(
             `##### [[${slugify(subject.shortName)}-${concept.id}|${concept.term}]]`,
             '',
-            `Proved: **${last ? last.outcome : 'not yet'}**${concept.dueAt ? ` · next review ${relativeDays(concept.dueAt)}` : ''}`,
+            `Proved: **${last ? last.outcome : 'not yet'}**${concept.dueAt ? `, next review ${relativeDays(concept.dueAt)}` : ''}`,
             '',
             concept.definition || '',
           )
@@ -221,14 +258,15 @@ export function toObsidianMarkdown(subject: Subject, books: Book[], now = new Da
   if (books.length) {
     lines.push('## Canon progress', '')
     for (const book of books) {
-      lines.push(`- **${book.title}** — ${book.author} · chapter ${book.currentChapter}/${book.totalChapters} · ${book.status}`)
+      lines.push(`- **${book.title}** — ${book.author}, chapter ${book.currentChapter}/${book.totalChapters}, ${book.status}`)
     }
     lines.push('')
   }
 
   lines.push('## Resource vault', '')
   for (const resource of subject.resources) {
-    lines.push(`- [${resource.title}](${resource.url}) — ${resource.status} · ${resource.kind}`)
+    const estimate = resource.estimate ? `, ${formatEstimate(resource.estimate)}` : ', self-paced'
+    lines.push(`- [${resource.title}](${resource.url}) — ${resource.status}, ${resource.kind}${estimate}`)
   }
   lines.push('')
   return lines.join('\n')

@@ -16,13 +16,35 @@ function week() {
   return activeSubject().weeks[0]!
 }
 
+function finishBuilds(): string {
+  const target = week()
+  for (const item of target.checklist.filter((entry) => entry.context === 'build')) {
+    if (!item.done) useAppStore.getState().toggleChecklist(target.id, item.id)
+  }
+  return target.id
+}
+
 beforeEach(() => {
   useUiStore.setState({ toasts: [] })
   useAppStore.setState({ ...createSeedData(), hydrated: true })
 })
 
 describe('the checkpoint', () => {
+  it('refuses a pass until every Build task is checked', () => {
+    const target = week()
+    const blocked = useAppStore.getState().saveGate(target.id, {
+      explain: true,
+      build: true,
+      finish: true,
+      debug: true,
+    })
+    expect(blocked.ok).toBe(false)
+    expect(blocked.message).toMatch(/Build task/)
+    expect(activeSubject().weeks[0]!.gate.passedAt).toBeUndefined()
+  })
+
   it('clears the week only when all four answers are yes', () => {
+    finishBuilds()
     const target = week()
     expect(
       useAppStore.getState().saveGate(target.id, {
@@ -45,6 +67,7 @@ describe('the checkpoint', () => {
   })
 
   it('keeps every attempt, newest last', () => {
+    finishBuilds()
     const target = week()
     useAppStore.getState().saveGate(target.id, {
       explain: false,
@@ -65,6 +88,7 @@ describe('the checkpoint', () => {
   })
 
   it('asks four switches instead of five numeric sliders', () => {
+    finishBuilds()
     render(<WeekSheet weekId={week().id} onClose={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Mastery gate' }))
 

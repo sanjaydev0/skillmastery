@@ -14,9 +14,8 @@ import { StartView } from './features/start/StartView'
 import { TodayView } from './features/today/TodayView'
 import { PlanView } from './features/plan/PlanView'
 import { PlanWeekPage } from './features/plan/PlanWeekPage'
-import { ConceptsView } from './features/concepts/ConceptsView'
 import { ConceptSheet } from './features/concepts/ConceptSheet'
-import { RecallView } from './features/recall/RecallView'
+import { ReviewView } from './features/review/ReviewView'
 import { VaultView } from './features/vault/VaultView'
 import { ProgressView } from './features/progress/ProgressView'
 import { HelpView } from './features/help/HelpView'
@@ -30,7 +29,9 @@ export default function App() {
   const route = useHashRoute()
   const subject = useActiveSubject()
   const hydrated = useAppStore((state) => state.hydrated)
-  const started = useAppStore((state) => state.journey.startedAt !== null)
+  const ready = useAppStore(
+    (state) => state.journey.startedAt !== null || state.journey.onboardedAt !== null,
+  )
   const bootIssue = useAppStore((state) => state.bootIssue)
   const paletteOpen = useUiStore((state) => state.paletteOpen)
   const settingsOpen = useUiStore((state) => state.settingsOpen)
@@ -105,8 +106,8 @@ export default function App() {
           <span className="logo-mark mx-auto grid h-11 w-11 place-items-center">
             <Target size={22} strokeWidth={2.3} aria-hidden />
           </span>
-          <p className="mt-3 text-[15px] font-bold tracking-tight">SkillMastery</p>
-          <p className="muted mt-1 text-[12px]">Hydrating your local learning state…</p>
+          <p className="mt-3 text-[0.9375rem] font-bold tracking-tight">SkillMastery</p>
+          <p className="muted mt-1 text-[0.75rem]">Hydrating your local learning state…</p>
           <div className="mt-3 flex justify-center">
             <Spinner size={15} />
           </div>
@@ -118,7 +119,7 @@ export default function App() {
   return (
     <>
       <AppShell route={route}>
-        {route.view === 'today' ? started ? <TodayView /> : <StartView /> : null}
+        {route.view === 'today' ? ready ? <TodayView /> : <StartView /> : null}
         {route.view === 'start' ? <StartView /> : null}
         {route.view === 'plan' ? (
           route.detail?.kind === 'week' ? (
@@ -127,8 +128,8 @@ export default function App() {
             <PlanView />
           )
         ) : null}
-        {route.view === 'map' ? <ConceptsView /> : null}
-        {route.view === 'practice' ? <RecallView quick={route.quick} /> : null}
+        {route.view === 'map' ? <ReviewView initial="concepts" /> : null}
+        {route.view === 'practice' ? <ReviewView initial="practice" quick={route.quick} /> : null}
         {route.view === 'library' ? <VaultView /> : null}
         {route.view === 'progress' ? <ProgressView /> : null}
         {route.view === 'help' ? <HelpView /> : null}

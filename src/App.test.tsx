@@ -4,23 +4,19 @@ import App from './App'
 import { useAppStore } from './store/AppStore'
 
 describe('application smoke tests', () => {
-  it('opens Day 0, starts the clock, then shows Today', async () => {
+  it('opens setup, then shows the self-paced Today', async () => {
     render(<App />)
     expect(
-      await screen.findByRole('heading', { name: 'The course starts when you do' }),
+      await screen.findByRole('heading', { name: 'Learn by building, with room to explore' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/One hundred and sixty-eight days/i)).toBeInTheDocument()
+    expect(screen.queryByText(/168 days/i)).not.toBeInTheDocument()
 
-    // Check all 9 initialization items before Start button becomes enabled
-    const checkboxes = screen.getAllByRole('checkbox')
-    checkboxes.forEach((checkbox) => fireEvent.click(checkbox))
-    fireEvent.click(screen.getByRole('button', { name: /Start Day 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open Today' }))
 
-    expect(await screen.findByRole('heading', { name: /Day 1 of 168/ })).toBeInTheDocument()
-    expect(screen.getAllByText(/money, types and null/i).length).toBeGreaterThan(0)
+    expect(await screen.findByRole('heading', { name: /Week 1:/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Open Build lesson/i })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Today' }).length).toBeGreaterThan(0)
-    expect(screen.getByRole('heading', { name: "Today's plan" })).toBeInTheDocument()
-    expect(screen.getByText(/credits its full estimate range/i)).toBeInTheDocument()
+    expect(screen.queryByText(/of 168/i)).not.toBeInTheDocument()
   })
 
   it('opens settings, switches theme, and closes accessibly', async () => {
@@ -85,8 +81,8 @@ describe('application smoke tests', () => {
     window.location.hash = '#/plan/fl-w1'
     fireEvent(window, new HashChangeEvent('hashchange'))
     expect(await screen.findByRole('heading', { name: /money, types and null/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Seven-day plan' })).toBeInTheDocument()
-    expect(screen.getAllByText(/Day 1, Monday/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Seven lessons' })).toBeInTheDocument()
+    expect(screen.getAllByText(/Lesson 1, Monday/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Estimated range, no timer/i).length).toBe(7)
   })
 
@@ -94,7 +90,7 @@ describe('application smoke tests', () => {
     render(<App />)
     window.location.hash = '#/plan/fl-w1'
     fireEvent(window, new HashChangeEvent('hashchange'))
-    await screen.findByRole('heading', { name: 'Seven-day plan' })
+    await screen.findByRole('heading', { name: 'Seven lessons' })
 
     const totals = screen.getByRole('region', { name: 'Week totals' })
     expect(within(totals).getByText('0 min')).toBeInTheDocument()

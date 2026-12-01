@@ -16,6 +16,6 @@ export function shortDayName(day: Weekday): string {
   return DAY_LABELS[day].slice(0, 3)
 }
 
-export function modeLabel(mode: 'active' | 'passive'): string {
-  return mode === 'active' ? 'Active' : 'Passive'
+export function modeLabel(mode: 'build' | 'explore'): string {
+  return mode === 'build' ? 'Build' : 'Explore'
 }

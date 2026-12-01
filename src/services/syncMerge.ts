@@ -5,6 +5,7 @@ import type {
   Concept,
   DayPlan,
   DayProof,
+  ExploreSession,
   Flashcard,
   Resource,
   Subject,
@@ -12,6 +13,7 @@ import type {
   Week,
 } from '../types/schema'
 import { TRASH_LIMIT } from '../types/schema'
+import { applyProgressResets, mergeProgressResets } from '../engine/resets'
 
 /**
  * Cloud sync merge: monotonic in the only direction that matters.
@@ -87,6 +89,9 @@ function mergeWeek(a: Week, b: Week): Week {
   return {
     ...a,
     checklist: unionById(a.checklist, b.checklist, mergeChecklist),
+    ...(a.legacyMasteryAt !== undefined || b.legacyMasteryAt !== undefined
+      ? { legacyMasteryAt: minDefined(a.legacyMasteryAt, b.legacyMasteryAt) }
+      : {}),
     gate: {
       ...a.gate,
       ...(checksA || checksB
@@ -160,15 +165,40 @@ function mergeBook(a: Book, b: Book): Book {
   }
 }
 
-function mergeSubject(a: Subject, b: Subject, deletedWeeks: Set<string>): Subject {
+function mergeExploreSession(a: ExploreSession, b: ExploreSession): ExploreSession {
+  const newest = a.updatedAt >= b.updatedAt ? a : b
   return {
-    ...a,
-    weeks: unionById(a.weeks, b.weeks, mergeWeek).filter((week) => !deletedWeeks.has(week.id)),
-    concepts: unionById(a.concepts, b.concepts, mergeConcept),
-    dayProofs: mergeDayProofs(a.dayProofs, b.dayProofs),
-    cards: unionById(a.cards, b.cards, mergeCard),
-    resources: unionById(a.resources, b.resources, mergeResource),
+    ...newest,
+    createdAt: Math.min(a.createdAt, b.createdAt),
+    ...(a.completedAt !== undefined || b.completedAt !== undefined
+      ? { completedAt: minDefined(a.completedAt, b.completedAt) }
+      : {}),
   }
+}
+
+function mergeSubject(a: Subject, b: Subject, deletedWeeks: Set<string>): Subject {
+  // A reset must be applied to each side before merging, otherwise an old
+  // remote pass can supply the earliest timestamp and survive a newer reset.
+  const progressResets = mergeProgressResets(a.progressResets ?? [], b.progressResets ?? [])
+  const local = applyProgressResets({ ...a, progressResets })
+  const remote = applyProgressResets({ ...b, progressResets })
+  const merged: Subject = {
+    ...local,
+    weeks: unionById(local.weeks, remote.weeks, mergeWeek).filter(
+      (week) => !deletedWeeks.has(week.id),
+    ),
+    concepts: unionById(local.concepts, remote.concepts, mergeConcept),
+    dayProofs: mergeDayProofs(local.dayProofs, remote.dayProofs),
+    cards: unionById(local.cards, remote.cards, mergeCard),
+    resources: unionById(local.resources, remote.resources, mergeResource),
+    exploreSessions: unionById(
+      local.exploreSessions ?? [],
+      remote.exploreSessions ?? [],
+      mergeExploreSession,
+    ),
+    progressResets,
+  }
+  return applyProgressResets(merged)
 }
 
 function mergeDayPlans(local: AppData['dayPlans'], remote: AppData['dayPlans']): AppData['dayPlans'] {

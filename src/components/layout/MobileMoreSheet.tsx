@@ -3,9 +3,9 @@ import {
   CalendarDays,
   HelpCircle,
   Library,
-  Network,
   Redo2,
   Settings,
+  TrendingUp,
   Undo2,
 } from 'lucide-react'
 import { Sheet } from '../ui/Sheet'
@@ -15,12 +15,13 @@ import { useUiStore } from '../../store/uiStore'
 import { listHistory } from '../../services/history'
 import { useRedoDepth, useUndoDepth } from '../../hooks/useHistoryDepth'
 import { navigate } from '../../lib/router'
+import { SavedIndicator } from './SavedIndicator'
 
 const EXTRA_VIEWS = [
-  { href: '#/start', label: 'Day 0 and the clock', description: 'Start, pause, weekly capacity', icon: CalendarDays },
-  { href: '#/map', label: 'Concepts', description: 'What you learned and when you proved it', icon: Network },
-  { href: '#/library', label: 'Library', description: 'Docs, books and links', icon: Library },
+  { href: '#/library', label: 'Library', description: 'Docs, videos, examples and books', icon: Library },
+  { href: '#/progress', label: 'Progress', description: 'Mastery evidence and Explore history', icon: TrendingUp },
   { href: '#/help', label: 'Help', description: 'How the app and course work', icon: HelpCircle },
+  { href: '#/start', label: 'Setup', description: 'Learning loop, session length and text size', icon: CalendarDays },
 ]
 
 export function MobileMoreSheet() {
@@ -46,7 +47,11 @@ export function MobileMoreSheet() {
   }
 
   return (
-    <Sheet title="More" eyebrow="Everything else" onClose={closeMore}>
+    <Sheet title="More" meta="Library, records and app controls" onClose={closeMore}>
+      <div className="mb-3 flex items-center justify-between border-b border-line pb-3 text-[0.75rem]">
+        <SavedIndicator />
+        <span className="faint">Local-first on this device</span>
+      </div>
       <nav aria-label="More views">
         <ul className="space-y-1">
           {EXTRA_VIEWS.map((entry) => {
@@ -62,8 +67,8 @@ export function MobileMoreSheet() {
                     <Icon size={16} aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold">{entry.label}</span>
-                    <span className="faint block text-[11.5px]">{entry.description}</span>
+                    <span className="block text-[0.875rem] font-semibold">{entry.label}</span>
+                    <span className="faint block text-[0.75rem]">{entry.description}</span>
                   </span>
                   <ArrowRight size={14} className="flex-none text-t3" aria-hidden />
                 </a>
@@ -74,7 +79,7 @@ export function MobileMoreSheet() {
       </nav>
 
       <div className="mt-4 border-t border-line pt-3">
-        <p className="eyebrow">This session</p>
+        <p className="meta">This session</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <Button
             variant="outline"
@@ -95,7 +100,7 @@ export function MobileMoreSheet() {
             Redo{redoDepth > 0 ? ` (${redoDepth})` : ''}
           </Button>
         </div>
-        <p className="faint mt-1.5 text-[11.5px]">History clears when the page reloads.</p>
+        <p className="faint mt-1.5 text-[0.75rem]">History clears when the page reloads.</p>
       </div>
 
       <div className="mt-4 border-t border-line pt-3">
@@ -111,8 +116,8 @@ export function MobileMoreSheet() {
             <Settings size={16} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-semibold">Settings</span>
-            <span className="faint block text-[11.5px]">Theme, backup, restore, reset</span>
+            <span className="block text-[0.875rem] font-semibold">Settings</span>
+            <span className="faint block text-[0.75rem]">Theme, backup, restore, reset</span>
           </span>
           <ArrowRight size={14} className="flex-none text-t3" aria-hidden />
         </button>

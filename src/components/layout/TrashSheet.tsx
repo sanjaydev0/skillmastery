@@ -52,11 +52,11 @@ export function TrashSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="Recently deleted"
-      eyebrow="Restore, or remove for good"
+      meta="Restore, or remove for good"
       onClose={onClose}
       footer={
         <>
-          <span className="faint mr-auto text-[11.5px]">
+          <span className="faint mr-auto text-[0.75rem]">
             The last {trash.length === 0 ? '20 deletions' : `${trash.length} deletion${trash.length === 1 ? '' : 's'}`}{' '}
             stay here on this device.
           </span>
@@ -66,15 +66,15 @@ export function TrashSheet({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <p className="muted text-[12px] leading-relaxed">
+      <p className="muted text-[0.75rem] leading-relaxed">
         A deleted week keeps its concepts, its cards and its place in the prerequisite graph. Restoring it puts all of
         that back. Removing it here cannot be undone.
       </p>
 
       {trash.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-line px-3 py-6 text-center">
-          <p className="text-[13px] font-semibold">Nothing in the trash</p>
-          <p className="faint mt-1 text-[11.5px]">A deleted week or track waits here until you remove it.</p>
+          <p className="text-[0.875rem] font-semibold">Nothing in the trash</p>
+          <p className="faint mt-1 text-[0.75rem]">A deleted week or track waits here until you remove it.</p>
         </div>
       ) : (
         <>
@@ -83,11 +83,11 @@ export function TrashSheet({ onClose }: { onClose: () => void }) {
               <li key={entry.id} className="p-2.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium">
+                    <p className="flex flex-wrap items-center gap-1.5 text-[0.875rem] font-medium">
                       <span className="badge">{KIND_LABEL[entry.kind]}</span>
                       <span className="min-w-0 truncate">{entry.label}</span>
                     </p>
-                    <p className="faint mt-0.5 text-[11px]">
+                    <p className="faint mt-0.5 text-[0.75rem]">
                       {entry.subjectName ? `${entry.subjectName}, ` : ''}
                       {countsLine(entry)}. Deleted {formatDateTime(entry.deletedAt)}.
                     </p>
@@ -112,7 +112,7 @@ export function TrashSheet({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
                 {armed === entry.id ? (
-                  <p className="mt-1.5 text-[11px] text-bad">
+                  <p className="mt-1.5 text-[0.75rem] text-bad">
                     This removes the copy in the trash. It cannot be undone.
                   </p>
                 ) : null}
@@ -121,10 +121,10 @@ export function TrashSheet({ onClose }: { onClose: () => void }) {
           </ul>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-            <p className="faint text-[11px]">Emptying the trash removes every copy below.</p>
+            <p className="faint text-[0.75rem]">Emptying the trash removes every copy below.</p>
             {emptyArmed ? (
               <span className="flex flex-wrap items-center gap-1.5 rounded-lg border border-bad/30 bg-bad-soft px-2 py-1.5">
-                <span className="text-[11.5px] text-bad">Delete all {trash.length} items?</span>
+                <span className="text-[0.75rem] text-bad">Delete all {trash.length} items?</span>
                 <Button
                   variant="danger"
                   size="sm"

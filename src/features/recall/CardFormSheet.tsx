@@ -62,7 +62,7 @@ export function CardFormSheet({ card, onClose }: { card?: Flashcard; onClose: ()
   return (
     <Sheet
       title={card ? 'Edit flashcard' : 'New flashcard'}
-      eyebrow="One atomic fact per card"
+      meta="One atomic fact per card"
       onClose={onClose}
       footer={
         <>
@@ -124,7 +124,7 @@ export function CardFormSheet({ card, onClose }: { card?: Flashcard; onClose: ()
                 .sort((a, b) => a.weekNumber - b.weekNumber)
                 .map((week) => (
                   <option key={week.id} value={week.id}>
-                    Week {week.weekNumber} · {week.title}
+                    Week {week.weekNumber}, {week.title}
                   </option>
                 ))}
             </select>

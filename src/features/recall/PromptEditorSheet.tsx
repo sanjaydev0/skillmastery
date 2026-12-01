@@ -61,7 +61,7 @@ export function PromptEditorSheet({
   return (
     <Sheet
       title={prompt.title}
-      eyebrow="Prompt skill"
+      meta="Prompt skill"
       onClose={onClose}
       footer={
         <>
@@ -80,12 +80,12 @@ export function PromptEditorSheet({
       }
     >
       <div className="flex h-full flex-col">
-        <p className="muted text-[12.5px] leading-relaxed">
+        <p className="muted text-[0.875rem] leading-relaxed">
           Edit the instructions, not the week context. Variables are replaced when you copy or run the prompt:
         </p>
         <div className="mt-2 flex flex-wrap gap-1">
           {VARIABLES.map((name) => (
-            <code key={name} className="pill !px-1.5 !py-0 font-mono !text-[11px]">
+            <code key={name} className="pill !px-1.5 !py-0 font-mono !text-[0.75rem]">
               {`{{${name}}}`}
             </code>
           ))}
@@ -95,7 +95,7 @@ export function PromptEditorSheet({
         </label>
         <textarea
           id="prompt-skill"
-          className="textarea prompt-editor flex-1 font-mono !text-[11.5px] leading-relaxed"
+          className="textarea prompt-editor flex-1 font-mono !text-[0.75rem] leading-relaxed"
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value)
@@ -105,10 +105,10 @@ export function PromptEditorSheet({
           data-autofocus
         />
         <div className="mt-1.5 flex items-center justify-between gap-2">
-          <p className={overLimit ? 'text-[11px] text-bad' : 'faint text-[11px]'}>
+          <p className={overLimit ? 'text-[0.75rem] text-bad' : 'faint text-[0.75rem]'}>
             {trimmed.length.toLocaleString()} / {PROMPT_TEMPLATE_MAX_CHARS.toLocaleString()} characters
           </p>
-          <p className="faint text-[11px]">Saved locally · undoable · included in backups</p>
+          <p className="faint text-[0.75rem]">Saved locally, undoable, included in backups</p>
         </div>
         {error ? <InlineError>{error}</InlineError> : null}
       </div>

@@ -38,7 +38,6 @@ const week: WeekContent = {
         "Identity is a design decision. Before: a list row without a key, so a reorder moves the state to the wrong row. After: a key built from the item id, so the row keeps its own state. The user sees the same order, not a flash of someone else's edit.",
       transferNote:
         "This is separating configuration from identity and pixels; browsers do the same with the DOM and layout.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -67,7 +66,6 @@ const week: WeekContent = {
         "A screen is a set of rules, not a fixed picture. Before: a card sized for one phone, with a hard width of 360. After: a card with a maximum width and a flexible margin. The second version reads well at 320 and at 1280.",
       transferNote:
         "This is constraints down and sizes up; CSS flexbox and iOS Auto Layout run the same conversation.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -96,7 +94,6 @@ const week: WeekContent = {
         "A wide screen is two panes with one rule between them. Before: a list that fills the screen and a detail screen pushed on top. After: a 320-point rail and a flexible detail pane, with the same widgets in both. The narrow layout is the same rule with one pane hidden.",
       transferNote:
         "This is tracing a system before changing it; debugging any renderer starts with the same map.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -125,7 +122,6 @@ const week: WeekContent = {
         "A master-detail screen keeps the selected row visible. Before: a detail screen with a back button and no context. After: the list stays on the left and the selected row is marked. The user knows where they are without going back.",
       transferNote:
         "This is one layout expressed as rules, not a fixed picture; every platform has breakpoints.",
-      estMinutes: 90,
       origin: "authored",
     },
     {
@@ -154,7 +150,6 @@ const week: WeekContent = {
         "A scroll area needs a frame. Before: a list stretched to infinity, with the empty state pushed off screen. After: a bounded list with the empty prompt centred inside it. The user sees the message without scrolling.",
       transferNote:
         "This is a missing size contract; every layout engine has an unbounded axis.",
-      estMinutes: 45,
       origin: "authored",
     },
     {
@@ -183,7 +178,6 @@ const week: WeekContent = {
         "The smallest screen is the honest reviewer. Before: a row of four badges that wraps at 320 and pushes the action off screen. After: two badges and an overflow count. The narrow layout keeps the action visible.",
       transferNote:
         "This is testing a layout at its smallest size; every UI framework can do it.",
-      estMinutes: 75,
       origin: "authored",
     },
     {
@@ -212,7 +206,6 @@ const week: WeekContent = {
         "A layout is proved by its narrowest case. Before: a screen that looks right on a laptop and breaks on a phone. After: the same screen at 320 with the action still visible. The narrow case is the design, not an afterthought.",
       transferNote:
         "This is rebuilding a mental model from memory; it works for any system.",
-      estMinutes: 90,
       origin: "authored",
     },
   ],

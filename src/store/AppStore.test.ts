@@ -21,6 +21,9 @@ describe('gate integration', () => {
     const week2 = subject.weeks.find((week) => week.weekNumber === 2)!
     expect(isWeekAvailable(week2, subject.weeks, useAppStore.getState().overrides)).toBe(false)
 
+    for (const item of week1.checklist.filter((entry) => entry.context === 'build')) {
+      useAppStore.getState().toggleChecklist(week1.id, item.id)
+    }
     const result = useAppStore.getState().saveGate(week1.id, pass)
     expect(result.ok).toBe(true)
     const after = activeSubject()
@@ -82,6 +85,58 @@ describe('concept proofs', () => {
   })
 })
 
+describe('Explore sessions', () => {
+  function session() {
+    const subject = activeSubject()
+    const week = subject.weeks[0]!
+    const day = week.checklist.find((item) => item.context === 'explore')!.day ?? 1
+    return {
+      id: 'explore-test',
+      weekId: week.id,
+      day,
+      allowance: 45 as const,
+      activities: [{ type: 'concept' as const, id: subject.concepts[0]!.id }],
+      status: 'ready' as const,
+      createdAt: 1000,
+      updatedAt: 1000,
+    }
+  }
+
+  it('persists a ready session and finishes it early without all activities done', () => {
+    const ready = session()
+    useAppStore.getState().saveExploreSession(ready)
+    expect(
+      getStoredAppData().subjects[0]!.exploreSessions.find((entry) => entry.id === ready.id)?.status,
+    ).toBe('ready')
+
+    const result = useAppStore.getState().finishExploreSession(ready.id, 'Layout spacing')
+    expect(result.ok).toBe(true)
+    const done = useAppStore
+      .getState()
+      .subjects[0]!.exploreSessions.find((entry) => entry.id === ready.id)!
+    expect(done.status).toBe('done')
+    expect(done.completedAt).toBeTypeOf('number')
+    expect(done.note).toBe('Layout spacing')
+    expect(done).not.toHaveProperty('elapsed')
+  })
+
+  it('clears a ready session without pretending it was evidence', () => {
+    const ready = session()
+    useAppStore.getState().saveExploreSession(ready)
+    useAppStore.getState().clearReadyExploreSession(ready.id)
+    expect(
+      useAppStore.getState().subjects[0]!.exploreSessions.find((entry) => entry.id === ready.id)
+        ?.status,
+    ).toBe('cleared')
+  })
+
+  it('returns a clear error for an unknown session', () => {
+    const result = useAppStore.getState().finishExploreSession('missing')
+    expect(result.ok).toBe(false)
+    expect(result.message).toMatch(/not found/i)
+  })
+})
+
 describe('track lifecycle and backup import', () => {
   it('creates a track with four phases and a starter week, then resets to seed', () => {
     const blank = useAppStore.getState().addSubject({ name: '  ', shortName: '', tagline: '', accent: 'violet' })
@@ -98,6 +153,7 @@ describe('track lifecycle and backup import', () => {
     expect(custom.name).toBe('Rust Systems')
     expect(custom.phases).toHaveLength(4)
     expect(custom.weeks).toHaveLength(1)
+    expect(custom.weeks[0]!.checklist.some((item) => item.context === 'build')).toBe(true)
     expect(custom.concepts).toHaveLength(0)
     expect(custom.accent).toBe('amber')
 

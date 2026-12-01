@@ -9,6 +9,8 @@ import type {
   DayPlanOrigin,
   DayProof,
   DaySlot,
+  Estimate,
+  ExploreSession,
   Flashcard,
   GateChecks,
   Mode,
@@ -24,9 +26,11 @@ import type {
   Week,
   Weekday,
 } from '../types/schema'
-import { DEFAULT_PLANNER, PROMPT_TEMPLATE_MAX_CHARS, TRASH_LIMIT } from '../types/schema'
+import { PROMPT_TEMPLATE_MAX_CHARS, TRASH_LIMIT } from '../types/schema'
 import { createSeedData } from '../data/seedData'
 import { activeWeek } from '../engine/gating'
+import { buildItems, canPassCheckpoint } from '../engine/learning'
+import { addProgressReset, applyProgressResets } from '../engine/resets'
 import { nextProofStep, proofDueAt, PROOF_INTERVALS } from '../engine/proofs'
 import { gradeCard } from '../engine/srs'
 import type { Grade } from '../engine/srs'
@@ -109,6 +113,7 @@ interface AppStore extends AppData {
     description?: string
     tags: string
     weekId?: string
+    estimate?: Estimate
   }) => ActionResult
   cycleResource: (resourceId: string) => void
   updateResource: (resourceId: string, patch: Partial<Resource>) => void
@@ -130,7 +135,11 @@ interface AppStore extends AppData {
   clearOverride: (id: string) => void
   importData: (data: AppData, mode: 'replace' | 'merge') => void
   resetToSeed: () => void
+  saveExploreSession: (session: ExploreSession) => void
+  finishExploreSession: (sessionId: string, note?: string) => ActionResult
+  clearReadyExploreSession: (sessionId: string) => void
   resetChecklistItem: (weekId: string, itemId: string) => void
+  resetDayProgress: (weekId: string, day: DaySlot) => ActionResult
   resetProgress: (scope: ResetScope, id?: string) => ActionResult
   undo: () => boolean
   redo: () => boolean
@@ -181,12 +190,12 @@ function plansWithout(
 
 function makeChecklist(weekId: string, title: string): ChecklistItem[] {
   const items: Array<Omit<ChecklistItem, 'id' | 'estimate' | 'day'>> = [
-    { label: `Read the docs for ${title}`, context: 'passive', done: false, minutes: 45 },
-    { label: 'Sketch the idea on paper before coding', context: 'passive', done: false, minutes: 45 },
-    { label: 'Build the main feature', context: 'active', tier: 'A', done: false, minutes: 60 },
-    { label: 'Break it on purpose, then fix it', context: 'active', tier: 'A', done: false, minutes: 20 },
-    { label: 'Test it and write what you learned', context: 'active', tier: 'B', done: false, minutes: 60 },
-    { label: 'Weekly checkpoint: rebuild it without notes', context: 'active', tier: 'C', done: false, minutes: 60 },
+    { label: `Read the docs for ${title}`, context: 'explore', done: false, minutes: 45 },
+    { label: 'Sketch the idea on paper before coding', context: 'explore', done: false, minutes: 45 },
+    { label: 'Build the main feature', context: 'build', tier: 'A', done: false, minutes: 60 },
+    { label: 'Break it on purpose, then fix it', context: 'build', tier: 'A', done: false, minutes: 20 },
+    { label: 'Test it and write what you learned', context: 'build', tier: 'B', done: false, minutes: 60 },
+    { label: 'Weekly checkpoint: rebuild it without notes', context: 'build', tier: 'C', done: false, minutes: 60 },
   ]
   return items.map((item, index) => ({
     ...item,
@@ -194,23 +203,6 @@ function makeChecklist(weekId: string, title: string): ChecklistItem[] {
     day: (((index % 7) + 1) as DaySlot),
     estimate: estimateForMinutes(item.minutes),
   }))
-}
-
-/** Clearing progress must never touch the curriculum text, only the evidence. */
-function resetConceptProgress(concept: Concept, at: number): Concept {
-  return { ...concept, checks: [], step: -1, dueAt: 0, updatedAt: at }
-}
-
-function resetCardProgress(card: Flashcard, at: number): Flashcard {
-  return { ...card, scheduleStep: 0, dueAt: 0, lapses: 0, reviews: 0, updatedAt: at }
-}
-
-function clearGateProgress(week: Week): Week {
-  return {
-    ...week,
-    checklist: week.checklist.map((item) => ({ ...item, done: false, doneAt: undefined })),
-    gate: { attempts: [], notes: week.gate.notes },
-  }
 }
 
 function pruneOverrides(overrides: Overrides, weekIds: Set<string>): Overrides {
@@ -273,6 +265,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       dayProofs: [],
       cards: [],
       resources: [],
+      exploreSessions: [],
+      progressResets: [],
     }
     set({
       subjects: [...get().subjects, subject],
@@ -605,6 +599,16 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const subject = activeSubjectOf(state)
     const week = subject?.weeks.find((entry) => entry.id === weekId)
     if (!subject || !week) return { ok: false, message: 'Week not found.' }
+    const wouldPass = checks.explain && checks.build && checks.finish && checks.debug
+    if (wouldPass && !canPassCheckpoint(week)) {
+      const left = buildItems(week).filter((item) => !item.done).length
+      return {
+        ok: false,
+        message: left
+          ? `Finish ${left} Build ${left === 1 ? 'task' : 'tasks'} before clearing the checkpoint.`
+          : 'Add a Build task to this week before clearing the checkpoint.',
+      }
+    }
     const at = now()
     const wasPassed = Boolean(week.gate.passedAt)
     const gate = recordAttempt(
@@ -943,6 +947,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         .filter(Boolean),
       status: 'toRead',
       weekId: input.weekId || undefined,
+      ...(input.estimate ? { estimate: input.estimate } : {}),
     }
     set({
       ...patchSubject(state, (current) => ({ ...current, resources: [resource, ...current.resources] }), now()),
@@ -1091,8 +1096,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           ? state.activeSubjectId
           : refreshed.activeSubjectId,
         prefs: { ...refreshed.prefs, theme: state.prefs.theme },
-        // Capacity belongs to this device, not to the imported file.
-        planner: { ...state.planner, studyDays: [...state.planner.studyDays] },
+        // The session suggestion belongs to this device, not to the imported file.
+        planner: { ...state.planner },
       })
       return
     }
@@ -1138,7 +1143,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     set({
       ...seed,
       prefs: { ...seed.prefs, theme: state.prefs.theme, mode: state.prefs.mode },
-      planner: { ...state.planner, studyDays: [...state.planner.studyDays] },
+      planner: { ...state.planner },
       hydrated: true,
     })
   },
@@ -1165,6 +1170,100 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       )
     }),
 
+  saveExploreSession: (session) =>
+    set((state) => {
+      const at = now()
+      return patchSubject(
+        state,
+        (subject) => {
+          const exists = subject.exploreSessions.some((entry) => entry.id === session.id)
+          const next: ExploreSession = {
+            ...session,
+            createdAt: session.createdAt || at,
+            updatedAt: at,
+          }
+          return {
+            ...subject,
+            exploreSessions: exists
+              ? subject.exploreSessions.map((entry) => (entry.id === session.id ? next : entry))
+              : [...subject.exploreSessions, next],
+          }
+        },
+        at,
+      )
+    }),
+
+  finishExploreSession: (sessionId, note) => {
+    const state = get()
+    const subject = activeSubjectOf(state)
+    const session = subject?.exploreSessions.find((entry) => entry.id === sessionId)
+    if (!subject || !session) return { ok: false, message: 'Explore session not found.' }
+    const at = now()
+    set({
+      ...patchSubject(
+        state,
+        (current) => ({
+          ...current,
+          exploreSessions: current.exploreSessions.map((entry) =>
+            entry.id === sessionId
+              ? {
+                  ...entry,
+                  status: 'done',
+                  completedAt: entry.completedAt ?? at,
+                  updatedAt: at,
+                  ...(note?.trim() ? { note: note.trim().slice(0, 1000) } : {}),
+                }
+              : entry,
+          ),
+        }),
+        at,
+      ),
+    })
+    return {
+      ok: true,
+      message: 'Explore session recorded. No practical week was advanced, and you can stop here.',
+    }
+  },
+
+  clearReadyExploreSession: (sessionId) =>
+    set((state) => {
+      const at = now()
+      return patchSubject(
+        state,
+        (subject) => ({
+          ...subject,
+          exploreSessions: subject.exploreSessions.map((entry) =>
+            entry.id === sessionId && entry.status !== 'done'
+              ? { ...entry, status: 'cleared', updatedAt: at }
+              : entry,
+          ),
+        }),
+        at,
+      )
+    }),
+
+  resetDayProgress: (weekId, day) => {
+    const state = get()
+    const subject = activeSubjectOf(state)
+    const week = subject?.weeks.find((entry) => entry.id === weekId)
+    if (!subject || !week) return { ok: false, message: 'Week not found.' }
+    const at = now()
+    set({
+      ...patchSubject(
+        state,
+        (current) =>
+          applyProgressResets(
+            addProgressReset(current, { scope: 'day', weekId, day, at }),
+          ),
+        at,
+      ),
+    })
+    return {
+      ok: true,
+      message: `Day ${day} progress cleared. The week's checkpoint and concept history are untouched, and Undo restores it.`,
+    }
+  },
+
   resetProgress: (scope, id) => {
     const state = get()
     const at = now()
@@ -1177,15 +1276,10 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       set({
         ...patchSubject(
           state,
-          (current) => ({
-            ...current,
-            weeks: current.weeks.map((entry) => (entry.id === id ? clearGateProgress(entry) : entry)),
-            concepts: current.concepts.map((concept) =>
-              concept.weekId === id ? resetConceptProgress(concept, at) : concept,
+          (current) =>
+            applyProgressResets(
+              addProgressReset(current, { scope: 'week', weekId: id, at }),
             ),
-            dayProofs: current.dayProofs.filter((proof) => proof.weekId !== id),
-            cards: current.cards.map((card) => (card.weekId === id ? resetCardProgress(card, at) : card)),
-          }),
           at,
         ),
         overrides: pruneOverrides(state.overrides, new Set([id])),
@@ -1201,18 +1295,16 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       if (!subject) return { ok: false, message: 'No active subject.' }
       const weekIds = new Set(subject.weeks.map((week) => week.id))
       set({
-        ...patchSubject(
-          state,
-          (current) => ({
+        ...patchSubject(state, (current) => {
+          let next: Subject = {
             ...current,
-            weeks: current.weeks.map(clearGateProgress),
-            concepts: current.concepts.map((concept) => resetConceptProgress(concept, at)),
-            dayProofs: [],
-            cards: current.cards.map((card) => resetCardProgress(card, at)),
             resources: current.resources.map((resource) => ({ ...resource, status: 'toRead' })),
-          }),
-          at,
-        ),
+          }
+          for (const week of current.weeks) {
+            next = addProgressReset(next, { scope: 'week', weekId: week.id, at })
+          }
+          return applyProgressResets(next)
+        }, at),
         overrides: pruneOverrides(state.overrides, weekIds),
       })
       return {
@@ -1230,7 +1322,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         mode: state.prefs.mode,
         sidebarCollapsed: state.prefs.sidebarCollapsed,
       },
-      planner: { ...state.planner, studyDays: [...state.planner.studyDays] },
+      planner: { ...state.planner },
       hydrated: true,
     })
     return {
@@ -1261,29 +1353,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   updatePlanner: (patch) =>
     set((state) => {
       const next = { ...state.planner, ...patch }
-      const clamp = (value: number, min: number, max: number) =>
-        Math.max(min, Math.min(max, Math.round(Number.isFinite(value) ? value : min)))
-      let studyDays = [...new Set(next.studyDays)]
-        .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
-        .sort((a, b) => a - b)
-      let bufferDay = next.bufferDay
-      if (studyDays.length >= 7) bufferDay = null
-      if (bufferDay !== null) {
-        const pruned = studyDays.filter((day) => day !== bufferDay)
-        if (pruned.length > 0) studyDays = pruned
-        else bufferDay = null
-      }
-      if (studyDays.length === 0) {
-        studyDays = [...DEFAULT_PLANNER.studyDays]
-        bufferDay = null
-      }
       return {
         planner: {
-          weeklyActiveMinutes: clamp(next.weeklyActiveMinutes, 0, 10_080),
-          weeklyPassiveMinutes: clamp(next.weeklyPassiveMinutes, 0, 10_080),
-          studyDays,
-          bufferDay,
-          sessionMinutes: clamp(next.sessionMinutes, 5, 180),
+          sessionMinutes: ([20, 45, 60, 120] as const).reduce((nearest, candidate) =>
+            Math.abs(candidate - next.sessionMinutes) < Math.abs(nearest - next.sessionMinutes)
+              ? candidate
+              : nearest,
+          ),
         },
         updatedAt: now(),
       }
@@ -1436,7 +1512,11 @@ const UNDOABLE_ACTIONS: Record<string, string> = {
   clearOverride: 'Clear override',
   importData: 'Import data',
   resetToSeed: 'Reset to seed',
+  saveExploreSession: 'Save Explore session',
+  finishExploreSession: 'Finish Explore session',
+  clearReadyExploreSession: 'Clear Explore session',
   resetChecklistItem: 'Uncheck task',
+  resetDayProgress: 'Reset day',
   resetProgress: 'Reset progress',
   savePromptOverride: 'Edit prompt skill',
   resetPromptOverride: 'Reset prompt skill',

@@ -39,7 +39,6 @@ const week: WeekContent = {
         "A record is a receipt row. Put the label and the value in two aligned columns, so the eye compares values without rereading labels. Before: `19 tea 450`. After: `id 19` on one line and `name tea` on the next. The second version survives a wide screen and a phone.",
       transferNote:
         "This is a fixed group compared by content; Python tuples and Rust structs carry the same idea.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -68,7 +67,6 @@ const week: WeekContent = {
         "A pattern names the columns a screen already shows. If the order row shows id, name and amount, the pattern should read the same three fields in that order. Before: a cast and a comment. After: one pattern that lists the fields. The code and the row now describe the same fields.",
       transferNote:
         "This is testing a shape and naming its parts; JavaScript destructuring and Rust match do it too.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -97,7 +95,6 @@ const week: WeekContent = {
         "Each state is a screen you must design once. Four states need four layouts, and no layout needs a spinner beside an error. Before: one screen with five flags. After: four screens with one job each. The second set is less work to build and less work to test.",
       transferNote:
         "This is a closed set of states with allowed moves; every language uses an enum or a union for it.",
-      estMinutes: 60,
       origin: "authored",
     },
     {
@@ -127,7 +124,6 @@ const week: WeekContent = {
         "A sealed state is a promise to the screen. If the model says paid, the screen shows the receipt, not a spinner. Before: a `paid` flag and a guessing layout. After: one state with one layout. The reader never sees two answers at once.",
       transferNote:
         "This is a closed union the compiler checks; TypeScript and Rust call it a tagged union.",
-      estMinutes: 90,
       origin: "authored",
     },
     {
@@ -157,7 +153,6 @@ const week: WeekContent = {
         "Fewer states mean fewer screens to design, test and translate. Before: three flags and eight combinations, six of them nonsense. After: four states and four layouts. The saved work is real, and the user never sees a broken combination.",
       transferNote:
         "This is making bad states unrepresentable; a database check constraint does the same job.",
-      estMinutes: 45,
       origin: "authored",
     },
     {
@@ -187,7 +182,6 @@ const week: WeekContent = {
         "A screen shows one state because the loop runs one state at a time. While a future waits, show loading. When it resumes, replace it. Before: three flags and a flicker. After: one state and one frame, because the loop makes that switch safe.",
       transferNote:
         "This is one thread with two queues; JavaScript and Node run the same loop.",
-      estMinutes: 90,
       origin: "authored",
     },
     {
@@ -216,7 +210,6 @@ const week: WeekContent = {
         "The pipeline answers one question: what state is this order in? Cut every print that does not answer it. Before: five lines of debug output. After: one state line and the id. The reader gets the answer before the noise.",
       transferNote:
         "This is rebuilding a system from memory; it works the same for any language or trade.",
-      estMinutes: 90,
       origin: "authored",
     },
   ],

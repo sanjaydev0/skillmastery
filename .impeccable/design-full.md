@@ -2,31 +2,31 @@
 
 This is the visual and interaction contract for the SkillMastery web app. Read it before adding a screen, a component, or a new colour. The executable source of truth is `src/index.css`; this document explains the intent and the rules behind those tokens.
 
-**Last reviewed:** 28 November 2026 (tokens re-aligned to `src/index.css`: amber action accent on a green-slate canvas, petrol shell, Atkinson Hyperlegible Next for UI, Source Serif 4 for reading).
+**Last reviewed:** 1 December 2026 (self-paced Build/Explore screens, Learning Programme map, current routes and exports).
 
 ---
 
 ## 1. What this product is
 
-SkillMastery is a **control centre, not a classroom**.
+SkillMastery is a **self-paced learning programme, not a classroom or a control panel**.
 
 It answers four questions and then gets out of the way:
 
-1. What do I do today?
-2. How long is it likely to take?
-3. What is the next real piece of work?
-4. Is the week actually finished?
+1. What is my current lesson?
+2. Should I Build or Explore?
+3. Which whole activity fits the time I have?
+4. What evidence proves I can do it without notes?
 
-The learner is an adult beginner working on an 8 GB Linux laptop with Zed, the Flutter CLI and a physical Android phone. The UI has to be legible at arm's length, honest about effort, and calm enough to open every day for six months.
+The learner is an adult beginner working on an 8 GB Linux laptop with Zed, the Flutter CLI and a physical Android phone. The UI has to be legible at arm's length, honest about effort, and calm enough to return to after a gap without guilt.
 
-The design metaphor is **Calm Studio**:
+The design metaphor is **The Learning Programme**: a thoughtfully scheduled small selection rather than an endless feed.
 
-- **Daylight Studio (light)** — a pale green-slate canvas (`#f4f7f6`), near-white work surfaces, deep ink-green text and one amber action accent.
-- **Night Focus (dark)** — a deep petrol canvas (`#0e1b1e`), softly raised surfaces, warm off-white text and the same amber, lifted to `#f0bd58` so it stays legible.
+- **Mineral (light)** — a pale green-slate canvas (`#f4f7f6`), near-white work surfaces, deep ink-green text and one marigold action accent.
+- **Night programme (dark)** — a deep blue-green canvas (`#0e1b1e`), raised surfaces, warm off-white text and a lighter marigold (`#f0bd58`).
 
-The chrome — sidebar, mobile header and bottom bar — is a darker petrol (`--shell`) in both themes, so the app reads as a lit workspace inside a frame.
+The chrome — desktop rail, mobile header and bottom navigation — is a darker petrol (`--shell`) in both themes, so the app reads as a lit programme inside a frame.
 
-It should feel like a well-kept engineering workspace, not a game or a SaaS dashboard.
+It should feel like a well-kept programme guide, not a game or a SaaS dashboard.
 
 ---
 
@@ -35,8 +35,8 @@ It should feel like a well-kept engineering workspace, not a game or a SaaS dash
 1. **One loud statement per page.** The page title or the single next action may be set in Atkinson Hyperlegible Next at display size. Everything else is quiet.
 2. **A ledger beats a card grid.** Related numbers share one ruled row (`.ledger`), not four identical boxes. Stats nested inside a sheet use `.mini-ledger`.
 3. **One accent mark at a time.** The accent is reserved for what the learner should do next: the primary button, the active nav rule, today's column, the one current week. If two things on a screen are filled with accent, one of them is wrong.
-4. **Show the shape of the work.** Days, ranges, capacity and checkpoints are visible. Nothing invents urgency with a timer, streak countdown, or red badge.
-5. **Honest ranges, never false precision.** A task is `25–30 min`; a week is `9.9–12.3 h`; the course is a range. Do not collapse a range to a single number in display.
+4. **Show the shape of the work.** Build tasks, Explore evidence and checkpoints are visible. Nothing invents urgency with a timer, streak countdown, calendar drift or capacity quota.
+5. **Honest ranges, never false precision.** A task is `25–30 min`; a week is `9.9–12.3 h`; the course is a range. Do not collapse a range to a single number in display, and do not add a second lesson-minute field.
 6. **The app points; it does not perform.** It links to the docs, the repo and the phone. It does not pretend to be the editor, the terminal, or AnkiDroid.
 7. **Plain first, depth on demand.** Write for an adult beginner who has never programmed. Short sentences, concrete verbs, technical terms defined on first use. Depth lives behind “Go deeper”, not in the first paragraph.
 8. **Material, not decoration.** No glows, gradients, glassmorphism, floating blobs or hover lifts. Borders and rules do the structural work.
@@ -59,11 +59,11 @@ It should feel like a well-kept engineering workspace, not a game or a SaaS dash
 
 - ALL-CAPS eyebrows or tracked-out labels. Section labels are sentence case, 12px, weight 600 (`.callout-label`).
 - Middle-dot meta strings: `Week 1 · Day 2 · Active`. Use a comma, a line break, or separate elements.
-- `→` appended to link text. Arrows are allowed only when describing a real path: “Settings → Data”.
+- `→` appended to link text. Arrows are allowed only when describing a real path: “Settings → Backup & restore”.
 - Cute empty states (“Nothing to see here!”). Say what is missing and what to do.
 - “Journey”, “unlock your potential”, “supercharge”, “10x”, “seamless”.
 - Fake urgency: “Don't fall behind!”, “Day 4 of 7!”, countdowns, streak guilt.
-- Task timers. Never show a countdown, “session running” or “time left”. The course clock is the one exception: Start and Pause the six-month course are allowed, and no task is ever timed.
+- Task timers. Never show a countdown, “session running”, “time left”, a weekly capacity budget or elapsed study time. Estimates are planning ranges, not measured durations.
 
 ### Numbers and dates
 
@@ -114,7 +114,7 @@ Rules:
 
 All colour comes from CSS custom properties in `src/index.css`. Never hard-code a hex value in a component; add or use a token.
 
-The palette is warm amber on a cool green-slate canvas, framed by a deep petrol shell. The action accent is fixed: track identity is carried by swatches and thread tokens, never by moving the accent.
+The palette is marigold on a mineral green-slate canvas, framed by a deep petrol shell. The action accent is fixed: track identity is carried by swatches and thread tokens, never by moving the accent.
 
 ### Core tokens
 
@@ -212,7 +212,7 @@ Text drawn on a swatch — the two-letter monogram in the preview — uses `--sw
 
 - Desktop sidebar: `248px` expanded, `80px` collapsed, fixed, `.petrol-shell`, 1px `--shell-line` right border.
 - Sidebar header: `72px`. Mobile header: `64px`. Desktop top bar: `68px`, sticky, `--bg`, 1px bottom border. No blur or translucency.
-- Mobile bottom navigation: `64px` minimum, `.petrol-shell`, four tabs (Today, Plan, Practice, Progress) plus a **More** sheet for Map, Library and Help.
+- Mobile bottom navigation: `64px` minimum, `.petrol-shell`, four destinations (Today, Course, Review, More). More contains Library, Progress, Help and Settings.
 - Main page: `max-width: 1180px`, centred.
   - Mobile padding: `20px 16px calc(112px + safe-area)`.
   - ≥768px: `32px 32px 56px`.
@@ -252,17 +252,17 @@ Sizes: default `42px`, `.btn-sm` `36px`, `.btn-lg` `50px`. On mobile all become 
 
 ### Check rows
 
-`.check` is a full-width row: 19px rounded box, label, optional estimate meta. Checked state fills the box with accent, strikes the label and dims it. The entire row is the hit target. Always expose a real checkbox or an accessible button with `aria-pressed`/`aria-checked`.
+`.check` is a full-width row: 22px rounded box, label, optional estimate meta. Checked state fills the box with the semantic good colour, strikes the label and dims it. The entire row is the hit target. Always expose a real checkbox or an accessible button with `aria-pressed`/`aria-checked`.
 
 ### Badges and pills
 
 - `.badge` — status, 12px, 6px radius, soft semantic fill. Use for `Ready`, `Locked`, `Capstone`, `Mistake`.
-- `.pill` — metadata such as a week number or tag, 11.5px, full radius. Use sparingly; never as a fake button.
+- `.pill` — metadata such as a week number or tag, 12px, full radius. Use sparingly; never as a fake button.
 - Do not put two badges and two pills on one line unless the row is genuinely a status summary. When in doubt, use plain text separated by commas.
 
 ### Day-card callouts
 
-A day card uses exactly four callout variants. Each is a block with a 2px left rule, a `surface-2` fill, a 12px label and body text. It is never a nested card and never contains a task checkbox; tasks stay in the checklist.
+A day card uses exactly four callout variants. Each is a full-bordered block with a `surface-2` fill, a 12px label and reading body text. It is never a nested card and never contains a task checkbox; tasks stay in the checklist.
 
 | Variant | Token | Carries |
 | --- | --- | --- |
@@ -290,14 +290,14 @@ Do not add icons inside ledger cells. Do not wrap each cell in a card. Do not ma
 - Always pair an input with a `.label`; placeholders are examples, not labels.
 - Focus uses the accent border plus `--ring`.
 - Validation text sits below the field in `--bad`, not as a toast.
-- Selects use the custom chevron built into `.select`; do not add a second icon.
+- Selects use the native control chevron; do not add a second icon.
 
 ### Sheets
 
 - Mobile: bottom sheet, max `92dvh`, 20px top corners.
 - Desktop: right-side panel, `min(620px, 92vw)`, 20px left corners.
 - Sticky head, scrollable body, sticky foot with the primary action on the right.
-- Backdrop is dark and blurred; `Esc` closes. Focus must be trapped while open.
+- Backdrop is a solid dark scrim, not a decorative blur; `Esc` closes. Focus must be trapped while open.
 
 ### Empty states
 
@@ -317,20 +317,22 @@ One line, 13px, neutral sheet, semantic icon. Use for confirmations and non-bloc
 
 These are product rules as much as visual ones.
 
-- **No task timers.** The course clock is a date, not a stopwatch: it shows `Day 12 of 168`, never time remaining. No elapsed time, session countdown or per-task clock. Estimates are ranges, stated up front.
+- **No task timers or capacity quotas.** Available time shapes one recommendation; it never becomes a budget, countdown or target. No elapsed time, session countdown or per-task clock is stored or shown.
 - **Checking a task credits the full range.** The UI may say “credits its estimate range”; never imply real elapsed time was measured.
 - **Ranges stay ranges.** Use `formatEstimate` for a task, `formatTotal` for any sum. A `0 min` total is allowed; do not render `0–0 min`.
-- **A day over capacity is a warning, not a failure.** Use `--warn`, not `--bad`. Say “over today's budget by 20 min”, never “failed”.
-- **Locked means prerequisite, not punishment.** Use the neutral badge and explain the rule in one sentence.
+- **Build proves, Explore prepares.** Build tasks are the only practical completion and checkpoint eligibility. Explore sessions and tasks are separate evidence and never open a week.
+- **A lesson slot is not a date.** Days 1–7 describe order inside a week. A missed calendar day changes nothing and no behind state exists.
+- **Locked means prerequisite, not punishment.** Use the neutral badge, explain the rule in one sentence and link Before you begin.
 - **The checkpoint is four yes/no questions.** Copy asks “can you explain it, build it without the notes, finish it on the phone, fix it when it breaks?”. Never “exam”, “quiz” or a 1–5 score.
 - **Proof is an answer, not a rating.** A daily proof offers three plain answers: Without notes, With notes, Not yet. Only “Without notes” is proof. Never ask the learner to guess a number.
-- **Passive work always has an active output.** When showing a day, pair the read with the build. Do not let a day become all consumption.
-- **The course total is an estimate range.** Label it “Estimate range, not a countdown”.
-- **Consistency is a ratio, not a streak.** Show `18 of 24 days` or a progress bar. A missed day lowers the ratio; nothing resets to zero, and there is no flame or broken chain.
-- **A pause is neutral.** Say “Paused since 3 November”, never “You lost 6 days”.
-- **One next action.** A day card shows its first unchecked step above the fold; everything else is secondary.
+- **Explore output is optional.** Reading, watching and comparing are legitimate learning. Never require a note or artefact after every Explore activity.
+- **The course total is an estimate range.** Label it as a range, not a countdown.
+- **Consistency is a ratio, not a streak.** A missed day may lower a ratio of evidence days; nothing resets to zero, and it never gates a lesson.
+- **A gap is neutral.** Never say “you lost 6 days” or show calendar drift against the current lesson.
+- **One next action.** Today shows one recommendation region and one primary action above supporting detail.
+- **Reset is separate from Review again.** Review again never erases evidence. Reset names its exact day/week scope, warns about checkpoint mastery and possible relocking, and is undoable.
 - **Sync status is one quiet line.** Show `Synced 14:32`, `Syncing`, or a plain error with one retry. It never becomes a second accent action and never nags when sync is off.
-- **The game layer is quiet or absent.** XP, quests and the weekly boss are a second reading of checked evidence. Show them only inside `.mini-ledger`; never as bright RPG badges, confetti or a second primary action. It is off by default for new installs.
+- **The game layer is quiet or absent.** XP, quests and the weekly boss are a second reading of checked evidence, confined to the optional Progress panel. It is off in Today and off by default for new installs.
 
 ---
 
@@ -372,20 +374,20 @@ These are product rules as much as visual ones.
 
 ### Today
 
-- The page opens on the course day from the clock. A paused course says so in one line and offers Resume.
-- `Up next` is the page's one loud statement: Atkinson Hyperlegible Next, max ~46ch, accent rule in the left margin.
-- Header actions are outline; `Mark done` is the only filled accent button.
-- The ledger below carries left-today, week, reviews and course.
-- Today's plan shows only today's tasks, the active/passive budget, and one sentence about estimate crediting.
-- The seven-day strip is a ruled row of cells, not seven cards. Today's cell is accent-soft.
-- Consistency sits in the ledger as a ratio, never a streak.
+- The first viewport is the session composer: current week and lesson, Build/Explore, the four time choices, one recommendation region and one primary action.
+- Phone is a compact vertical programme; desktop turns the same activity list into a horizontal three-column programme.
+- Build says “Practise or make something”; Explore says “Read, watch, review and compare”. There is no global mode pill.
+- A recommendation names why each activity is here and uses estimate upper bounds. An oversized next Build task remains visible with its honest range and a neutral overflow note.
+- Supporting lesson detail, the daily proof, review links and week evidence follow below or on disclosure. No opening dashboard, countdown, calendar drift or pause panel.
+- The primary action is the only filled marigold action in the composer.
 
-### Plan and week pages
+### Course and week pages
 
-- Week cards are register entries: number, status, title, planned/done, progress, project line. No second arrow, no chip layer.
-- Week page: the h1 is the week theme; “the one idea” is a single left-ruled statement; capacity is a ledger; each day is a sheet with tasks.
-- “Go deeper” is a closed disclosure at the bottom, not a wall of technical text above the fold.
-- Git is a first-class line in every week: “Git habit” / “You build”.
+- Course is a linear register by phase: week number, status, title, Build task count, Build range and project line. It is not a bento grid.
+- The page action is Continue the current week or return to Today. Locked, current and mastered weeks use text and icons, not colour alone.
+- A week page leads with purpose, You build, Git habit, Before you begin and the next action.
+- The seven lessons are accessible disclosures, with the current lesson open first. Reading uses Source Serif 4 and the 65–72ch measure.
+- Week totals and checkpoint state remain below the purpose, not in the first viewport. Review again and scoped reset controls are separate.
 
 ### Concepts
 
@@ -399,39 +401,41 @@ These are product rules as much as visual ones.
 - The proof card asks one question and offers three answers. It is not a quiz and has no score.
 - A stale proof (“the tasks changed since you proved this”) is a neutral warning with one action: Prove it again.
 - The weekly review restates two short lists (what I proved, what is still due) and asks for one optional sentence. Never require it.
-- When the calendar is more than two days ahead of the record, say it plainly and without blame, link to Day 0, and never show the line while paused.
+- A gap between sessions is never compared to a calendar target and never shown as drift.
 
-### Practice
+### Review
 
-- “Answer from memory.” not “Study session”.
-- The SRS ladder is a ruled scale (`1d 3d 6d 10d ∞`), not five fake buttons.
-- Queue stats use `.mini-ledger`.
-- Prompt skills are selected from the library. **Edit skill** opens a sheet with the full template, the available `{{variables}}` and a character count; the rendered prompt and injected week context are always visible before it is copied or run.
-- Without a key, the run area is one info panel with **Add key**, never a dead **Run** button. With a key, the model, answer-size select, **Run prompt** and **Cancel** share one row; **Run prompt** is the only accent-filled action, so **Copy prompt** becomes outline.
+- Review contains Concepts and Practice. The tab group keeps keyboard focus, arrow keys and `aria-pressed` state; old `#/map` and `#/practice` links open the right tab.
+- Practice opens with “Answer from memory.” not “Study session”. The SRS ladder is a ruled scale (`1d 3d 6d 10d ∞`), not fake buttons.
+- Queue stats use `.mini-ledger`. The queue heading sits on the page; individual cards may carry a border, never a card inside a card.
+- Prompt skills are selected from the library. **Edit skill** opens a sheet with the full template, variables and character count; the rendered prompt is visible before copy or run.
+- Without a key, the run area is one info panel with **Add key**, never a dead **Run** button. With a key, the model, answer-size select, **Run prompt** and **Cancel** share one row; **Run prompt** is the only accent-filled action.
 - One request at a time, no automatic retries, no streaming. Show the prompt cap beside the rendered prompt and disable Run when it is exceeded.
-- An AI answer is a plain transcript below the prompt, labelled **Not saved**, with **Copy answer** and a “check the docs” line. Do not mimic a chat thread or persist an answer.
+- An AI answer is a plain transcript labelled **Not saved**, with **Copy answer** and a “check the docs” line. Do not mimic a chat thread or persist an answer.
 - Deck export is TSV/CSV for AnkiDroid. JSON is for importing generated cards back into SkillMastery, never for AnkiDroid.
 
 ### Library
 
-- One ruled index of resources, grouped by filter, not 41 stacked cards.
-- Each row: kind icon, title, kind, week pill, one-line description, tags, reading status, edit/open.
-- Books are a separate section: monogram, title, author, chapter progress.
-- External links open only on explicit click. No prefetch, no embed, no tracking redirect.
+- One ruled index of resources with kind filters and search, grouped as a catalogue rather than stacked marketing cards.
+- Each row: kind icon, title, kind, week link, description, tags, estimate or self-paced, reading status, edit/open.
+- Docs, curricula, articles, videos and design examples are first-class. Books are a separate canon section with monogram, title, author and chapter progress.
+- External links open only on explicit click. No prefetch, embed or tracking redirect. Unknown-length resources say self-paced.
 
 ### Progress
 
-- Course ledger first, then phase sections with a single ruled sheet per phase.
-- Week rows show estimate progress and checkpoint state; they do not repeat the full plan.
+- Lead with practical mastery: Build tasks checked, weeks mastered, checkpoint count and cold concepts.
+- Explore history and optional game-layer reading stay separate. The optional game layer is off in Today.
+- Week rows show Build estimate progress and checkpoint state; they do not repeat the full plan.
 - Phase headers carry the human name and a one-line subtitle. “Phase 1 ·” is stripped in display.
 
 ### Help
 
-- Short answers, no lectures. One `.card` per question, two columns on desktop.
-- Every answer must name the actual screen path (`Settings → Data`) and the safe action.
+- Short answers, no lectures. Disclosures are ruled rows in a card, one column on phone and two on desktop.
+- Every answer must name the actual screen path (`Settings → Backup & restore`) and the safe action.
 - The setup answer must stay truthful to Zed + Flutter CLI + physical phone + 8 GB RAM.
-- The AI answer names the model, the prompt and output caps, the one-in-flight rule, exactly what leaves the device, and how to forget the key. Never imply the app stores answers or spends silently.
-- The AnkiDroid answer gives exact TSV steps: clear filters, export, move the file, import, map Front/Back/Tags, ignore Source/Context. Keep JSON re-import as a separate answer.
+- The AI answer names the model, prompt/output caps, one-in-flight rule, exactly what leaves the device and how to forget the key.
+- The AnkiDroid answer gives exact TSV steps and keeps JSON re-import as a separate answer.
+- Explain self-paced mastery, Build/Explore, fitting, offline limits, reset scope, prerequisites and sync-safe resets. Never mention a course clock, pause or capacity budget.
 
 ---
 
@@ -440,14 +444,17 @@ These are product rules as much as visual ones.
 | Concern | File |
 | --- | --- |
 | Tokens, typography, components, motion, print | `src/index.css` |
-| Shell, sidebar, top bar, mobile nav | `src/components/layout/AppShell.tsx` |
-| Buttons, badges, ledger primitives, empty states | `src/components/ui/primitives.tsx` |
+| Shell, desktop rail, mobile header and navigation | `src/components/layout/AppShell.tsx` |
+| Buttons, badges, tabs, ledger primitives, empty states | `src/components/ui/primitives.tsx` |
 | Sheets and focus trap | `src/components/ui/Sheet.tsx` |
 | Toasts | `src/components/ui/Toaster.tsx` |
 | Route names and hash aliases | `src/lib/router.ts` |
+| Current lesson, mastery and prerequisites | `src/engine/learning.ts` |
+| Session composition and Explore evidence | `src/engine/sessions.ts` |
+| Scoped resets and sync watermarks | `src/engine/resets.ts` |
 | Estimate formatting | `src/engine/estimates.ts` |
-| Weekday display helpers | `src/lib/dates.ts` |
-| Seed content | `src/data/tracks/*.ts`, `src/data/curriculum/blueprint.ts` |
+| Seed content | `src/data/tracks/*.ts`, `src/data/weeks/*`, `src/data/curriculum/blueprint.ts` |
+| Week generation and exports | `src/engine/generation.ts`, `src/services/recordExport.ts`, `src/lib/utils.ts` |
 | PWA manifest colours | `vite.config.ts`, `index.html` |
 
 ---
@@ -461,8 +468,9 @@ Before calling a UI change done:
 - [ ] Are related stats in a `.ledger`, not four cards?
 - [ ] Is any text below 12px? If yes, fix it.
 - [ ] Does every range use `formatEstimate` or `formatTotal` correctly?
-- [ ] Is there any timer, countdown, streak guilt or “session running” language?
-- [ ] Does the light theme still read as daylight, and the dark theme as night?
+- [ ] Is there any timer, capacity quota, countdown, streak guilt or calendar drift language?
+- [ ] Does Build, not Explore, carry practical progress?
+- [ ] Does the light theme still read as mineral daylight, and the dark theme as night?
 - [ ] Does it work at 390px with 48px targets?
 - [ ] Are focus states visible and icon-only buttons labelled?
 - [ ] Did you check it with `prefers-reduced-motion` and with the service worker cleared?

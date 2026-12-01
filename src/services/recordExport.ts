@@ -1,6 +1,8 @@
 import type { Concept, DaySlot, Subject, Week } from '../types/schema'
 import { conceptsForWeek } from '../engine/concepts'
-import { summariseSubject } from '../engine/estimates'
+import { formatTotal, summariseSubject, sumItems } from '../engine/estimates'
+import { buildItems, exploreItems, isWeekMastered } from '../engine/learning'
+import { doneExploreSessions } from '../engine/sessions'
 import { formatShortDate } from '../lib/dates'
 import { DAY_MS } from '../lib/dates'
 
@@ -14,11 +16,6 @@ import { DAY_MS } from '../lib/dates'
  */
 
 const DAY_SLOTS: DaySlot[] = [1, 2, 3, 4, 5, 6, 7]
-
-function hours(minutes: number): string {
-  const value = Math.round((minutes / 60) * 10) / 10
-  return Number.isInteger(value) ? String(value) : value.toFixed(1)
-}
 
 function proofPhrase(at: number, now: number): string {
   const days = Math.round((now - at) / DAY_MS)
@@ -55,6 +52,7 @@ export function recordToMarkdown(subject: Subject, now = Date.now()): string {
     (concept) => concept.checks[concept.checks.length - 1]?.outcome === 'cold',
   ).length
   const totals = summariseSubject(subject)
+  const sessions = doneExploreSessions(subject)
 
   const lines: string[] = [
     `# ${subject.name}`,
@@ -64,17 +62,24 @@ export function recordToMarkdown(subject: Subject, now = Date.now()): string {
   ]
 
   for (const week of weeks) {
-    const cleared = week.gate.passedAt
-      ? `cleared ${formatShortDate(week.gate.passedAt)}`
-      : 'not cleared yet'
+    const mastered = isWeekMastered(week)
+      ? `mastered ${formatShortDate(week.gate.passedAt ?? week.legacyMasteryAt ?? now)}`
+      : 'not mastered yet'
+    const build = buildItems(week)
+    const buildDone = build.filter((item) => item.done)
+    const explore = exploreItems(week)
+    const exploreDone = explore.filter((item) => item.done)
+    const weekSessions = sessions.filter((session) => session.weekId === week.id)
     const cold = subject.dayProofs.filter(
       (proof) => proof.weekId === week.id && proof.outcome === 'cold',
     ).length
     lines.push(
       `## Week ${week.weekNumber} — ${week.title}`,
       '',
-      `Checkpoint: ${cleared}.`,
+      `Checkpoint: ${mastered}.`,
       `Proof: ${cold} of 7 days without notes.`,
+      `Build evidence: ${formatTotal(sumItems(buildDone))} credited of ${formatTotal(sumItems(build))} planned, ${buildDone.length} of ${build.length} tasks.`,
+      `Explore evidence: ${formatTotal(sumItems(exploreDone))} credited of ${formatTotal(sumItems(explore))} optional, ${exploreDone.length} of ${explore.length} tasks.`,
       '',
     )
     for (const day of DAY_SLOTS) {
@@ -89,6 +94,17 @@ export function recordToMarkdown(subject: Subject, now = Date.now()): string {
       lines.push('Concepts:', ...weekConcepts.map((concept) => `- ${conceptLine(concept, now)}`))
     }
 
+    if (weekSessions.length > 0) {
+      lines.push('', 'Explore sessions:')
+      for (const session of weekSessions) {
+        const activity = `${session.activities.length} ${session.activities.length === 1 ? 'activity' : 'activities'}`
+        const note = session.note ? ` ${session.note}` : ''
+        lines.push(
+          `- ${formatShortDate(session.completedAt ?? session.updatedAt)}: ${session.allowance} min planned, ${activity}.${note}`,
+        )
+      }
+    }
+
     if (week.review?.note) {
       lines.push('', `One sentence for next week: “${week.review.note}”`)
     }
@@ -100,7 +116,9 @@ export function recordToMarkdown(subject: Subject, now = Date.now()): string {
     '',
     `- Days proved without notes: ${coldDays}`,
     `- Concepts proved: ${provedConcepts} of ${concepts.length}`,
-    `- Hours credited from finished tasks: ${hours(totals.done.min)}–${hours(totals.done.max)} h`,
+    `- Build estimate credited: ${formatTotal(totals.done)} of ${formatTotal(totals.planned)} across ${totals.doneItems}/${totals.items} Build tasks`,
+    `- Explore estimate credited: ${formatTotal(totals.exploreDone)} of ${formatTotal(totals.explorePlanned)} optional`,
+    `- Explore sessions finished: ${sessions.length}`,
     '',
   )
 

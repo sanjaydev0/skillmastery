@@ -60,18 +60,15 @@ function v3Payload(): MigratableAppData {
       bufferDay: 0,
       sessionMinutes: 30,
     },
-  } as MigratableAppData
+  } as unknown as MigratableAppData
 }
 
-describe('schema v4 migration', () => {
-  it('folds per-day capacity into a weekly total', () => {
+describe('legacy planner migration', () => {
+  it('accepts old capacity fields, drops them and keeps the nearest session allowance', () => {
     const migrated = migrateAppData(v3Payload())
-    // 120×5 + 60×2 = 720 active minutes; 30×5 + 15×2 = 180 passive.
-    expect(migrated.planner.weeklyActiveMinutes).toBe(720)
-    expect(migrated.planner.weeklyPassiveMinutes).toBe(180)
-    expect(migrated.planner.sessionMinutes).toBe(30)
-    expect(migrated.planner.bufferDay).toBe(0)
+    expect(migrated.planner).toEqual({ sessionMinutes: 20 })
     expect('weekdayActiveMinutes' in migrated.planner).toBe(false)
+    expect('weeklyActiveMinutes' in migrated.planner).toBe(false)
   })
 
   it('adds an unstarted journey, empty day plans and an empty trash', () => {
@@ -109,7 +106,7 @@ describe('schema v4 migration', () => {
     expect(migrated.dayPlans['flutter-w1']).toHaveLength(1)
   })
 
-  it('drops a buffer day that is also a study day', () => {
+  it('drops legacy study days and buffer settings without rejecting the backup', () => {
     const payload = v3Payload()
     payload.planner = {
       ...payload.planner,
@@ -117,8 +114,7 @@ describe('schema v4 migration', () => {
       bufferDay: 0,
     }
     const migrated = migrateAppData(payload)
-    expect(migrated.planner.bufferDay).toBeNull()
-    expect(migrated.planner.studyDays).toHaveLength(7)
+    expect(migrated.planner).toEqual({ sessionMinutes: 20 })
   })
 })
 
@@ -210,7 +206,7 @@ describe('schema migration', () => {
     const parsed = parseBackupJson(raw)
     expect(parsed.exportedAt).toBe('2026-01-01T00:00:00.000Z')
     expect(parsed.data.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(parsed.data.planner.weeklyActiveMinutes).toBe(720)
+    expect(parsed.data.planner).toEqual(DEFAULT_PLANNER)
     expect(parsed.data.subjects[0]!.weeks[0]!.checklist[0]!.estimate).toBeDefined()
   })
 
@@ -337,7 +333,7 @@ describe('schema v6: the record book', () => {
       books: [],
       dailyLog: {},
       overrides: { weeks: {} },
-      prefs: { theme: 'dark', mode: 'active', sidebarCollapsed: false, localStorageThresholdMB: 4 },
+      prefs: { theme: 'dark', mode: 'active', sidebarCollapsed: false, localStorageThresholdMB: 4, textScale: 100 },
       promptOverrides: {},
       journey: { startedAt: null, startWeekday: 1, pauses: [], gameLayer: false, onboardedAt: null },
       dayPlans: {},
@@ -429,5 +425,96 @@ describe('schema v6: the record book', () => {
     expect(migrated.dayPlans[weekId]![0]!.transferNote).toBe(
       'This is a typed box; every language checks types.',
     )
+  })
+})
+
+function v9Payload(): MigratableAppData {
+  const seed = createSeedData() as AppData
+  seed.schemaVersion = 9
+  for (const subject of seed.subjects) {
+    delete (subject as Partial<Subject>).exploreSessions
+    delete (subject as Partial<Subject>).progressResets
+    for (const week of subject.weeks) {
+      delete week.legacyMasteryAt
+      for (const item of week.checklist) {
+        ;(item as unknown as { context: string }).context =
+          item.context === 'build' ? 'active' : 'passive'
+      }
+    }
+  }
+  return seed as unknown as MigratableAppData
+}
+
+describe('schema v10 guided learning', () => {
+  it('maps active and passive tasks without losing their evidence', () => {
+    const payload = v9Payload()
+    const before = payload.subjects[0]!.weeks[0]!.checklist.find(
+      (item) => (item.context as string) === 'active',
+    )!
+    before.done = true
+    before.doneAt = 123
+    before.touchedAt = 124
+    before.estimate = { min: 12, max: 18 }
+
+    const migrated = migrateAppData(payload)
+    const subject = migrated.subjects[0]!
+    const after = subject.weeks[0]!.checklist.find((item) => item.id === before.id)!
+
+    expect(migrated.schemaVersion).toBe(10)
+    expect(after).toMatchObject({
+      id: before.id,
+      context: 'build',
+      done: true,
+      doneAt: 123,
+      touchedAt: 124,
+      estimate: { min: 12, max: 18 },
+    })
+    expect(new Set(subject.weeks.flatMap((week) => week.checklist.map((item) => item.context)))).toEqual(
+      new Set(['build', 'explore']),
+    )
+    expect(subject.exploreSessions).toEqual([])
+    expect(subject.progressResets).toEqual([])
+  })
+
+  it('grandfathers a passed week whose migrated Build work is incomplete', () => {
+    const payload = v9Payload()
+    const week = payload.subjects[0]!.weeks[0]!
+    week.gate.passedAt = 500
+    week.checklist = week.checklist.map((item, index) => ({ ...item, done: index === 0 }))
+
+    const migrated = migrateAppData(payload).subjects[0]!.weeks[0]!
+    expect(migrated.legacyMasteryAt).toBe(500)
+    expect(migrated.gate.passedAt).toBe(500)
+
+    const unpassed = v9Payload()
+    expect(migrateAppData(unpassed).subjects[0]!.weeks[0]!.legacyMasteryAt).toBeUndefined()
+  })
+
+  it('normalises the default session allowance and adds text-scale preference', () => {
+    const payload = v9Payload()
+    payload.planner = { ...payload.planner, sessionMinutes: 25 as never }
+    const migrated = migrateAppData(payload)
+    expect(migrated.planner.sessionMinutes).toBe(20)
+    expect(migrated.prefs.textScale).toBe(100)
+    expect(migrateAppData(v9Payload()).planner.sessionMinutes).toBe(45)
+  })
+
+  it('accepts video and design-example resources with honest estimates', () => {
+    const payload = v9Payload()
+    payload.subjects[0]!.resources[0] = {
+      ...payload.subjects[0]!.resources[0]!,
+      kind: 'video',
+      estimate: { min: 18, max: 22 },
+    }
+    payload.subjects[0]!.resources[1] = {
+      ...payload.subjects[0]!.resources[1]!,
+      kind: 'example',
+    }
+    const migrated = migrateAppData(payload)
+    expect(migrated.subjects[0]!.resources[0]).toMatchObject({
+      kind: 'video',
+      estimate: { min: 18, max: 22 },
+    })
+    expect(migrated.subjects[0]!.resources[1]!.kind).toBe('example')
   })
 })

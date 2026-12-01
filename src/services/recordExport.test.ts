@@ -45,14 +45,45 @@ describe('the record export', () => {
     expect(md).toContain('One sentence for next week: “Null checks are still slow.”')
   })
 
+  it('separates Build and Explore estimates and records completed Explore sessions', () => {
+    const subject = activeSubject()
+    const week = subject.weeks[0]!
+    const build = week.checklist.find((item) => item.context === 'build')!
+    const explore = week.checklist.find((item) => item.context === 'explore')!
+    build.done = true
+    explore.done = true
+    subject.exploreSessions = [
+      {
+        id: 'done-explore',
+        weekId: week.id,
+        day: explore.day ?? 1,
+        allowance: 45,
+        activities: [{ type: 'task', id: explore.id }],
+        status: 'done',
+        createdAt: 100,
+        updatedAt: 200,
+        completedAt: 200,
+        note: 'Compared spacing examples.',
+      },
+    ]
+
+    const md = recordToMarkdown(subject, 300)
+    expect(md).toMatch(/Build evidence: .* credited of .* planned, 1 of \d+ tasks\./)
+    expect(md).toMatch(/Explore evidence: .* credited of .* optional, 1 of \d+ tasks\./)
+    expect(md).toContain('Explore sessions finished: 1')
+    expect(md).toContain('Compared spacing examples.')
+    expect(md).toMatch(/Build estimate credited: .* of .* across \d+\/\d+ Build tasks/)
+    expect(md).toMatch(/Explore estimate credited: .* of .* optional/)
+    expect(md).not.toContain('weeklyActiveMinutes')
+  })
+
   it('closes with totals instead of settings or prompts', () => {
     const subject = activeSubject()
     const md = recordToMarkdown(subject)
     expect(md).toContain('## Totals')
     expect(md).toContain('Days proved without notes: 0')
     expect(md).toContain(`Concepts proved: 0 of ${subject.concepts.length}`)
-    expect(md).toContain('Hours credited from finished tasks:')
-    expect(md).not.toContain('weeklyActiveMinutes')
+    expect(md).toMatch(/Build estimate credited: .* across/)
     expect(md).not.toContain('promptOverrides')
   })
 })

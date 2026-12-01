@@ -27,9 +27,9 @@ import { PromptEditorSheet } from './PromptEditorSheet'
 const CATEGORIES = ['all', 'socratic', 'review', 'design', 'wiki', 'meta'] as const
 
 const ANSWER_SIZES = [
-  { value: 400, label: 'Short · 400 tokens' },
-  { value: AI_DEFAULT_OUTPUT_TOKENS, label: 'Standard · 600 tokens' },
-  { value: 900, label: 'Long · 900 tokens' },
+  { value: 400, label: 'Short, 400 tokens' },
+  { value: AI_DEFAULT_OUTPUT_TOKENS, label: 'Standard, 600 tokens' },
+  { value: 900, label: 'Long, 900 tokens' },
 ]
 
 interface Answer {
@@ -91,7 +91,7 @@ export function PromptHub() {
     ]
     return {
       track: subject.name,
-      week: week ? `Week ${week.weekNumber} · ${week.title}` : 'No week selected',
+      week: week ? `Week ${week.weekNumber}, ${week.title}` : 'No week selected',
       weekNumber: week ? String(week.weekNumber) : '—',
       anchor: week?.anchor ?? '',
       kps,
@@ -181,15 +181,15 @@ export function PromptHub() {
         <div className="flex items-start gap-2.5">
           <Sparkles size={15} className="mt-0.5 flex-none text-accent" aria-hidden />
           <div>
-            <p className="text-[12.5px] font-semibold">{SKILL_FORMULA.line1}</p>
-            <p className="num muted mt-1 text-[11.5px] leading-relaxed">{SKILL_FORMULA.line2}</p>
+            <p className="text-[0.875rem] font-semibold">{SKILL_FORMULA.line1}</p>
+            <p className="num muted mt-1 text-[0.75rem] leading-relaxed">{SKILL_FORMULA.line2}</p>
           </div>
         </div>
       </div>
 
       <div className="mt-4 grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div>
-          <SectionHead title="Prompt library" eyebrow={`${PROMPTS.length} skills`} />
+          <SectionHead title="Prompt library" meta={`${PROMPTS.length} skills`} />
           <div className="mb-2 flex flex-wrap gap-1">
             {CATEGORIES.map((entry) => (
               <button
@@ -198,7 +198,7 @@ export function PromptHub() {
                 onClick={() => chooseCategory(entry)}
                 aria-pressed={category === entry}
                 className={cn(
-                  'h-6 rounded-full border px-2 text-[11px] font-medium capitalize transition',
+                  'h-6 rounded-full border px-2 text-[0.75rem] font-medium capitalize transition',
                   category === entry
                     ? 'border-accent/30 bg-accent-soft text-accent-strong'
                     : 'border-line bg-s1 text-t3 hover:border-line-strong hover:text-t2',
@@ -226,7 +226,7 @@ export function PromptHub() {
                 aria-pressed={selected.id === prompt.id}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-[12px] leading-snug font-semibold">{prompt.title}</p>
+                  <p className="text-[0.75rem] leading-snug font-semibold">{prompt.title}</p>
                   {selected.id === prompt.id ? (
                     <Check size={13} className="mt-0.5 flex-none text-accent" aria-hidden />
                   ) : promptOverrides[prompt.id] ? (
@@ -237,10 +237,10 @@ export function PromptHub() {
                     />
                   ) : null}
                 </div>
-                <p className="muted mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed">{prompt.description}</p>
+                <p className="muted mt-0.5 line-clamp-2 text-[0.75rem] leading-relaxed">{prompt.description}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {prompt.tags.slice(0, 2).map((tag) => (
-                    <span key={tag} className="pill !px-1.5 !py-0 !text-[11px]">
+                    <span key={tag} className="pill !px-1.5 !py-0 !text-[0.75rem]">
                       {tag}
                     </span>
                   ))}
@@ -257,13 +257,13 @@ export function PromptHub() {
                 <Badge tone="info">{selected.category}</Badge>
                 {edited ? <Badge tone="neutral">Edited skill</Badge> : null}
                 {selected.tags.slice(0, 2).map((tag) => (
-                  <span key={tag} className="pill !py-0 !text-[11px]">
+                  <span key={tag} className="pill !py-0 !text-[0.75rem]">
                     {tag}
                   </span>
                 ))}
               </div>
               <h2 className="h1 mt-1.5 text-[1.15rem]">{selected.title}</h2>
-              <p className="muted mt-1 text-[12px]">{selected.description}</p>
+              <p className="muted mt-1 text-[0.75rem]">{selected.description}</p>
             </div>
             <div className="flex flex-none items-center gap-1.5">
               <Button size="sm" variant="outline" icon={<Pencil size={13} />} onClick={() => setEditorOpen(true)}>
@@ -281,10 +281,10 @@ export function PromptHub() {
           </div>
 
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] text-t3">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-[0.75rem] text-t3">
               <span className="flex-none">Inject week</span>
               <select
-                className="select h-11 !py-0 !text-[11.5px] sm:!h-8"
+                className="select h-11 !py-0 !text-[0.75rem] sm:!h-8"
                 value={week?.id ?? ''}
                 onChange={(event) => {
                   setWeekId(event.target.value)
@@ -296,24 +296,24 @@ export function PromptHub() {
                   .sort((a, b) => a.weekNumber - b.weekNumber)
                   .map((entry) => (
                     <option key={entry.id} value={entry.id}>
-                      Week {entry.weekNumber} · {entry.title}
+                      Week {entry.weekNumber}, {entry.title}
                     </option>
                   ))}
               </select>
             </label>
-            <span className="faint flex-none text-[11px]">
-              {variables.kps.split('\n').length} KP lines · {variables.mistakes.split('\n').length} mistake lines
+            <span className="faint flex-none text-[0.75rem]">
+              {variables.kps.split('\n').length} KP lines, {variables.mistakes.split('\n').length} mistake lines
             </span>
           </div>
 
           <div className="mt-3 rounded-xl border border-line bg-s2 p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="eyebrow">Rendered prompt</p>
-              <span className={cn('text-[11px]', tooLong ? 'text-bad' : 'faint')}>
+              <p className="meta">Rendered prompt</p>
+              <span className={cn('text-[0.75rem]', tooLong ? 'text-bad' : 'faint')}>
                 {rendered.length.toLocaleString()} / {AI_MAX_PROMPT_CHARS.toLocaleString()} chars
               </span>
             </div>
-            <pre className="scroll-thin max-h-[48vh] overflow-y-auto font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-t2">
+            <pre className="scroll-thin max-h-[48vh] overflow-y-auto font-mono text-[0.75rem] leading-relaxed whitespace-pre-wrap text-t2">
               {rendered}
             </pre>
           </div>
@@ -342,11 +342,11 @@ export function PromptHub() {
                     <span className="grid h-7 w-7 place-items-center rounded-lg border border-accent/25 bg-accent-soft text-accent">
                       <Sparkles size={14} aria-hidden />
                     </span>
-                    <p className="text-[12px] font-semibold">Run with {AI_MODEL_LABEL}</p>
+                    <p className="text-[0.75rem] font-semibold">Run with {AI_MODEL_LABEL}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <select
-                      className="select h-11 !w-auto !py-0 !text-[11.5px] sm:!h-8"
+                      className="select h-11 !w-auto !py-0 !text-[0.75rem] sm:!h-8"
                       value={maxTokens}
                       onChange={(event) => setMaxTokens(Number(event.target.value))}
                       aria-label="Answer length"
@@ -375,7 +375,7 @@ export function PromptHub() {
                     )}
                   </div>
                 </div>
-                <p className="faint mt-1.5 text-[11px] leading-relaxed">
+                <p className="faint mt-1.5 text-[0.75rem] leading-relaxed">
                   Sends this rendered prompt to Velona through <code className="font-mono">/api/chat</code>. The key
                   is stored in this browser and sent to Velona only when you run. One request at a time, no automatic
                   retries.
@@ -393,7 +393,7 @@ export function PromptHub() {
           {running ? (
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-s2 px-3 py-2.5" role="status">
               <Spinner size={14} />
-              <p className="muted text-[11.5px]">Waiting for Velona. You can cancel; nothing is stored.</p>
+              <p className="muted text-[0.75rem]">Waiting for Velona. You can cancel; nothing is stored.</p>
             </div>
           ) : null}
 
@@ -409,12 +409,12 @@ export function PromptHub() {
             <div className="mt-3 rounded-xl border border-line bg-s1 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <p className="eyebrow">AI answer</p>
+                  <p className="meta">AI answer</p>
                   <Badge tone="neutral">Not saved</Badge>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="faint text-[11px]">
-                    {answer.tokens ? `${answer.tokens.toLocaleString()} tokens · ` : ''}
+                  <span className="faint text-[0.75rem]">
+                    {answer.tokens ? `${answer.tokens.toLocaleString()} tokens, ` : ''}
                     {answer.promptChars.toLocaleString()} char prompt
                   </span>
                   <Button
@@ -427,10 +427,10 @@ export function PromptHub() {
                   </Button>
                 </div>
               </div>
-              <pre className="scroll-thin mt-2 max-h-[48vh] overflow-y-auto text-[12px] leading-relaxed whitespace-pre-wrap text-t2">
+              <pre className="scroll-thin mt-2 max-h-[48vh] overflow-y-auto text-[0.75rem] leading-relaxed whitespace-pre-wrap text-t2">
                 {answer.content}
               </pre>
-              <p className="faint mt-2 text-[11px] leading-relaxed">
+              <p className="faint mt-2 text-[0.75rem] leading-relaxed">
                 Check claims against the docs before you trust them. Copy what matters into notes or cards.
               </p>
             </div>
@@ -448,7 +448,7 @@ export function PromptHub() {
             >
               Copy for card generation
             </Button>
-            <p className="faint text-[11.5px] leading-relaxed">
+            <p className="faint text-[0.75rem] leading-relaxed">
               Copying stays on this device. Running sends only the rendered prompt above.
             </p>
           </div>

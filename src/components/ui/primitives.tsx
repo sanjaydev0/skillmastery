@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react'
 import {
   AlertTriangle,
   Circle,
@@ -254,8 +254,8 @@ export function ProgressRing({
         />
       </svg>
       <span className="absolute text-center leading-none">
-        <span className="num block text-[13px] font-semibold">{label ?? `${percent(ratio)}%`}</span>
-        {sublabel ? <span className="faint mt-0.5 block text-[11px] tracking-wide">{sublabel}</span> : null}
+        <span className="num block text-[0.875rem] font-semibold">{label ?? `${percent(ratio)}%`}</span>
+        {sublabel ? <span className="faint mt-0.5 block text-[0.75rem] tracking-wide">{sublabel}</span> : null}
       </span>
     </div>
   )
@@ -265,21 +265,21 @@ export function ProgressRing({
 
 export function SectionHead({
   title,
-  eyebrow,
+  meta,
   action,
   description,
 }: {
   title: ReactNode
-  eyebrow?: string
+  meta?: string
   action?: ReactNode
   description?: ReactNode
 }) {
   return (
     <div className="section-head">
       <div>
-        {eyebrow ? <p className="eyebrow mb-1">{eyebrow}</p> : null}
         <h2 className="h2">{title}</h2>
-        {description ? <p className="muted mt-1 text-[12.5px]">{description}</p> : null}
+        {description ? <p className="muted mt-1 text-[0.875rem]">{description}</p> : null}
+        {meta ? <p className="meta mt-1">{meta}</p> : null}
       </div>
       {action}
     </div>
@@ -304,7 +304,7 @@ export function Stat({
   const content = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="eyebrow">{label}</span>
+        <span className="meta">{label}</span>
         {icon ? (
           <span className={cn('badge', TONE_CLASS[tone], '!p-1.5 !rounded-lg')} aria-hidden>
             {icon}
@@ -312,7 +312,7 @@ export function Stat({
         ) : null}
       </div>
       <div className="num mt-2 text-[1.45rem] font-semibold leading-none tracking-tight">{value}</div>
-      {meta ? <div className="faint mt-1.5 text-[11.5px]">{meta}</div> : null}
+      {meta ? <div className="faint mt-1.5 text-[0.75rem]">{meta}</div> : null}
     </>
   )
   if (onClick) {
@@ -345,8 +345,8 @@ export function EmptyState({
           {icon}
         </div>
       ) : null}
-      <p className="text-[13.5px] font-semibold">{title}</p>
-      {description ? <p className="muted mt-1 max-w-sm text-[12.5px]">{description}</p> : null}
+      <p className="text-[1rem] font-semibold">{title}</p>
+      {description ? <p className="muted mt-1 max-w-sm text-[0.875rem]">{description}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   )
@@ -357,24 +357,40 @@ export function Tabs({
   value,
   onChange,
   className,
+  label = 'Sections',
 }: {
   items: { id: string; label: string; count?: number }[]
   value: string
   onChange: (id: string) => void
   className?: string
+  label?: string
 }) {
+  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next = index
+    if (event.key === 'ArrowRight') next = (index + 1) % items.length
+    else if (event.key === 'ArrowLeft') next = (index - 1 + items.length) % items.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = items.length - 1
+    else return
+    event.preventDefault()
+    const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')
+    buttons?.[next]?.focus()
+    onChange(items[next]!.id)
+  }
+
   return (
-    <div className={cn('seg flex-wrap', className)} role="group">
-      {items.map((item) => (
+    <div className={cn('seg flex-wrap', className)} role="group" aria-label={label}>
+      {items.map((item, index) => (
         <button
           key={item.id}
           type="button"
           aria-pressed={value === item.id}
           onClick={() => onChange(item.id)}
+          onKeyDown={(event) => move(event, index)}
         >
           {item.label}
           {typeof item.count === 'number' ? (
-            <span className="num ml-0.5 rounded-full bg-s3 px-1.5 text-[11.5px] text-t2">{item.count}</span>
+            <span className="num ml-0.5 rounded-full bg-s3 px-1.5 text-[0.75rem] text-t2">{item.count}</span>
           ) : null}
         </button>
       ))}
@@ -410,8 +426,8 @@ export function CheckRow({
         <Check size={13} strokeWidth={3} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="check-label block text-[13px] leading-snug">{label}</span>
-        {meta ? <span className="faint mt-0.5 block text-[11px]">{meta}</span> : null}
+        <span className="check-label block text-[0.875rem] leading-snug">{label}</span>
+        {meta ? <span className="faint mt-0.5 block text-[0.75rem]">{meta}</span> : null}
         {children}
       </span>
     </button>
@@ -437,15 +453,15 @@ export function Field({
     <div className={className}>
       <label className="label">{label}</label>
       {children}
-      {error ? <p className="mt-1 text-[11.5px] text-bad">{error}</p> : null}
-      {hint && !error ? <p className="faint mt-1 text-[11.5px]">{hint}</p> : null}
+      {error ? <p className="mt-1 text-[0.75rem] text-bad">{error}</p> : null}
+      {hint && !error ? <p className="faint mt-1 text-[0.75rem]">{hint}</p> : null}
     </div>
   )
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="rounded border border-line bg-s2 px-1.5 py-0.5 font-mono text-[11px] text-t2">{children}</kbd>
+    <kbd className="rounded border border-line bg-s2 px-1.5 py-0.5 font-mono text-[0.75rem] text-t2">{children}</kbd>
   )
 }
 
@@ -480,8 +496,8 @@ export function Alert({
           {icon ?? <AlertTriangle size={16} aria-hidden />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn('text-[13px] font-semibold', colour)}>{title}</p>
-          {children ? <div className="muted mt-1 text-[12.5px] leading-relaxed">{children}</div> : null}
+          <p className={cn('text-[0.875rem] font-semibold', colour)}>{title}</p>
+          {children ? <div className="muted mt-1 text-[0.875rem] leading-relaxed">{children}</div> : null}
         </div>
         {action ? <div className="flex-none">{action}</div> : null}
       </div>
@@ -491,7 +507,7 @@ export function Alert({
 
 export function LinkArrow({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 text-[12px] font-medium text-accent">
+    <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-accent">
       {children}
       <ArrowRight size={12} aria-hidden />
     </span>
@@ -500,7 +516,7 @@ export function LinkArrow({ children }: { children: ReactNode }) {
 
 export function InlineError({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-2 flex items-start gap-1.5 text-[12px] text-bad" role="alert">
+    <p className="mt-2 flex items-start gap-1.5 text-[0.75rem] text-bad" role="alert">
       <AlertTriangle size={13} className="mt-0.5 flex-none" aria-hidden />
       {children}
     </p>

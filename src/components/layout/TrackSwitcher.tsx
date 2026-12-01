@@ -7,7 +7,7 @@ import { cn } from '../../lib/utils'
 import { Sheet } from '../ui/Sheet'
 import { Button, ProgressBar } from '../ui/primitives'
 
-export function TrackSwitcher({ compact = false, dense = false }: { compact?: boolean; dense?: boolean }) {
+export function TrackSwitcher({ compact = false, dense = false, shell = false }: { compact?: boolean; dense?: boolean; shell?: boolean }) {
   const subjects = useAppStore((state) => state.subjects)
   const activeId = useAppStore((state) => state.activeSubjectId)
   const setActiveSubject = useAppStore((state) => state.setActiveSubject)
@@ -57,8 +57,11 @@ export function TrackSwitcher({ compact = false, dense = false }: { compact?: bo
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          'flex w-full items-center rounded-xl border border-line bg-s1 text-left transition hover:border-line-strong hover:bg-s2',
-          dense ? 'min-h-11 gap-1.5 px-2 py-1' : 'gap-2.5 px-3 py-2.5',
+          'flex w-full items-center rounded-xl border text-left transition',
+          shell
+            ? 'border-shell-line bg-shell-raised text-shell-text hover:border-accent'
+            : 'border-line bg-s1 hover:border-line-strong hover:bg-s2',
+          dense ? 'min-h-12 gap-1.5 px-2 py-1' : 'gap-2.5 px-3 py-2.5',
         )}
         aria-haspopup="dialog"
         aria-label={`Switch subject track. Current: ${active.name}`}
@@ -67,7 +70,7 @@ export function TrackSwitcher({ compact = false, dense = false }: { compact?: bo
         <span
           className={cn(
             'grid flex-none place-items-center rounded-lg font-bold',
-            dense ? 'h-6 w-6 text-[11px]' : 'h-8 w-8 text-[12px]',
+            dense ? 'h-6 w-6 text-[0.75rem]' : 'h-8 w-8 text-[0.75rem]',
           )}
           style={{ background: 'var(--accent-soft)', color: 'var(--accent-strong)' }}
           aria-hidden
@@ -75,14 +78,14 @@ export function TrackSwitcher({ compact = false, dense = false }: { compact?: bo
           {active.shortName.slice(0, 2).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate font-semibold', dense ? 'text-[11px]' : 'text-[12.5px]')}>
+          <span className={cn('block truncate font-semibold', dense ? 'text-[0.75rem]' : 'text-[0.875rem]')}>
             {active.shortName}
           </span>
           {!dense ? (
-            <span className="faint block text-[11.5px]">{active.weeks.length} weeks · switch track</span>
+            <span className="faint block text-[0.75rem]">{active.weeks.length} weeks, switch track</span>
           ) : null}
         </span>
-        <ChevronDown size={14} className="flex-none text-t3" aria-hidden />
+        <ChevronDown size={14} className={cn('flex-none', shell ? 'text-shell-muted' : 'text-t3')} aria-hidden />
       </button>
       <SwitchSheet
         open={open}
@@ -118,7 +121,7 @@ function SwitchSheet({
   return (
     <Sheet
       title="Switch learning track"
-      eyebrow="Two contexts, one canon"
+      meta="Two contexts, one canon"
       onClose={onClose}
       footer={
         <Button variant="soft" icon={<Plus size={14} />} onClick={onCreate} className="w-full">
@@ -126,7 +129,7 @@ function SwitchSheet({
         </Button>
       }
     >
-      <p className="muted mb-4 text-[12.5px]">
+      <p className="muted mb-4 text-[0.875rem]">
         Each track keeps its own weeks, concepts and deck. The 30-minute passive canon is shared because
         reading progress belongs to you, not to a technology.
       </p>
@@ -149,7 +152,7 @@ function SwitchSheet({
             >
               <div className="flex items-start gap-2.5">
                 <span
-                  className="mt-0.5 grid h-8 w-8 flex-none place-items-center rounded-lg text-[11px] font-bold"
+                  className="mt-0.5 grid h-8 w-8 flex-none place-items-center rounded-lg text-[0.75rem] font-bold"
                   style={{
                     background: isActive ? 'var(--accent)' : 'var(--surface-3)',
                     color: isActive ? 'var(--accent-contrast)' : 'var(--text-2)',
@@ -160,11 +163,11 @@ function SwitchSheet({
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="truncate text-[13px] font-semibold">{subject.name}</p>
+                    <p className="truncate text-[0.875rem] font-semibold">{subject.name}</p>
                     {isActive ? <Check size={14} className="flex-none text-accent" aria-label="Active" /> : null}
                   </div>
-                  <p className="faint mt-0.5 text-[11.5px]">
-                    {gates}/{subject.weeks.length} weeks cleared · {proved} concepts proved
+                  <p className="faint mt-0.5 text-[0.75rem]">
+                    {gates}/{subject.weeks.length} weeks cleared, {proved} concepts proved
                   </p>
                   <ProgressBar
                     value={subject.concepts.length ? proved / subject.concepts.length : 0}
@@ -178,8 +181,8 @@ function SwitchSheet({
         })}
       </div>
       <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-s2 px-3 py-2.5">
-        <span className="faint text-[11.5px]">Track storage</span>
-        <span className="text-[11.5px] font-semibold">IndexedDB · offline</span>
+        <span className="faint text-[0.75rem]">Track storage</span>
+        <span className="text-[0.75rem] font-semibold">IndexedDB, offline</span>
       </div>
     </Sheet>
   )

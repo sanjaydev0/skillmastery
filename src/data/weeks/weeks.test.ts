@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FLUTTER_BLUEPRINT, blueprintFor } from '../curriculum/blueprint'
 import { DAY_SLOTS } from '../../engine/estimates'
-import { estimateForMinutes } from '../../engine/estimates'
 import { checkDayPlans, paragraphs, sentences, wordCount } from '../../content/style'
 import { createSeedData } from '../seedData'
 import { flutterFoundation } from '../tracks/flutterWeeks1to6'
@@ -83,51 +82,42 @@ describe('authored week modules', () => {
     }
   })
 
-  it('keeps each card inside its checklist day and capacity', () => {
+  it('keeps every authored card aligned to its checklist day and Build evidence', () => {
     for (const content of WEEK_CONTENT) {
       const target = seed.subjects[0]!.weeks.find((entry) => entry.id === content.weekId)
       expect(target, `week ${content.weekNumber} exists in the seed`).toBeDefined()
       if (!target) continue
       for (const plan of plansByWeek[content.weekId] ?? []) {
         const items = target.checklist.filter((item) => item.day === plan.day)
-        const planned = items.reduce((total, item) => total + (item.estimate?.max ?? 0), 0)
-        expect(plan.estMinutes, `week ${content.weekNumber} day ${plan.day} upper bound`).toBeLessThanOrEqual(110)
-        expect(plan.estMinutes, `week ${content.weekNumber} day ${plan.day} lower bound`).toBeGreaterThanOrEqual(
-          Math.round(planned * 0.7),
-        )
+        expect(items.length, `week ${content.weekNumber} day ${plan.day} has evidence`).toBeGreaterThan(0)
+        expect(
+          items.every((item) => item.estimate !== undefined && item.estimate.max >= item.estimate.min),
+          `week ${content.weekNumber} day ${plan.day} has honest estimate ranges`,
+        ).toBe(true)
       }
+      expect(
+        target.checklist.some((item) => item.context === 'build'),
+        `week ${content.weekNumber} has at least one Build task`,
+      ).toBe(true)
     }
   })
 
-  it('keeps a checklist override complete and inside the weekly budget', () => {
+  it('keeps each checklist override complete, day-scoped and Build-bearing', () => {
     for (const content of WEEK_CONTENT) {
       if (!content.checklist) continue
       const ids = content.checklist.map((item) => item.id)
       expect(new Set(ids).size, `week ${content.weekNumber} checklist ids`).toBe(ids.length)
       for (const id of ids) expect(id).toMatch(new RegExp(`^${content.weekId}-`))
 
-      let active = 0
-      let passive = 0
+      expect(
+        content.checklist.some((item) => item.context === 'build'),
+        `week ${content.weekNumber} needs Build evidence`,
+      ).toBe(true)
       for (const slot of DAY_SLOTS) {
         const items = content.checklist.filter((item) => item.day === slot)
         expect(items.length, `week ${content.weekNumber} day ${slot} checklist`).toBeGreaterThan(0)
-        let dayActive = 0
-        let dayPassive = 0
-        for (const item of items) {
-          const max = estimateForMinutes(item.minutes).max
-          if (item.context === 'active') {
-            active += max
-            dayActive += max
-          } else {
-            passive += max
-            dayPassive += max
-          }
-        }
-        expect(dayActive, `week ${content.weekNumber} day ${slot} active`).toBeLessThanOrEqual(103)
-        expect(dayPassive, `week ${content.weekNumber} day ${slot} passive`).toBeLessThanOrEqual(60)
+        expect(items.every((item) => item.minutes > 0), `week ${content.weekNumber} day ${slot} estimates`).toBe(true)
       }
-      expect(active, `week ${content.weekNumber} active total`).toBeLessThanOrEqual(720)
-      expect(passive, `week ${content.weekNumber} passive total`).toBeLessThanOrEqual(420)
     }
   })
 

@@ -7,9 +7,11 @@ import {
   FileText,
   GitBranch,
   GraduationCap,
+  LayoutGrid,
   Library,
   Minus,
   Newspaper,
+  Video,
   Pencil,
   Plus,
   RefreshCw,
@@ -17,7 +19,7 @@ import {
 } from 'lucide-react'
 import type { Book, Resource, ResourceKind } from '../../types/schema'
 import { useActiveSubject, useAppStore } from '../../store/AppStore'
-import { cn, percent } from '../../lib/utils'
+import { percent } from '../../lib/utils'
 import {
   Badge,
   Button,
@@ -36,12 +38,16 @@ const KIND_ICON: Record<ResourceKind, typeof FileText> = {
   docs: FileText,
   curriculum: GraduationCap,
   article: Newspaper,
+  video: Video,
+  example: LayoutGrid,
 }
 
 const KIND_LABEL: Record<ResourceKind, string> = {
   docs: 'Docs',
   curriculum: 'Curriculum',
   article: 'Article',
+  video: 'Video',
+  example: 'Design example',
 }
 
 export function VaultView() {
@@ -60,9 +66,6 @@ export function VaultView() {
   )
 
   const resources = subject.resources
-  const docs = resources.filter((resource) => resource.kind === 'docs')
-  const docsDone = docs.filter((resource) => resource.status === 'done').length
-  const curricula = resources.filter((resource) => resource.kind === 'curriculum').length
   const totalChapters = books.reduce((sum, book) => sum + book.totalChapters, 0)
   const readChapters = books.reduce((sum, book) => sum + Math.min(book.totalChapters, book.currentChapter), 0)
   const canonProgress = totalChapters ? readChapters / totalChapters : 0
@@ -72,6 +75,8 @@ export function VaultView() {
     docs: resources.filter((resource) => resource.kind === 'docs').length,
     curriculum: resources.filter((resource) => resource.kind === 'curriculum').length,
     article: resources.filter((resource) => resource.kind === 'article').length,
+    video: resources.filter((resource) => resource.kind === 'video').length,
+    example: resources.filter((resource) => resource.kind === 'example').length,
   }
 
   const filtered = resources.filter((resource) => {
@@ -86,12 +91,11 @@ export function VaultView() {
     <div>
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">Reference, not rabbit holes</p>
-          <h1 className="h1 mt-1">Library</h1>
-          <p className="muted mt-1 max-w-2xl text-[13px]">
-            The docs, the 30-minute canon and the community curricula. Saved locally; external links only open
-            when you choose.
+          <h1 className="h1">Library</h1>
+          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
+            Curated docs, videos, design examples and books. Saved locally; external links open only when you choose.
           </p>
+          <p className="meta mt-1">{resources.length} resources, reference rather than rabbit holes</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" icon={<BookOpen size={14} />} onClick={() => setBookForm('new')}>
@@ -103,27 +107,10 @@ export function VaultView() {
         </div>
       </header>
 
-      <section className="ledger mt-4" aria-label="Library totals">
-        <VaultStat
-          label="Docs read"
-          value={`${docsDone} of ${docs.length}`}
-          meta="Official documentation"
-          tone="accent"
-        />
-        <VaultStat label="Curricula" value={String(curricula)} meta="Community tracks" tone="info" />
-        <VaultStat
-          label="Canon progress"
-          value={`${percent(canonProgress)}%`}
-          meta={`${readChapters} of ${totalChapters} chapters`}
-          tone="good"
-        />
-        <VaultStat label="Resources" value={String(resources.length)} meta="Saved on this device" />
-      </section>
-
       <section className="mt-5">
         <SectionHead
           title="Resource library"
-          eyebrow={`${resources.length} saved · ${resources.filter((resource) => resource.status === 'done').length} finished`}
+          meta={`${resources.length} saved, ${resources.filter((resource) => resource.status === 'done').length} finished`}
           action={
             <Button size="sm" variant="soft" icon={<Plus size={13} />} onClick={() => setResourceForm('new')}>
               Add
@@ -132,11 +119,15 @@ export function VaultView() {
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Tabs
+            label="Resource kind filters"
+            className="max-w-full flex-nowrap overflow-x-auto"
             items={[
               { id: 'all', label: 'All', count: counts.all },
               { id: 'docs', label: 'Docs', count: counts.docs },
               { id: 'curriculum', label: 'Curricula', count: counts.curriculum },
               { id: 'article', label: 'Articles', count: counts.article },
+              { id: 'video', label: 'Videos', count: counts.video },
+              { id: 'example', label: 'Examples', count: counts.example },
             ]}
             value={kindFilter}
             onChange={(value) => setKindFilter(value as KindFilter)}
@@ -144,7 +135,7 @@ export function VaultView() {
           <label className="relative sm:w-64">
             <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-t3" />
             <input
-              className="input h-11 !py-0 !pl-8 !text-[11.5px] sm:!h-8"
+              className="input h-11 !py-0 !pl-8 !text-[0.75rem] sm:!h-8"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Filter the vault…"
@@ -182,19 +173,24 @@ export function VaultView() {
                         href={resource.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="min-w-0 truncate text-[12.5px] font-semibold hover:text-accent-strong hover:underline"
+                        className="min-w-0 truncate text-[0.875rem] font-semibold hover:text-accent-strong hover:underline"
                       >
                         {resource.title}
                       </a>
-                      <span className="faint text-[11px]">{KIND_LABEL[resource.kind]}</span>
-                      {weekNumber ? <span className="pill !py-0 !text-[11px]">W{weekNumber}</span> : null}
+                      <span className="faint text-[0.75rem]">
+                        {KIND_LABEL[resource.kind]}
+                        {resource.estimate
+                          ? `, ${resource.estimate.min}–${resource.estimate.max} min`
+                          : ', self-paced'}
+                      </span>
+                      {weekNumber ? <span className="pill !py-0 !text-[0.75rem]">W{weekNumber}</span> : null}
                     </div>
                     {resource.description ? (
-                      <p className="muted mt-0.5 line-clamp-1 text-[11px]">{resource.description}</p>
+                      <p className="muted mt-0.5 line-clamp-1 text-[0.75rem]">{resource.description}</p>
                     ) : null}
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       {resource.tags.slice(0, 4).map((tag) => (
-                        <span key={tag} className="pill !px-1.5 !py-0 !text-[11px]">
+                        <span key={tag} className="pill !px-1.5 !py-0 !text-[0.75rem]">
                           {tag}
                         </span>
                       ))}
@@ -213,7 +209,7 @@ export function VaultView() {
                   <div className="flex flex-none items-center gap-0.5">
                     <button
                       type="button"
-                      className="icon-btn !h-11 !w-11 sm:!h-8 sm:!w-8"
+                      className="icon-btn !h-12 !w-12 sm:!h-8 sm:!w-8"
                       onClick={() => setResourceForm(resource)}
                       aria-label={`Edit ${resource.title}`}
                     >
@@ -223,7 +219,7 @@ export function VaultView() {
                       href={resource.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="icon-btn !h-11 !w-11 sm:!h-8 sm:!w-8"
+                      className="icon-btn !h-12 !w-12 sm:!h-8 sm:!w-8"
                       aria-label={`Open ${resource.title} in a new tab`}
                       title="Open resource"
                     >
@@ -240,7 +236,7 @@ export function VaultView() {
       <section className="mt-6">
         <SectionHead
           title="The 30-minute canon"
-          eyebrow={`${books.length} books · shared across tracks`}
+          meta={`${books.length} books, shared across tracks`}
           action={
             <Button size="sm" variant="soft" icon={<Plus size={13} />} onClick={() => setBookForm('new')}>
               Add book
@@ -249,10 +245,10 @@ export function VaultView() {
         />
         <div className="mb-2 flex items-center gap-2 rounded-xl border border-line bg-s2 px-3 py-2">
           <BookOpen size={13} className="flex-none text-t2" aria-hidden />
-          <p className="faint text-[11.5px]">
-            Passive input belongs to the person, not the track. A 30-minute daily block, one chapter at a time.
+          <p className="faint text-[0.75rem]">
+            Explore reading belongs to the person, not the track. A 30-minute suggestion, one chapter at a time.
           </p>
-          <span className="num ml-auto text-[11px] font-semibold">{percent(canonProgress)}%</span>
+          <span className="num ml-auto text-[0.75rem] font-semibold">{percent(canonProgress)}%</span>
         </div>
         {books.length === 0 ? (
           <div className="card">
@@ -279,12 +275,12 @@ export function VaultView() {
                   <div
                     className="relative flex h-[92px] w-[66px] flex-none flex-col justify-between overflow-hidden rounded-lg border border-line p-2"
                     style={{
-                      background: `linear-gradient(145deg, color-mix(in srgb, var(--accent) ${12 + (index % 3) * 4}%, var(--surface-2)), var(--surface-1))`,
+                      background: index % 2 === 0 ? 'var(--surface-2)' : 'var(--accent-soft)',
                     }}
                     aria-hidden
                   >
-                    <span className="text-[11px] font-semibold text-t3">Canon</span>
-                    <span className="text-[17px] font-bold leading-none text-accent-strong">
+                    <span className="text-[0.75rem] font-semibold text-t3">Canon</span>
+                    <span className="text-[1.0625rem] font-bold leading-none text-accent-strong">
                       {book.title
                         .split(/\s+/)
                         .filter((word) => !['the', 'a', 'an', 'of', 'to', 'and'].includes(word.toLowerCase()))
@@ -292,17 +288,17 @@ export function VaultView() {
                         .map((word) => word[0])
                         .join('')}
                     </span>
-                    <span className="truncate text-[11px] text-t3">{book.author}</span>
+                    <span className="truncate text-[0.75rem] text-t3">{book.author}</span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-1">
                       <div className="min-w-0">
-                        <p className="line-clamp-2 text-[12px] leading-snug font-semibold">{book.title}</p>
-                        <p className="faint truncate text-[11px]">{book.pillar}</p>
+                        <p className="line-clamp-2 text-[0.875rem] leading-snug font-semibold">{book.title}</p>
+                        <p className="faint truncate text-[0.75rem]">{book.pillar}</p>
                       </div>
                       <button
                         type="button"
-                        className="icon-btn !h-6 !w-6"
+                        className="icon-btn !h-12 !w-12 sm:!h-8 sm:!w-8"
                         onClick={() => setBookForm(book)}
                         aria-label={`Edit ${book.title}`}
                       >
@@ -311,13 +307,13 @@ export function VaultView() {
                     </div>
                     <div className="mt-1.5 flex items-center gap-1.5">
                       <ResourceBadge status={displayedStatus} />
-                      <span className="faint text-[11px]">W{book.weekFrom}–{book.weekTo}</span>
+                      <span className="faint text-[0.75rem]">W{book.weekFrom}–{book.weekTo}</span>
                       {book.url ? (
                         <a
                           href={book.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="ml-auto text-t3 hover:text-t1"
+                          className="icon-btn ml-auto !h-12 !w-12 sm:!h-8 sm:!w-8"
                           aria-label={`Open ${book.title}`}
                         >
                           <ExternalLink size={11} />
@@ -331,7 +327,7 @@ export function VaultView() {
                         className="!h-1.5 flex-1"
                         label={`${book.title} reading progress`}
                       />
-                      <span className="faint num text-[11px]">
+                      <span className="faint num text-[0.75rem]">
                         {book.currentChapter}/{book.totalChapters}
                       </span>
                     </div>
@@ -339,7 +335,7 @@ export function VaultView() {
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          className="grid h-6 w-6 place-items-center rounded-md border border-line bg-s2 text-t2 hover:border-line-strong disabled:opacity-40"
+                          className="grid h-12 w-12 place-items-center rounded-md border border-line bg-s2 text-t2 hover:border-line-strong disabled:opacity-40 sm:h-8 sm:w-8"
                           onClick={() => step(-1)}
                           disabled={book.currentChapter <= 0}
                           aria-label={`One fewer chapter of ${book.title}`}
@@ -348,16 +344,16 @@ export function VaultView() {
                         </button>
                         <button
                           type="button"
-                          className="grid h-6 w-6 place-items-center rounded-md border border-line bg-s2 text-t2 hover:border-line-strong disabled:opacity-40"
+                          className="grid h-12 w-12 place-items-center rounded-md border border-line bg-s2 text-t2 hover:border-line-strong disabled:opacity-40 sm:h-8 sm:w-8"
                           onClick={() => step(1)}
                           disabled={book.totalChapters === 0 || book.currentChapter >= book.totalChapters}
                           aria-label={`One more chapter of ${book.title}`}
                         >
                           <Check size={10} />
                         </button>
-                        <span className="faint ml-1 text-[11px]">chapter</span>
+                        <span className="faint ml-1 text-[0.75rem]">chapter</span>
                       </div>
-                      <span className="faint text-[11px]">{book.status === 'done' ? 'Finished' : '30 min/day'}</span>
+                      <span className="faint text-[0.75rem]">{book.status === 'done' ? 'Finished' : '30 min/day'}</span>
                     </div>
                   </div>
                 </div>
@@ -368,19 +364,19 @@ export function VaultView() {
       </section>
 
       <section className="mt-5">
-        <SectionHead title="Publish your work openly" eyebrow="Open-source pathway" />
+        <SectionHead title="Publish your work openly" meta="Open-source pathway" />
         <details className="card overflow-hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3.5 [&::-webkit-details-marker]:hidden">
             <div>
-              <p className="text-[13px] font-semibold">From a local folder to a public repository</p>
-              <p className="faint mt-0.5 text-[11px]">
+              <p className="text-[0.875rem] font-semibold">From a local folder to a public repository</p>
+              <p className="faint mt-0.5 text-[0.75rem]">
                 Six steps. Publishing is optional; the course work stays yours.
               </p>
             </div>
             <GitBranch size={16} className="flex-none text-t3" aria-hidden />
           </summary>
           <div className="border-t border-line p-3.5">
-            <ol className="list-decimal space-y-2 pl-4 text-[12.5px] leading-relaxed">
+            <ol className="list-decimal space-y-2 pl-4 text-[0.875rem] leading-relaxed">
               <li>
                 Make the repository public only when the week's artefact runs. A broken first impression is harder to
                 fix than a late one.
@@ -407,8 +403,8 @@ export function VaultView() {
               </li>
             </ol>
             <div className="mt-3 rounded-lg border border-line bg-s1 p-2.5">
-              <p className="text-[12px] font-semibold">Where a first pull request actually lands</p>
-              <ul className="mt-1.5 space-y-1.5 text-[11.5px] leading-relaxed text-t2">
+              <p className="text-[0.75rem] font-semibold">Where a first pull request actually lands</p>
+              <ul className="mt-1.5 space-y-1.5 text-[0.75rem] leading-relaxed text-t2">
                 <li>
                   <InlineCode>flutter/flutter</InlineCode>: documentation, samples and framework tests. A missing
                   example in <InlineCode>docs/</InlineCode> is a real contribution.
@@ -423,14 +419,14 @@ export function VaultView() {
                   with a short reproduction is welcome even before a patch.
                 </li>
               </ul>
-              <p className="faint mt-2 text-[11px] leading-relaxed">
+              <p className="faint mt-2 text-[0.75rem] leading-relaxed">
                 Milestones: a documentation or sample pull request by Week 6, and a first code pull request by Week 12.
                 Both are optional and neither earns progress; the week's artefact is what the course counts.
               </p>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-2.5">
               <a
-                className="link inline-flex items-center gap-1 text-[11.5px]"
+                className="link inline-flex items-center gap-1 text-[0.75rem]"
                 href="https://opensource.guide/how-to-contribute/"
                 target="_blank"
                 rel="noreferrer"
@@ -438,7 +434,7 @@ export function VaultView() {
                 Open source guide <ExternalLink size={11} aria-hidden />
               </a>
               <a
-                className="link inline-flex items-center gap-1 text-[11.5px]"
+                className="link inline-flex items-center gap-1 text-[0.75rem]"
                 href="https://choosealicense.com/"
                 target="_blank"
                 rel="noreferrer"
@@ -446,7 +442,7 @@ export function VaultView() {
                 Choose a licence <ExternalLink size={11} aria-hidden />
               </a>
               <a
-                className="link inline-flex items-center gap-1 text-[11.5px]"
+                className="link inline-flex items-center gap-1 text-[0.75rem]"
                 href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes"
                 target="_blank"
                 rel="noreferrer"
@@ -461,7 +457,7 @@ export function VaultView() {
       <div className="mt-6 rounded-xl border border-line bg-s2 p-3">
         <div className="flex items-start gap-2">
           <Badge tone="neutral">Offline first</Badge>
-          <p className="faint text-[11.5px] leading-relaxed">
+          <p className="faint text-[0.75rem] leading-relaxed">
             Resource metadata, reading status and canon progress are stored in your local backup. External URLs
             are never fetched until you open them.
           </p>
@@ -485,27 +481,5 @@ export function VaultView() {
 }
 
 function InlineCode({ children }: { children: ReactNode }) {
-  return <code className="rounded bg-s2 px-1 py-0.5 font-mono text-[11.5px] break-words text-t1">{children}</code>
-}
-
-function VaultStat({
-  label,
-  value,
-  meta,
-  tone = 'neutral',
-}: {
-  label: string
-  value: string
-  meta: string
-  tone?: 'neutral' | 'accent' | 'info' | 'good'
-}) {
-  const colour =
-    tone === 'accent' ? 'text-accent' : tone === 'info' ? 'text-info' : tone === 'good' ? 'text-good' : 'text-t1'
-  return (
-    <div>
-      <p className="eyebrow truncate">{label}</p>
-      <p className={cn('num mt-1 text-[19px] leading-none font-semibold', colour)}>{value}</p>
-      <p className="faint mt-1 text-[11px]">{meta}</p>
-    </div>
-  )
+  return <code className="rounded bg-s2 px-1 py-0.5 font-mono text-[0.75rem] break-words text-t1">{children}</code>
 }

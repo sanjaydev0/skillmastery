@@ -2,7 +2,7 @@
 
 <!-- impeccable:design-map -->
 
-Calm Studio: warm amber on a green-slate canvas, framed by a petrol shell. One accent action per screen, a ledger instead of a card grid, honest ranges, no timers. The full contract is `.impeccable/design-full.md`.
+The Learning Programme: marigold on a mineral green-slate canvas, framed by a petrol shell. One accent action per screen, a vertical programme on phone and horizontal programme on desktop, honest ranges, no timers or capacity quotas. The full contract is `.impeccable/design-full.md`.
 
 ## Colors
 

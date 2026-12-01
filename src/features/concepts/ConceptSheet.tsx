@@ -22,8 +22,8 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
 
   if (!concept) {
     return (
-      <Sheet title="Concept" eyebrow="Not found" onClose={onClose}>
-        <p className="muted text-[12.5px]">
+      <Sheet title="Concept" meta="Not found" onClose={onClose}>
+        <p className="muted text-[0.875rem]">
           That concept is not in the active track. It may have been deleted, or it belongs to another track.
         </p>
       </Sheet>
@@ -42,7 +42,7 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
   return (
     <Sheet
       title={concept.term}
-      eyebrow={week ? `Week ${week.weekNumber} · ${subject.shortName}` : subject.shortName}
+      meta={week ? `Week ${week.weekNumber}, ${subject.shortName}` : subject.shortName}
       onClose={onClose}
       headerExtra={<ConceptBadgePill status={badge} />}
       footer={
@@ -53,24 +53,24 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
     >
       {concept.definition ? (
         <section>
-          <SectionHead title="What it means" eyebrow="From the route" />
-          <p className="text-[12.5px] leading-relaxed text-t2">{concept.definition}</p>
+          <SectionHead title="What it means" meta="From the route" />
+          <p className="text-[0.875rem] leading-relaxed text-t2">{concept.definition}</p>
         </section>
       ) : null}
 
       {concept.failureMode ? (
         <section className="mt-4">
-          <SectionHead title="The mistake it prevents" eyebrow="Why this concept exists" />
-          <p className="text-[12.5px] leading-relaxed text-t2">{concept.failureMode}</p>
+          <SectionHead title="The mistake it prevents" meta="Why this concept exists" />
+          <p className="text-[0.875rem] leading-relaxed text-t2">{concept.failureMode}</p>
         </section>
       ) : null}
 
       <section className="mt-4">
         <SectionHead
           title="Review it now"
-          eyebrow={concept.dueAt > 0 ? `due ${relativeDays(concept.dueAt)}` : 'not scheduled yet'}
+          meta={concept.dueAt > 0 ? `due ${relativeDays(concept.dueAt)}` : 'not scheduled yet'}
         />
-        <p className="muted mb-2 text-[11.5px]">
+        <p className="muted mb-2 text-[0.75rem]">
           Answer honestly. The schedule follows your answer, nothing else.
         </p>
         <div className="grid gap-1.5 sm:grid-cols-3">
@@ -84,7 +84,7 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
             No idea
           </Button>
         </div>
-        <p className="faint mt-2 text-[11px]">
+        <p className="faint mt-2 text-[0.75rem]">
           {badge === 'new'
             ? 'A first honest recall schedules tomorrow’s review.'
             : scheduled
@@ -94,11 +94,11 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
       </section>
 
       <section className="mt-4">
-        <SectionHead title="Proof history" eyebrow={`${concept.checks.length} recorded`} />
+        <SectionHead title="Proof history" meta={`${concept.checks.length} recorded`} />
         {concept.checks.length === 0 ? (
           <div className="flex items-center gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2">
             <BookMarked size={13} className="flex-none text-t3" aria-hidden />
-            <p className="faint text-[11.5px]">Not proved yet. The first review starts the record.</p>
+            <p className="faint text-[0.75rem]">Not proved yet. The first review starts the record.</p>
           </div>
         ) : (
           <div className="space-y-1.5">
@@ -108,9 +108,9 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
                 className="flex items-start justify-between gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2"
               >
                 <div className="min-w-0">
-                  <p className="text-[11.5px] font-medium">{proofLabel(check.outcome)}</p>
-                  <p className="faint num mt-0.5 text-[11px]">{formatShortDate(check.at)}</p>
-                  {check.note ? <p className="muted mt-1 text-[11.5px]">{check.note}</p> : null}
+                  <p className="text-[0.75rem] font-medium">{proofLabel(check.outcome)}</p>
+                  <p className="faint num mt-0.5 text-[0.75rem]">{formatShortDate(check.at)}</p>
+                  {check.note ? <p className="muted mt-1 text-[0.75rem]">{check.note}</p> : null}
                 </div>
               </div>
             ))}
@@ -120,7 +120,7 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
 
       {week ? (
         <section className="mt-4">
-          <SectionHead title="Where it lives" eyebrow="The route" />
+          <SectionHead title="Where it lives" meta="The route" />
           <button
             type="button"
             onClick={() => {
@@ -129,8 +129,8 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
             }}
             className="flex w-full items-center gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2 text-left transition hover:border-line-strong"
           >
-            <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium">
-              Week {week.weekNumber} · {week.title}
+            <span className="min-w-0 flex-1 truncate text-[0.75rem] font-medium">
+              Week {week.weekNumber}, {week.title}
             </span>
             <ArrowRight size={12} className="flex-none text-t3" aria-hidden />
           </button>
@@ -158,7 +158,7 @@ function NoteEditor({
 
   return (
     <section className="mt-4">
-      <SectionHead title="Your note" eyebrow="Optional" />
+      <SectionHead title="Your note" meta="Optional" />
       <textarea
         value={note}
         onChange={(event) => setNote(event.target.value)}
@@ -166,7 +166,7 @@ function NoteEditor({
         rows={3}
         aria-label={`Note about ${term}`}
         placeholder="One line for future you"
-        className="w-full rounded-xl border border-line bg-s1 px-3 py-2 text-[12.5px] outline-none placeholder:text-t3"
+        className="w-full rounded-xl border border-line bg-s1 px-3 py-2 text-[0.875rem] outline-none placeholder:text-t3"
       />
     </section>
   )
