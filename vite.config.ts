@@ -1,8 +1,52 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
+import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { COURSE_OUTLINE } from './src/data/curriculum/outline'
+import { buildAgentFiles, buildJsonLd } from './src/services/agentFiles'
+
+const ORIGIN = 'https://skillmastery-jay.vercel.app'
+
+/**
+ * Publishes the bundled course in formats an outside agent can read without
+ * running JavaScript: robots, sitemap, `llms.txt` and a full outline, plus a
+ * JSON-LD graph injected into the shell. Generated from `COURSE_OUTLINE`, so a
+ * renamed week cannot leave a stale file behind.
+ */
+function agentFilesPlugin(): Plugin {
+  return {
+    name: 'skillmastery-agent-files',
+    transformIndexHtml(html) {
+      const jsonLd = JSON.stringify(buildJsonLd(COURSE_OUTLINE, ORIGIN)).replace(/</g, '\\u003c')
+      const head = [
+        '    <link rel="alternate" type="text/markdown" href="./llms-full.md" />',
+        `    <script type="application/ld+json">${jsonLd}</script>`,
+        '  </head>',
+      ].join('\n')
+      return html.replace('  </head>', head)
+    },
+    generateBundle() {
+      const today = new Date().toISOString().slice(0, 10)
+      for (const file of buildAgentFiles(COURSE_OUTLINE, { origin: ORIGIN, today })) {
+        this.emitFile({ type: 'asset', fileName: file.path, source: file.content })
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const today = new Date().toISOString().slice(0, 10)
+        const path = (request.url ?? '/').split('?')[0]?.replace(/^\//, '') ?? ''
+        const file = buildAgentFiles(COURSE_OUTLINE, { origin: ORIGIN, today }).find(
+          (entry) => entry.path === path,
+        )
+        if (!file) return next()
+        response.setHeader('Content-Type', file.type)
+        response.end(file.content)
+      })
+    },
+  }
+}
 
 export default defineConfig(({ mode }) => {
   // A relative base makes the same build work at a host root (Vercel, Cloudflare
@@ -15,6 +59,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      agentFilesPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],

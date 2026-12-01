@@ -237,6 +237,7 @@ When adding a view, update the router, the shell navigation, the command palette
   3. the live HTML references the same `assets/index-*.js` hash as `dist/index.html`;
   4. `POST /api/chat` with no key returns `401`, not the SPA HTML.
 - `vercel.json` sets the SPA rewrite and no-cache headers for the shell, service worker and manifest. Fingerprinted assets are immutable.
+- The build publishes four machine-readable files for outside agents, generated from `src/data/curriculum/outline.ts` by `src/services/agentFiles.ts` through the `agentFilesPlugin` in `vite.config.ts`: `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.md`, plus a JSON-LD `WebApplication`/`Course` graph injected into `index.html`. They describe the bundled course only — never a learner, a check, a timestamp, the AI key or Firebase config — and a new week must appear in them with no prose edit. `src/services/agentFiles.test.ts` enforces both.
 - The build uses the relative base `./`; do not change it to `/` without testing a subpath deploy.
 - There are no server secrets or environment variables except the four public `VITE_FIREBASE_*` client identifiers for optional sync. The Velona key must never become a server env var: the browser sends the device-local key to `/api/chat` per request, and the function forwards it without logging or storing it.
 - Do not add GitHub Pages back. Do not add a second hosting provider.

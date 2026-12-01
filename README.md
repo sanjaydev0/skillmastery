@@ -127,6 +127,10 @@ Vercel builds `main` on every push (`npm run build`, output `dist`). `vercel.jso
 
 `npm test`, `npm run lint` and `npm run build` must pass before a push. The only environment values are four public Firebase client identifiers for optional sync. The browser sends its device-local Velona key to `/api/chat` per request.
 
+### Machine-readable
+
+The build also emits `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.md`, and injects a JSON-LD `WebApplication`/`Course` graph into the shell, so an agent that does not run JavaScript can still read the course. All of it is generated from `src/data/curriculum/outline.ts` and describes the bundled route only — no learner data, no checks, no timestamps beyond the publish date.
+
 ## Project map
 
 ```text

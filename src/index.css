@@ -48,14 +48,14 @@
   --color-shell-muted: var(--shell-muted);
   --font-sans: var(--font-ui);
   --font-serif: var(--font-reading);
-  --font-mono: var(--font-mono);
+  --font-mono: var(--font-code);
 }
 
 :root {
   --font-ui: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: var(--font-ui);
   --font-reading: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   --bg: #f4f7f6;
   --surface-1: #fcfdfc;
@@ -352,7 +352,7 @@ a {
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--surface-2);
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: 0.9em;
 }
 
