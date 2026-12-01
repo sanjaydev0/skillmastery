@@ -1,4 +1,4 @@
-import type { CourseOutline } from '../data/curriculum/outline'
+import type { CourseOutline } from '../data/curriculum/outline.ts'
 
 /**
  * The machine-readable description of the bundled course.

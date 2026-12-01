@@ -1,21 +1,5 @@
 @import 'tailwindcss';
 
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 200 800;
-  src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2-variations');
-}
-
-@font-face {
-  font-family: 'Source Serif 4 Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 200 900;
-  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2') format('woff2-variations');
-}
-
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
@@ -52,120 +36,151 @@
 }
 
 :root {
-  --font-ui: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* One system face everywhere. Roboto on Android is accepted, not worked around. */
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
   --font-display: var(--font-ui);
-  --font-reading: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
-  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-reading: var(--font-ui);
+  --font-code: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg: #f4f7f6;
-  --surface-1: #fcfdfc;
-  --surface-2: #e8efed;
-  --surface-3: #d9e4e1;
-  --border: #d5e0dd;
-  --border-strong: #b7c9c4;
-  --text-1: #172629;
-  --text-2: #52666a;
-  --text-3: #52666a;
+  /* Content layer: grouped canvas and inset grouped cards. */
+  --bg: #f2f2f7;
+  --surface-1: #ffffff;
+  --surface-2: #e9e9ef;
+  --surface-3: #dedee5;
+  --border: rgb(60 60 67 / 0.12);
+  --border-strong: rgb(60 60 67 / 0.22);
+  --text-1: #0b0b0c;
+  --text-2: #3c3c43;
+  --text-3: #6c6c70;
 
-  --accent: #d99a2b;
-  --accent-hover: #bd7f18;
-  --accent-strong: #76500d;
-  --accent-soft: #f8eed8;
-  --accent-contrast: #172629;
+  /* One accent. Fills, icons and tints use --accent; accent text uses --accent-ink. */
+  --accent: #007aff;
+  --accent-hover: #0a6fe0;
+  --accent-strong: #0060df;
+  --accent-ink: #0060df;
+  --accent-soft: rgb(0 122 255 / 0.12);
+  --accent-contrast: #ffffff;
 
-  --shell: #123b42;
-  --shell-raised: #1b4951;
-  --shell-line: #356068;
-  --shell-text: #f4f8f7;
-  --shell-muted: #bed0ce;
+  /* Functional layer: opaque chrome, never glass. */
+  --shell: #f9f9f9;
+  --shell-raised: #ffffff;
+  --shell-line: rgb(60 60 67 / 0.16);
+  --shell-text: #0b0b0c;
+  --shell-muted: #6c6c70;
 
-  --good: #216c4f;
-  --good-soft: #e4f2e9;
-  --warn: #835508;
-  --warn-soft: #fbf0d9;
-  --bad: #a23c3c;
-  --bad-soft: #f9e8e7;
-  --info: #28627a;
-  --info-soft: #e4f0f3;
+  --good: #248a3d;
+  --good-soft: rgb(52 199 89 / 0.14);
+  --warn: #b25000;
+  --warn-soft: rgb(255 149 0 / 0.16);
+  --bad: #c4271b;
+  --bad-soft: rgb(255 59 48 / 0.14);
+  --info: #0060df;
+  --info-soft: rgb(0 122 255 / 0.12);
 
-  --thread-dart: #28627a;
-  --thread-dart-soft: #e4f0f3;
-  --thread-flutter: #65528f;
-  --thread-flutter-soft: #eeeaf5;
-  --thread-design: #216c4f;
-  --thread-design-soft: #e4f2e9;
+  --thread-dart: #0060df;
+  --thread-dart-soft: rgb(0 122 255 / 0.12);
+  --thread-flutter: #6f4fd8;
+  --thread-flutter-soft: rgb(111 79 216 / 0.12);
+  --thread-design: #248a3d;
+  --thread-design-soft: rgb(52 199 89 / 0.14);
 
-  --radius-sheet: 14px;
+  --radius-sheet: 28px;
+  --radius-group: 18px;
   --radius-item: 10px;
+  --radius-control: 9px;
   --radius-chip: 7px;
   --shadow-card: none;
-  --ring: 0 0 0 3px rgb(18 59 66 / 0.2);
-  --focus: #123b42;
+  --shadow-bar: 0 6px 24px rgb(0 0 0 / 0.1);
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.18);
+  --shadow-thumb: 0 3px 8px rgb(0 0 0 / 0.12);
+  --scrim: rgb(0 0 0 / 0.4);
+  --ring: 0 0 0 3px rgb(0 122 255 / 0.35);
+  --focus: #007aff;
 
-  /* Track colours remain identity swatches, never the programme action accent. */
-  --swatch-cobalt: #3a6ea8;
-  --swatch-sky: #28738d;
-  --swatch-emerald: #2c7859;
-  --swatch-violet: #745b9e;
-  --swatch-amber: #9a6312;
-  /* Text drawn on a swatch: white here, dark ink in the dark theme. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --press-scale: 0.97;
+
+  /* Track colours remain identity swatches, never the action accent. */
+  --swatch-cobalt: #0a6fe0;
+  --swatch-sky: #0b7c8c;
+  --swatch-emerald: #248a3d;
+  --swatch-violet: #6f4fd8;
+  --swatch-amber: #b25000;
   --swatch-ink: #ffffff;
 }
 
 .dark {
-  --bg: #0e1b1e;
-  --surface-1: #15272b;
-  --surface-2: #1c3338;
-  --surface-3: #274249;
-  --border: #2a4247;
-  --border-strong: #3c5a60;
-  --text-1: #edf5f3;
-  --text-2: #bed0cd;
-  --text-3: #a9bfbb;
+  --bg: #000000;
+  --surface-1: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --border: rgb(84 84 88 / 0.36);
+  --border-strong: rgb(84 84 88 / 0.52);
+  --text-1: #ffffff;
+  --text-2: #d1d1d6;
+  --text-3: #8e8e93;
 
-  --accent: #f0bd58;
-  --accent-hover: #f6cd7b;
-  --accent-strong: #f0bd58;
-  --accent-soft: rgb(240 189 88 / 0.14);
-  --accent-contrast: #172629;
+  --accent: #0a84ff;
+  --accent-hover: #3f9bff;
+  --accent-strong: #64b5ff;
+  --accent-ink: #64b5ff;
+  --accent-soft: rgb(10 132 255 / 0.18);
+  --accent-contrast: #ffffff;
 
-  --shell: #0a1518;
-  --shell-raised: #152a2f;
-  --shell-line: #2a454b;
-  --shell-text: #edf5f3;
-  --shell-muted: #a9bfbb;
+  --shell: #0b0b0c;
+  --shell-raised: #1c1c1e;
+  --shell-line: rgb(84 84 88 / 0.44);
+  --shell-text: #ffffff;
+  --shell-muted: #8e8e93;
 
-  --good: #79cda4;
-  --good-soft: rgb(121 205 164 / 0.13);
-  --warn: #f0bd58;
-  --warn-soft: rgb(240 189 88 / 0.13);
-  --bad: #f09595;
-  --bad-soft: rgb(240 149 149 / 0.13);
-  --info: #8bc4d8;
-  --info-soft: rgb(139 196 216 / 0.13);
+  --good: #30d158;
+  --good-soft: rgb(48 209 88 / 0.18);
+  --warn: #ff9f0a;
+  --warn-soft: rgb(255 159 10 / 0.18);
+  --bad: #ff453a;
+  --bad-soft: rgb(255 69 58 / 0.18);
+  --info: #64b5ff;
+  --info-soft: rgb(10 132 255 / 0.18);
 
-  --thread-dart: #8bc4d8;
-  --thread-dart-soft: rgb(139 196 216 / 0.13);
-  --thread-flutter: #b6a8df;
-  --thread-flutter-soft: rgb(182 168 223 / 0.13);
-  --thread-design: #79cda4;
-  --thread-design-soft: rgb(121 205 164 / 0.13);
+  --thread-dart: #64b5ff;
+  --thread-dart-soft: rgb(10 132 255 / 0.18);
+  --thread-flutter: #b8a6ff;
+  --thread-flutter-soft: rgb(184 166 255 / 0.18);
+  --thread-design: #30d158;
+  --thread-design-soft: rgb(48 209 88 / 0.18);
 
-  --ring: 0 0 0 3px rgb(240 189 88 / 0.24);
-  --focus: #f0bd58;
+  --shadow-bar: 0 6px 24px rgb(0 0 0 / 0.55);
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.65);
+  --shadow-thumb: 0 3px 8px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.6);
+  --ring: 0 0 0 3px rgb(10 132 255 / 0.45);
+  --focus: #0a84ff;
 
-  --swatch-cobalt: #93b8ea;
-  --swatch-sky: #8bc4d8;
-  --swatch-emerald: #79cda4;
-  --swatch-violet: #b6a8df;
-  --swatch-amber: #f0bd58;
-  --swatch-ink: #172629;
+  --swatch-cobalt: #4b9bff;
+  --swatch-sky: #4fc3d9;
+  --swatch-emerald: #30d158;
+  --swatch-violet: #b8a6ff;
+  --swatch-amber: #ff9f0a;
+  --swatch-ink: #0b0b0c;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
-  font-size: 100%;
+  -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+  font-size: 100%;
 }
 
 html[data-text-scale='112'] {
@@ -187,11 +202,10 @@ body {
   color: var(--text-1);
   font-family: var(--font-ui);
   font-size: 1rem;
-  line-height: 1.6;
-  font-feature-settings: 'ss01' 1;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  caret-color: var(--accent-strong);
+  caret-color: var(--accent);
 }
 
 ::selection {
@@ -218,6 +232,44 @@ label:has(input) {
   cursor: pointer;
 }
 
+button,
+a,
+[role='button'],
+.tappable {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role='button'],
+.tab,
+.chip {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+select {
+  /* 16px keeps iOS from zooming the page on focus. */
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 button:disabled {
   cursor: not-allowed;
 }
@@ -232,20 +284,20 @@ a {
 
 .page {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 20px 16px calc(112px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(120px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 768px) {
   .page {
-    padding: 32px 32px 56px;
+    padding: 24px 24px 64px;
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .page {
-    padding: 40px 40px 64px;
+    padding: 32px 32px 72px;
   }
 }
 
@@ -263,15 +315,18 @@ a {
 
 .meta {
   color: var(--text-3);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.45;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 
 .display,
 .h1,
-.h2 {
+.h1-bar,
+.h2,
+.h3,
+.headline {
   font-family: var(--font-display);
   text-wrap: balance;
 }
@@ -283,18 +338,54 @@ a {
 .h1 {
   max-width: 24ch;
   margin: 0;
-  font-size: clamp(1.75rem, 1.45rem + 1vw, 2.35rem);
-  font-weight: 650;
+  font-size: 2.125rem;
+  font-weight: 700;
   letter-spacing: -0.025em;
-  line-height: 1.16;
+  line-height: 1.18;
+}
+
+.h1-bar {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .h2 {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 650;
+  font-size: 1.375rem;
+  font-weight: 600;
   letter-spacing: -0.012em;
+  line-height: 1.27;
+}
+
+.h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  line-height: 1.25;
+}
+
+.headline {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.3;
+}
+
+.subhead {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.footnote {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.38;
 }
 
 .muted {
@@ -316,12 +407,12 @@ a {
 
 .lesson-copy,
 .prose-mh {
-  max-width: 68ch;
-  color: var(--text-2);
+  max-width: 72ch;
+  color: var(--text-1);
   font-family: var(--font-reading);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 400;
-  line-height: 1.7;
+  line-height: 1.58;
 }
 
 .lesson-copy p,
@@ -369,11 +460,6 @@ a {
 
 .card-hover {
   transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.card-hover:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-2);
 }
 
 .ledger {
@@ -513,10 +599,6 @@ a {
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.btn:hover {
-  background: var(--surface-3);
-}
-
 .btn:disabled {
   opacity: 0.5;
 }
@@ -527,30 +609,16 @@ a {
   color: var(--accent-contrast);
 }
 
-.btn-primary:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-}
-
 .btn-soft {
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
 
-.btn-soft:hover {
-  background: color-mix(in srgb, var(--accent-soft) 78%, var(--accent) 22%);
-}
-
 .btn-outline {
   border-color: var(--border-strong);
   background: transparent;
   color: var(--text-1);
-}
-
-.btn-outline:hover,
-.btn-ghost:hover {
-  background: var(--surface-2);
 }
 
 .btn-ghost {
@@ -562,10 +630,6 @@ a {
   border-color: color-mix(in srgb, var(--bad) 35%, var(--border));
   background: var(--bad-soft);
   color: var(--bad);
-}
-
-.btn-danger:hover {
-  background: color-mix(in srgb, var(--bad-soft) 72%, var(--bad) 28%);
 }
 
 .btn-sm {
@@ -592,11 +656,6 @@ a {
   background: transparent;
   color: var(--text-2);
   transition: background-color 140ms ease, color 140ms ease;
-}
-
-.icon-btn:hover {
-  background: var(--surface-2);
-  color: var(--text-1);
 }
 
 .badge {
@@ -753,10 +812,6 @@ a {
   transition: background-color 140ms ease;
 }
 
-.check:hover {
-  background: var(--surface-2);
-}
-
 .check-box {
   display: grid;
   place-items: center;
@@ -829,10 +884,6 @@ a {
   color: var(--accent-strong);
   font-weight: 600;
   text-decoration: none;
-}
-
-.link:hover {
-  text-decoration: underline;
 }
 
 .seg {
@@ -984,11 +1035,6 @@ a {
 
 .petrol-shell .icon-btn {
   color: var(--shell-muted);
-}
-
-.petrol-shell .icon-btn:hover {
-  background: var(--shell-raised);
-  color: var(--shell-text);
 }
 
 .petrol-shell :focus-visible {
@@ -1162,5 +1208,54 @@ a {
   body {
     background: #fff;
     color: #000;
+  }
+}
+
+
+/* Pointer-only affordances: touch has no hover, so it never gets a stuck state. */
+@media (hover: hover) and (pointer: fine) {
+  .card-hover:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+  }
+
+  .btn:hover {
+    background: var(--surface-3);
+  }
+
+  .btn-primary:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+  }
+
+  .btn-soft:hover {
+    background: color-mix(in srgb, var(--accent-soft) 78%, var(--accent) 22%);
+  }
+
+  .btn-outline:hover,
+  .btn-ghost:hover {
+    background: var(--surface-2);
+  }
+
+  .btn-danger:hover {
+    background: color-mix(in srgb, var(--bad-soft) 72%, var(--bad) 28%);
+  }
+
+  .icon-btn:hover {
+    background: var(--surface-2);
+    color: var(--text-1);
+  }
+
+  .check:hover {
+    background: var(--surface-2);
+  }
+
+  .link:hover {
+    text-decoration: underline;
+  }
+
+  .petrol-shell .icon-btn:hover {
+    background: var(--shell-raised);
+    color: var(--shell-text);
   }
 }

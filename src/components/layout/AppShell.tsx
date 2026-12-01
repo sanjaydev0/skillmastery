@@ -28,6 +28,7 @@ import { cn } from '../../lib/utils'
 import { formatShortDate } from '../../lib/dates'
 import { weekProgress } from '../../engine/gating'
 import { persistTheme } from '../../services/storage'
+import { themeColorFor } from '../../lib/theme'
 import { listHistory } from '../../services/history'
 import { useRedoDepth, useUndoDepth } from '../../hooks/useHistoryDepth'
 import { TrackSwitcher } from './TrackSwitcher'
@@ -102,7 +103,7 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
       root.dataset.textScale = String(prefs.textScale)
       persistTheme(prefs.theme, dark)
       const meta = document.querySelector('meta[name="theme-color"]')
-      if (meta) meta.setAttribute('content', dark ? '#0e1b1e' : '#f4f7f6')
+      if (meta) meta.setAttribute('content', themeColorFor(dark))
     }
     apply()
     if (prefs.theme !== 'system') return

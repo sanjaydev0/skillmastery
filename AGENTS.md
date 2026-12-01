@@ -193,16 +193,15 @@ Rules:
 
 ## 7. UI rules
 
-`DESIGN.md` is the contract — a map with the non-negotiables; the full text lives in `.impeccable/design-full.md`. The short version:
+`DESIGN.md` is the contract — a map with the non-negotiables; the full text lives in `.impeccable/design-full.md`. `src/design/contract.test.ts` enforces the mechanical rules. The short version:
 
-- The Learning Programme: marigold action accent on a mineral/green-slate canvas, petrol `--shell` chrome, Atkinson Hyperlegible Next for UI and titles, Source Serif 4 for reading, system monospace for code only.
-- One accent action per screen. If two elements are accent-filled, fix one.
-- Related stats use `.ledger`; nested stats use `.mini-ledger`. Do not add a second layer of cards.
-- Day cards use four callouts only: One idea, Common failure, Design note, What transfers.
-- 12px minimum text. Body defaults to 16px. Lessons keep a 65–72ch measure. No ALL-CAPS eyebrows. No middle-dot meta strings. No `→` appended to links.
-- No gradients, glows, glass, hover lifts or fake urgency.
-- 48px touch targets below 768px; visible focus states; icon-only buttons need `aria-label`.
-- Use tokens from `src/index.css`; never hard-code a hex value in a component.
+- Native iOS feel: opaque grouped content (canvas `#f2f2f7` / `#000000`, cards `#ffffff` / `#1c1c1e`, `18px` corners, `0.5px` hairline separators) under opaque floating chrome (`--shell` top bar and tab bar). **No `backdrop-filter` anywhere.** The only translucent surface is the sheet scrim.
+- One system typeface everywhere (`-apple-system … system-ui`; Roboto on Android is accepted), with `.h1` 34/700, `.h1-bar` 17/600, `.h2` 22/600, body 17/25, reading copy at 72ch. Mono is for real code only; numbers use `.num` (tabular figures).
+- One blue accent (`#007aff` / `#0a84ff`) for the active state and the single primary action. Accent text uses `--accent-ink`. If two elements are accent-filled, fix one.
+- Related stats share one grouped list; never nest a bordered box inside a bordered box. Day cards keep four callouts only: One idea, Common failure, Design note, What transfers.
+- 12px minimum text. No ALL-CAPS eyebrows. No middle-dot meta strings. No `→` appended to links. No gradients, glows, glass, hover lifts or fake urgency.
+- Touch targets `44px` minimum, `48px` on phone; visible focus ring; icon-only buttons need `aria-label`; hover styles only inside `@media (hover: hover) and (pointer: fine)`; never `transition: all`.
+- Use tokens from `src/index.css`; never hard-code a hex in a component (the contract test fails one). `src/lib/theme.ts` is the only other literal, because the boot screen and `theme-color` exist before CSS.
 - Use `cn()` for conditional classes, `percent()` for ratios, `formatEstimate`/`formatTotal` for time.
 - The phone shell is Today/Course/Review/More; desktop adds Library and Progress to the rail. Settings and Help stay quiet utility actions.
 
@@ -268,7 +267,7 @@ When adding a view, update the router, the shell navigation, the command palette
 8. **Book merge direction.** Merge keeps the higher `currentChapter`; never move a learner backwards.
 9. **PWA weight.** The precache is ~1.1 MB after fonts. Adding another font family or a large icon set will slow first install on the phone. Check the build output.
 10. **`logo-mark` has no CSS rule.** It is a positioning hook, not a tile. Do not assume it paints a background.
-11. **Boot and PWA colours are duplicated.** The inline boot styles in `index.html`, the theme-colour update in `AppShell`, and the manifest colours in `vite.config.ts` are not generated from CSS. When a palette token changes, update all three in the same commit. The current values are `#f4f7f6` for light and `#0e1b1e` for dark.
+11. **Boot and PWA colours are duplicated.** The inline boot styles in `index.html`, the theme-colour update in `AppShell`, and the manifest colours in `vite.config.ts` are not generated from CSS. When a palette token changes, update all three in the same commit. The current values are `#f2f2f7` for light and `#000000` for dark, exported from `src/lib/theme.ts`.
 12. **Old view aliases.** Removing `overview`, `curriculum`, `nodes`, `recall` or `vault` from the router breaks saved links and command-palette results.
 13. **Do not edit `dist/`.** It is generated. Rebuild instead.
 14. **Local preview port.** `npm run preview` uses `4173`; the dev server uses `5173`. Do not confuse them when testing the service worker.

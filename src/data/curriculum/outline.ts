@@ -1,4 +1,4 @@
-import { FLUTTER_BLUEPRINT } from './blueprint'
+import { FLUTTER_BLUEPRINT } from './blueprint.ts'
 
 /**
  * The one static description of the bundled course.

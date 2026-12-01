@@ -4,8 +4,8 @@ import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { COURSE_OUTLINE } from './src/data/curriculum/outline'
-import { buildAgentFiles, buildJsonLd } from './src/services/agentFiles'
+import { COURSE_OUTLINE } from './src/data/curriculum/outline.ts'
+import { buildAgentFiles, buildJsonLd } from './src/services/agentFiles.ts'
 
 const ORIGIN = 'https://skillmastery-jay.vercel.app'
 
@@ -67,8 +67,8 @@ export default defineConfig(({ mode }) => {
           name: 'SkillMastery — Learning Programme',
           short_name: 'SkillMastery',
           description: 'Offline-first control centre for a 24-week Dart, Flutter and UI/UX course, with honest estimates, proof-based mastery and spaced recall.',
-          theme_color: '#0e1b1e',
-          background_color: '#0e1b1e',
+          theme_color: '#000000',
+          background_color: '#000000',
           display: 'standalone',
           orientation: 'any',
           lang: 'en',
