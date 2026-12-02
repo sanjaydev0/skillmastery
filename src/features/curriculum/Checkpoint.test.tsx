@@ -90,7 +90,7 @@ describe('the checkpoint', () => {
   it('asks four switches instead of five numeric sliders', () => {
     finishBuilds()
     render(<WeekSheet weekId={week().id} onClose={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Mastery gate' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Mastery gate' }))
 
     const switches = screen.getAllByRole('switch')
     expect(switches).toHaveLength(4)

@@ -279,10 +279,10 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
         <section>
           <SectionHead title="Learning defaults" meta="Device-local" />
-          <div className="rounded-xl border border-line bg-s2 p-3">
+          <div className="rounded-[var(--radius-item)] bg-s2 p-3">
             <fieldset>
               <legend className="text-[0.875rem] font-medium">Usual session</legend>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Usual session">
                 {ALLOWANCES.map((minutes) => (
                   <label
                     key={minutes}
@@ -306,7 +306,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             </fieldset>
             <fieldset className="mt-3">
               <legend className="text-[0.875rem] font-medium">Reading size</legend>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Reading size">
                 {TEXT_SCALES.map((option) => (
                   <label
                     key={option.value}
@@ -342,7 +342,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             meta="Optional, level, quests and marks"
             action={<Badge tone={gameLayer ? 'good' : 'neutral'}>{gameLayer ? 'On' : 'Off'}</Badge>}
           />
-          <div className="rounded-xl border border-line bg-s2 p-3">
+          <div className="rounded-[var(--radius-item)] bg-s2 p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[0.75rem] font-medium">Show level, XP, quests, the boss and marks</p>
@@ -380,7 +380,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               <Badge tone={aiKey ? 'good' : 'neutral'}>{aiKey ? 'Key saved' : 'Not configured'}</Badge>
             }
           />
-          <div className="rounded-xl border border-line bg-s2 p-3">
+          <div className="rounded-[var(--radius-item)] bg-s2 p-3">
             <div className="flex items-start gap-2.5">
               <span className="grid h-9 w-9 flex-none place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
                 <Sparkles size={17} aria-hidden />
@@ -441,7 +441,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
         <section>
           <SectionHead title="Install app" meta="Home screen, offline" />
-          <div className="rounded-xl border border-line bg-s2 p-3">
+          <div className="rounded-[var(--radius-item)] bg-s2 p-3">
             <div className="flex items-start gap-2.5">
               <span className="grid h-9 w-9 flex-none place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
                 <Smartphone size={17} aria-hidden />
@@ -490,7 +490,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
         <section>
           <SectionHead title="Storage" meta="Truthful, local, exportable" />
-          <div className="rounded-xl border border-line bg-s2 p-3">
+          <div className="rounded-[var(--radius-item)] bg-s2 p-3">
             {estimateLoading ? (
               <div className="flex items-center gap-2 text-[0.75rem] text-t3">
                 <Spinner size={14} /> Reading browser storage…
@@ -580,7 +580,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             </Alert>
           ) : null}
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-line bg-s1 p-3">
+            <div className="rounded-[var(--radius-item)] bg-s2 p-3">
               <div className="flex items-center gap-2">
                 <FileJson size={15} className="text-accent" aria-hidden />
                 <p className="text-[0.75rem] font-semibold">Full JSON backup</p>
@@ -592,7 +592,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 Export backup
               </Button>
             </div>
-            <div className="rounded-xl border border-line bg-s1 p-3">
+            <div className="rounded-[var(--radius-item)] bg-s2 p-3">
               <div className="flex items-center gap-2">
                 <FileText size={15} className="text-info" aria-hidden />
                 <p className="text-[0.75rem] font-semibold">Obsidian notes</p>
@@ -606,7 +606,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <div className="mt-2 rounded-xl border border-line bg-s1 p-3">
+          <div className="mt-2 rounded-[var(--radius-item)] bg-s2 p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2">
                 <NotebookPen size={15} className="mt-0.5 flex-none text-good" aria-hidden />
@@ -630,7 +630,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <div className="mt-2 rounded-xl border border-line bg-s1 p-3">
+          <div className="mt-2 rounded-[var(--radius-item)] bg-s2 p-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[0.75rem] font-semibold">Restore from a JSON backup</p>
@@ -658,7 +658,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             </Button>
 
             {importError ? (
-              <p className="mt-2 rounded-lg border border-bad/25 bg-bad-soft px-2.5 py-2 text-[0.75rem] leading-relaxed text-bad" role="alert">
+              <p className="mt-2 rounded-[var(--radius-item)] bg-bad-soft px-2.5 py-2 text-[0.75rem] leading-relaxed text-bad" role="alert">
                 Import rejected: {importError}
               </p>
             ) : null}
@@ -668,8 +668,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 <p className="text-[0.75rem] font-semibold">Backup validated</p>
                 <p className="muted mt-0.5 text-[0.75rem] leading-relaxed">
                   {pending.data.subjects.length} track
-                  {pending.data.subjects.length === 1 ? '' : 's'} ·{' '}
-                  {pending.data.subjects.reduce((sum, entry) => sum + entry.concepts.length, 0)} concepts ·{' '}
+                  {pending.data.subjects.length === 1 ? '' : 's'},{' '}
+                  {pending.data.subjects.reduce((sum, entry) => sum + entry.concepts.length, 0)} concepts,{' '}
                   {pending.data.subjects.reduce((sum, entry) => sum + entry.cards.length, 0)} cards
                   {pending.exportedAt ? `, exported ${formatDateTime(Date.parse(pending.exportedAt))}` : ''}
                 </p>
@@ -695,7 +695,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             meta="Restore a week or a track"
             action={<Badge tone={trash.length > 0 ? 'warn' : 'neutral'}>{trash.length} saved</Badge>}
           />
-          <div className="rounded-xl border border-line bg-s2 p-3">
+          <div className="rounded-[var(--radius-item)] bg-s2 p-3">
             <p className="text-[0.75rem] font-semibold">Deleting is recoverable</p>
             <p className="faint mt-0.5 text-[0.75rem] leading-relaxed">
               A deleted week keeps its concepts, cards and graph edges. A deleted track keeps its weeks. The last 20
@@ -712,7 +712,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
         <section>
           <SectionHead title="Reset" meta="Danger zone" />
-          <div className="rounded-xl border border-bad/25 bg-bad-soft p-3">
+          <div className="rounded-[var(--radius-item)] bg-bad-soft p-3">
             <p className="text-[0.75rem] font-semibold text-bad">Reset to the seed curriculum</p>
             <p className="muted mt-1 text-[0.75rem] leading-relaxed">
               Deletes every custom track, node, card, check-in, override and reading update, then restores the two

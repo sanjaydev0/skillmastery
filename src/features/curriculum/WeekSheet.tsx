@@ -30,6 +30,7 @@ import { formatShortDate, minutesLabel, relativeDays } from '../../lib/dates'
 import { cn, percent } from '../../lib/utils'
 import { navigate } from '../../lib/router'
 import { Sheet } from '../../components/ui/Sheet'
+import { ListGroup, ListRow } from '../../components/ui/List'
 import {
   Alert,
   Badge,
@@ -197,37 +198,26 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                   description="Concepts come from the route. Generate the week and it adds its own."
                 />
               ) : (
-                <div className="space-y-1.5">
+                <ListGroup label="Week concepts">
                   {concepts.map((concept) => {
                     const badge = conceptBadge(concept)
                     const last = concept.checks[concept.checks.length - 1]
                     return (
-                      <button
+                      <ListRow
                         key={concept.id}
-                        type="button"
+                        title={concept.term}
+                        detail={
+                          last
+                            ? `proved ${formatShortDate(last.at)}${concept.dueAt ? `, next review ${relativeDays(concept.dueAt)}` : ''}`
+                            : 'not proved yet'
+                        }
+                        trailing={<ConceptBadgePill status={badge} />}
                         onClick={() => navigate(`#/concept/${concept.id}`)}
-                        className="card card-hover w-full rounded-xl p-3 text-left"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <ConceptBadgePill status={badge} />
-                            </div>
-                            <p className="mt-1.5 text-[0.875rem] font-semibold">{concept.term}</p>
-                            {concept.definition ? (
-                              <p className="muted mt-0.5 line-clamp-2 text-[0.75rem]">{concept.definition}</p>
-                            ) : null}
-                          </div>
-                          <ArrowUpRight size={14} className="mt-1 flex-none text-t3" aria-hidden />
-                        </div>
-                        <p className="faint mt-2 text-[0.75rem]">
-                          {last ? `proved ${formatShortDate(last.at)}` : 'not proved yet'}
-                          {concept.dueAt ? `, next review ${relativeDays(concept.dueAt)}` : ''}
-                        </p>
-                      </button>
+                        chevron
+                      />
                     )
                   })}
-                </div>
+                </ListGroup>
               )}
             </section>
 
@@ -278,7 +268,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
             <section>
               <SectionHead title="Canon & capstone" meta="30 minutes per day" />
               <div className="space-y-2">
-                <div className="rounded-xl border border-line bg-s2 p-3">
+                <div className="rounded-[var(--radius-item)] bg-s2 p-3">
                   <div className="flex items-start gap-2">
                     <BookOpen size={14} className="mt-0.5 flex-none text-t2" aria-hidden />
                     <div>
@@ -288,7 +278,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                   </div>
                 </div>
                 {week.capstone ? (
-                  <div className="rounded-xl border border-warn/25 bg-warn-soft p-3">
+                  <div className="rounded-[var(--radius-item)] bg-warn-soft p-3">
                     <div className="flex items-start gap-2">
                       <Sparkles size={14} className="mt-0.5 flex-none text-warn" aria-hidden />
                       <div>
@@ -309,14 +299,14 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
                     No resources for this week. Add them from the Vault.
                   </p>
                 ) : (
-                  <div className="space-y-1.5">
+                  <div className="divide-y divide-line">
                     {resources.map((resource) => (
                       <a
                         key={resource.id}
                         href={resource.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-start gap-2 rounded-lg border border-line bg-s1 p-2.5 transition hover:border-line-strong"
+                        className="flex min-h-11 items-start gap-2 px-1 py-2.5"
                       >
                         <FileText size={13} className="mt-0.5 flex-none text-t2" aria-hidden />
                         <span className="min-w-0 flex-1">
@@ -367,7 +357,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
 
         {tab === 'gate' ? (
           <div className="space-y-4">
-            <section className="rounded-xl border border-line bg-s2 p-3">
+            <section className="rounded-[var(--radius-item)] bg-s2 p-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="meta">Closed-book challenge</p>
@@ -389,7 +379,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
               {GATE_QUESTIONS.map((question) => {
                 const on = checks[question.key]
                 return (
-                  <div key={question.key} className="rounded-xl border border-line bg-s1 p-3">
+                  <div key={question.key} className="rounded-[var(--radius-item)] bg-s2 p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-[0.875rem] font-semibold">{question.label}</p>
@@ -422,7 +412,7 @@ export function WeekSheet({ weekId, onClose }: { weekId: string; onClose: () => 
               })}
             </div>
 
-            <div className="rounded-xl border border-line bg-s2 p-3">
+            <div className="rounded-[var(--radius-item)] bg-s2 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="meta">Live evaluation</span>
                 <Badge tone={passed ? 'good' : yesCount > 0 ? 'warn' : 'neutral'}>

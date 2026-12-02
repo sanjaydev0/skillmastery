@@ -469,15 +469,14 @@ a {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-group);
   background: var(--surface-1);
 }
 
 .ledger > div {
   min-width: 0;
   padding: 14px;
-  border-top: 1px solid var(--border);
+  border-top: 0.5px solid var(--border);
 }
 
 .ledger > div:nth-child(-n + 2) {
@@ -485,7 +484,7 @@ a {
 }
 
 .ledger > div:nth-child(even) {
-  border-left: 1px solid var(--border);
+  border-left: 0.5px solid var(--border);
 }
 
 .mini-ledger {
@@ -519,7 +518,10 @@ a {
     border-top: 0;
   }
 
-  .ledger > div + div,
+  .ledger > div + div {
+    border-left: 0.5px solid var(--border);
+  }
+
   .mini-ledger > div + div {
     border-left: 1px solid var(--border);
   }
@@ -617,7 +619,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: var(--radius-item);
@@ -627,14 +629,26 @@ a {
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 120ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+
+.btn:active {
+  transform: scale(var(--press-scale));
+  opacity: 0.9;
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.35;
+  cursor: default;
 }
 
 .btn-primary {
+  min-height: 50px;
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-contrast);
@@ -679,23 +693,37 @@ a {
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
   border: 1px solid transparent;
   border-radius: var(--radius-item);
   background: transparent;
   color: var(--text-2);
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+
+.icon-btn:active {
+  transform: scale(var(--press-scale));
+  opacity: 0.9;
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.45;
@@ -1035,9 +1063,9 @@ a {
   width: min(640px, calc(100vw - 24px));
   max-height: 78dvh;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-group);
   background: var(--surface-1);
-  box-shadow: 0 28px 90px -28px rgb(0 0 0 / 0.65);
+  box-shadow: var(--shadow-sheet);
   transform: translateX(-50%);
   animation: palette-in 150ms ease-out;
 }

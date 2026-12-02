@@ -61,6 +61,8 @@ describe('application smoke tests', () => {
     render(<App />)
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     const palette = await screen.findByRole('dialog', { name: 'Command palette' })
+    expect(palette.className).not.toMatch(/blur/)
+    expect(palette.getAttribute('style') ?? '').not.toMatch(/blur/i)
     const input = within(palette).getByLabelText('Search everything')
     fireEvent.change(input, { target: { value: 'null safety' } })
     await waitFor(() => expect(within(palette).getAllByRole('option').length).toBeGreaterThan(2))
@@ -130,5 +132,24 @@ describe('application smoke tests', () => {
     fireEvent.click(within(main).getByRole('link', { name: /Help/ }))
     expect(await screen.findByRole('heading', { name: 'Help' })).toBeInTheDocument()
     expect(screen.getByText('How do I know what to do today?')).toBeInTheDocument()
+  })
+
+  it('keeps every legacy hash on its redesigned screen', async () => {
+    const state = useAppStore.getState()
+    useAppStore.setState({ journey: { ...state.journey, onboardedAt: 1 } })
+    render(<App />)
+
+    const cases: [string, RegExp][] = [
+      ['#/overview', /^Today$/],
+      ['#/curriculum', /^Course$/],
+      ['#/nodes', /^Review$/],
+      ['#/recall', /^Review$/],
+      ['#/vault', /^Library$/],
+    ]
+    for (const [hash, heading] of cases) {
+      window.location.hash = hash
+      fireEvent(window, new HashChangeEvent('hashchange'))
+      expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    }
   })
 })

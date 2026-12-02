@@ -291,13 +291,13 @@ export function CommandPalette() {
 
   return createPortal(
     <div
-      className="no-print fixed inset-0 z-[80] flex items-start justify-center bg-[rgba(3,15,18,0.66)] px-3 pt-[8vh] sm:pt-[11vh]"
+      className="no-print fixed inset-0 z-[80] flex items-start justify-center bg-[var(--scrim)] px-3 pt-[8vh] sm:pt-[11vh]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) closePalette()
       }}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-s1 shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-[var(--radius-group)] bg-s1 shadow-[var(--shadow-sheet)]"
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
@@ -356,7 +356,7 @@ export function CommandPalette() {
                       onMouseEnter={() => setActive(index)}
                       onClick={entry.run}
                       className={cn(
-                        'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition',
+                        'flex min-h-11 w-full items-center gap-2.5 rounded-[var(--radius-item)] px-2.5 py-2 text-left transition-colors',
                         selected ? 'bg-accent-soft' : 'hover:bg-s2',
                       )}
                     >
@@ -386,7 +386,7 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-line bg-s2/60 px-3.5 py-2">
+        <div className="flex items-center gap-3 border-t border-line bg-s2 px-3.5 py-2">
           <span className="faint flex items-center gap-1 text-[0.75rem]">
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd> navigate

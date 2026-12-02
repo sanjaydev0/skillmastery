@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import {
   AlertTriangle,
   Circle,
@@ -17,6 +17,7 @@ import {
 import type { ConceptBadge } from '../../engine/concepts'
 import type { WeekStatus } from '../../types/schema'
 import { cn, percent } from '../../lib/utils'
+import { Segmented } from './Segmented'
 
 /* ---------------- buttons ---------------- */
 
@@ -365,36 +366,17 @@ export function Tabs({
   className?: string
   label?: string
 }) {
-  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let next = index
-    if (event.key === 'ArrowRight') next = (index + 1) % items.length
-    else if (event.key === 'ArrowLeft') next = (index - 1 + items.length) % items.length
-    else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = items.length - 1
-    else return
-    event.preventDefault()
-    const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')
-    buttons?.[next]?.focus()
-    onChange(items[next]!.id)
-  }
-
   return (
-    <div className={cn('seg flex-wrap', className)} role="group" aria-label={label}>
-      {items.map((item, index) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={value === item.id}
-          onClick={() => onChange(item.id)}
-          onKeyDown={(event) => move(event, index)}
-        >
-          {item.label}
-          {typeof item.count === 'number' ? (
-            <span className="num ml-0.5 rounded-full bg-s3 px-1.5 text-[0.75rem] text-t2">{item.count}</span>
-          ) : null}
-        </button>
-      ))}
-    </div>
+    <Segmented<string>
+      className={className}
+      label={label}
+      value={value}
+      options={items.map((item) => ({
+        value: item.id,
+        label: typeof item.count === 'number' ? `${item.label} (${item.count})` : item.label,
+      }))}
+      onChange={onChange}
+    />
   )
 }
 
