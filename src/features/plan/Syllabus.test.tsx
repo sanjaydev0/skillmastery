@@ -48,6 +48,32 @@ describe('syllabus and threads', () => {
     expect(current.length).toBeGreaterThan(0)
   })
 
+  it('marks the active week as the current step on the roadmap', () => {
+    render(<PlanView />)
+    const step = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'step')
+    expect(step).toHaveLength(1)
+    expect(step[0]).toHaveTextContent(/Week 1/)
+    expect(step[0]).toHaveTextContent('Open')
+  })
+
+  it('names a locked week in words and marks the row disabled', () => {
+    render(<PlanView />)
+    const locked = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-disabled') === 'true')
+    expect(locked.length).toBeGreaterThan(0)
+    expect(locked[0]).toHaveTextContent('Locked')
+  })
+
+  it('shows week totals next to a measured reading column', () => {
+    render(<PlanWeekPage weekId="fl-w1" />)
+    expect(screen.getByRole('region', { name: 'Week totals' })).toBeInTheDocument()
+    const reading = document.querySelector('[data-measure="reading"]')
+    expect(reading).toHaveClass('lesson-copy')
+  })
+
   it('shows the three threads and the new terms on a week page', () => {
     render(<PlanWeekPage weekId="fl-w1" />)
     expect(screen.getByRole('heading', { name: 'Dart, Flutter and design' })).toBeInTheDocument()

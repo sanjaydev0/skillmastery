@@ -1699,6 +1699,14 @@ a {
   background: var(--surface-1);
 }
 
+/* On a phone the floating tab bar owns the bottom edge, so the action bar
+   sticks directly above it instead of underneath. */
+@media (max-width: 767px) {
+  .action-bar {
+    bottom: calc(56px + max(var(--space-2), env(safe-area-inset-bottom)));
+  }
+}
+
 /* Page header: large title that condenses to the bar title. */
 .page-header {
   display: flex;

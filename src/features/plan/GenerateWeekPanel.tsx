@@ -169,7 +169,7 @@ export function GenerateWeekPanel({
   }
 
   return (
-    <section className="card mt-2.5 p-3.5" aria-labelledby="write-week-heading">
+    <section className="group group-pad mt-4" aria-labelledby="write-week-heading">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id="write-week-heading" className="h2 flex items-center gap-2">

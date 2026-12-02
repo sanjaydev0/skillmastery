@@ -53,6 +53,8 @@ export interface ListRowProps {
   href?: string
   onClick?: () => void
   selected?: boolean
+  /** Marks one row as the current step in a sequence, e.g. the active week. */
+  step?: boolean
   destructive?: boolean
   disabled?: boolean
   trailing?: ReactNode
@@ -69,6 +71,7 @@ export function ListRow({
   href,
   onClick,
   selected = false,
+  step = false,
   destructive = false,
   disabled = false,
   trailing,
@@ -104,7 +107,7 @@ export function ListRow({
     className: cn('list-row', className),
     'data-row-size': detail ? 'two-line' : 'one-line',
     'data-destructive': destructive ? 'true' : undefined,
-    'aria-current': selected ? ('page' as const) : undefined,
+    'aria-current': selected ? ('page' as const) : step ? ('step' as const) : undefined,
   }
 
   if (href) {
