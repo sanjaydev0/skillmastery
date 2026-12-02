@@ -1,16 +1,15 @@
 import { useMemo } from 'react'
 import {
-  BrainCircuit,
   CheckCircle2,
-  ChevronRight,
   Circle,
-  Crown,
-  Swords,
+  Download,
+  FileText,
+  NotebookPen,
   Target,
-  Trophy,
 } from 'lucide-react'
 import type { Week } from '../../types/schema'
 import { useActiveSubject, useAppStore } from '../../store/AppStore'
+import { useUiStore } from '../../store/uiStore'
 import { weekStatus } from '../../engine/gating'
 import { overallProof } from '../../engine/concepts'
 import { doneExploreSessions } from '../../engine/sessions'
@@ -19,15 +18,28 @@ import { formatTotal, summariseSubject, summariseWeek, sumItems } from '../../en
 import { dueCards } from '../../engine/srs'
 import { milestonesFor } from '../../engine/milestones'
 import { gameStatsFor } from '../../engine/gamification'
+import { consistency } from '../../lib/courseClock'
 import { formatShortDate } from '../../lib/dates'
 import { percent } from '../../lib/utils'
 import { navigate } from '../../lib/router'
-import { Badge, Button, ProgressBar, WeekBadge } from '../../components/ui/primitives'
+import { exportBackupJson, exportObsidianMarkdown, exportRecordMarkdown } from '../../services/exports'
+import { Badge, Button, ProgressBar } from '../../components/ui/primitives'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { ListGroup, ListRow } from '../../components/ui/List'
+import { WEEK_STATUS_TEXT } from '../plan/dayPlan'
 
+/**
+ * Progress is the record, not a scoreboard: one summary strip, the marks the
+ * evidence already earned, a consistency ratio, and the exports you keep. No
+ * streak, no timer, and nothing is stored that is not derived from a check or
+ * a proof.
+ */
 export function ProgressView() {
   const subject = useActiveSubject()
   const overrides = useAppStore((state) => state.overrides)
   const journey = useAppStore((state) => state.journey)
+  const dailyLog = useAppStore((state) => state.dailyLog)
+  const toast = useUiStore((state) => state.toast)
   const startWeekday = journey.startWeekday
   const gameLayer = journey.gameLayer
 
@@ -37,7 +49,6 @@ export function ProgressView() {
   ).length
   const cleared = subject.weeks.filter((week) => week.gate.passedAt).length
   const due = useMemo(() => dueCards(subject.cards).length, [subject.cards])
-  const taskRatio = course.items > 0 ? course.doneItems / course.items : 0
   const estimateRatio = course.planned.max > 0 ? course.done.max / course.planned.max : 0
   const orderedWeeks = useMemo(
     () => [...subject.weeks].sort((a, b) => a.weekNumber - b.weekNumber),
@@ -51,55 +62,51 @@ export function ProgressView() {
   const earned = marks.filter((mark) => mark.earned).length
   const gameStats = useMemo(() => gameStatsFor(subject, journey), [subject, journey])
   const exploreHistory = doneExploreSessions(subject)
+  const streakless = useMemo(
+    () => consistency(journey, dailyLog, [subject]),
+    [journey, dailyLog, subject],
+  )
+
+  const runObsidian = () => {
+    const result = exportObsidianMarkdown()
+    toast(
+      `Obsidian export downloaded, ${result.concepts} concept${result.concepts === 1 ? '' : 's'}.`,
+      'success',
+      5200,
+    )
+  }
+
+  const runRecord = () => {
+    exportRecordMarkdown()
+    toast('The record downloaded as skillmastery-record.md. It is readable, not a backup.', 'success', 5600)
+  }
+
+  const runBackup = () => {
+    const result = exportBackupJson()
+    toast(
+      `Backup downloaded, ${result.subjects} track${result.subjects === 1 ? '' : 's'} included. Store it off-device.`,
+      'success',
+      6000,
+    )
+  }
 
   return (
     <div>
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="h1">Progress</h1>
-          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
-            Practical mastery leads. Explore history stays separate, and every estimate remains a range rather than a timer.
-          </p>
-          <p className="meta mt-1">Evidence, not vibes</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" icon={<BrainCircuit size={14} />} onClick={() => navigate('#/practice')}>
-            {due > 0 ? `Review ${due} due` : 'Practice'}
-          </Button>
-          <Button variant="primary" size="sm" icon={<Target size={14} />} onClick={() => navigate('#/plan')}>
+      <PageHeader
+        title="Progress"
+        meta="Evidence, not vibes"
+        actions={
+          <Button variant="soft" size="sm" icon={<Target size={14} />} onClick={() => navigate('#/plan')}>
             Open the course
           </Button>
-        </div>
-      </header>
+        }
+      />
+      <p className="muted max-w-[68ch] text-[0.875rem]">
+        Practical mastery leads. Explore history stays separate, and every estimate remains a range rather than a
+        timer.
+      </p>
 
-      <section className="card mt-5 p-4 sm:p-5" aria-labelledby="course-progress-heading">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 id="course-progress-heading" className="h2">
-              {course.doneItems} of {course.items} Build tasks checked
-            </h2>
-            <p className="muted mt-1 text-[0.875rem]">
-              {cleared} of {orderedWeeks.length} weeks mastered in {subject.shortName}
-            </p>
-          </div>
-          <span className="num text-[1.75rem] leading-none font-semibold text-accent-strong">{percent(taskRatio)}%</span>
-        </div>
-        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[0.875rem] font-medium">
-            <span className="num">{formatTotal(course.done)}</span>
-            <span className="faint"> of </span>
-            <span className="num">{formatTotal(course.planned)}</span>
-            <span className="faint"> Build estimate completed</span>
-          </p>
-          <span className="faint num text-[0.75rem]">{percent(estimateRatio)}%</span>
-        </div>
-        <ProgressBar value={estimateRatio} className="mt-2 !h-2" label="Course Build estimate completed" />
-        <p className="faint mt-2 text-[0.75rem]">
-          {formatTotal(course.remaining)} of estimated Build work remains. Checking credits a range; no time is measured.
-        </p>
-      </section>
-
-      <section className="ledger mt-3" aria-label="Progress totals">
+      <section className="ledger mt-4" aria-label="Progress totals">
         <ProgressStat label="Build tasks" value={`${course.doneItems} of ${course.items}`} meta="Practical evidence" />
         <ProgressStat label="Mastered weeks" value={`${cleared} of ${orderedWeeks.length}`} meta="Build plus checkpoint" />
         <ProgressStat
@@ -114,46 +121,118 @@ export function ProgressView() {
         />
       </section>
 
-      <section className="card mt-3 p-3.5" aria-labelledby="explore-history">
-        <h2 id="explore-history" className="h2">Recent Explore</h2>
+      <div className="group group-pad mt-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-[0.875rem] font-medium">
+            <span className="num">{formatTotal(course.done)}</span>
+            <span className="faint"> of </span>
+            <span className="num">{formatTotal(course.planned)}</span>
+            <span className="faint"> Build estimate completed</span>
+          </p>
+          <span className="footnote faint num">{percent(estimateRatio)}%</span>
+        </div>
+        <ProgressBar value={estimateRatio} className="mt-2 !h-2" label="Course Build estimate completed" />
+        <p className="footnote faint mt-2">
+          {formatTotal(course.remaining)} of estimated Build work remains. Checking credits a range; no time is
+          measured.
+        </p>
+      </div>
+
+      <section className="mt-8" aria-labelledby="explore-history">
+        <h2 id="explore-history" className="h2">
+          Recent Explore
+        </h2>
         <p className="meta mt-1">Separate from practical mastery</p>
         {exploreHistory.length === 0 ? (
-          <p className="muted mt-1 text-[0.75rem]">
-            No completed Explore sessions yet. They never count as practical Build evidence.
-          </p>
+          <div className="group group-pad mt-3">
+            <p className="footnote faint">
+              No completed Explore sessions yet. They never count as practical Build evidence.
+            </p>
+          </div>
         ) : (
-          <ul className="mt-2 space-y-1">
+          <ListGroup className="mt-3" label="Recent Explore">
             {exploreHistory.slice(0, 5).map((session) => (
-              <li key={session.id} className="flex items-center justify-between gap-2 text-[0.75rem]">
-                <span>
-                  {session.note ?? `Lesson ${session.day}`}, Week{' '}
-                  {subject.weeks.find((week) => week.id === session.weekId)?.weekNumber ?? '?'}
-                </span>
-                <span className="faint text-[0.75rem]">{session.allowance} min planned</span>
-              </li>
+              <ListRow
+                key={session.id}
+                title={session.note ?? `Lesson ${session.day}`}
+                detail={`Week ${subject.weeks.find((week) => week.id === session.weekId)?.weekNumber ?? '?'}`}
+                value={`${session.allowance} min planned`}
+              />
             ))}
-          </ul>
+          </ListGroup>
         )}
       </section>
 
-      {gameLayer && (gameStats.xp > 0 || gameStats.quests.length > 0) && (
-        <section className="card mt-4 p-4" aria-labelledby="game-stats-heading">
-          <div className="flex items-start justify-between">
+      {gameLayer ? (
+        <section className="mt-8" aria-labelledby="marks-heading">
+          <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="meta">Your journey</p>
-              <h2 id="game-stats-heading" className="h2 mt-0.5">
-                Level {gameStats.level}: {gameStats.title}
+              <h2 id="marks-heading" className="h2">
+                Marks
               </h2>
+              <p className="meta mt-1">Evidence you already earned</p>
             </div>
-            <div className="flex items-center gap-2">
-              <Trophy size={20} className="text-accent" />
-              <span className="text-2xl font-bold num">{gameStats.xp}</span>
-              <span className="faint text-sm">XP</span>
-            </div>
+            <span className="footnote faint num">
+              {earned} of {marks.length}
+            </span>
           </div>
+          <p className="footnote faint mt-1">
+            A mark records work you finished. No mark counts days, so a pause never takes one away.
+          </p>
+          <ListGroup className="mt-3" label="Marks">
+            {marks.map((mark) => (
+              <ListRow
+                key={mark.id}
+                title={mark.title}
+                detail={
+                  mark.earned
+                    ? mark.earnedAt
+                      ? `Earned ${formatShortDate(mark.earnedAt)}`
+                      : 'Earned'
+                    : mark.progress && mark.progress.total > 1
+                      ? `${mark.detail} ${mark.progress.done} of ${mark.progress.total}.`
+                      : mark.detail
+                }
+                trailing={
+                  mark.earned ? (
+                    <CheckCircle2 size={16} className="flex-none text-good" aria-hidden />
+                  ) : (
+                    <Circle size={16} className="flex-none text-t3" aria-hidden />
+                  )
+                }
+              />
+            ))}
+          </ListGroup>
+        </section>
+      ) : null}
 
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-sm">
+      <section className="mt-8" aria-labelledby="consistency-heading">
+        <h2 id="consistency-heading" className="h2">
+          Consistency
+        </h2>
+        <p className="meta mt-1">A ratio of days with evidence, never a streak</p>
+        <ListGroup className="mt-3" label="Consistency">
+          <ListRow
+            title={`${streakless.kept} of ${streakless.elapsed} days recorded`}
+            detail="A checked task or a logged habit counts. A missed day lowers the ratio; nothing resets to zero."
+            value={`${percent(streakless.ratio)}%`}
+          />
+        </ListGroup>
+      </section>
+
+      {gameLayer && (gameStats.xp > 0 || gameStats.quests.length > 0) ? (
+        <section className="mt-8" aria-labelledby="game-stats-heading">
+          <div className="group group-pad">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="meta">Your journey</p>
+                <h2 id="game-stats-heading" className="h2 mt-0.5">
+                  Level {gameStats.level}: {gameStats.title}
+                </h2>
+              </div>
+              <span className="num text-[1.75rem] leading-none font-semibold">{gameStats.xp} XP</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between text-[0.875rem]">
               <span className="faint">
                 {gameStats.nextLevelAt !== null
                   ? `${gameStats.xp} / ${gameStats.nextLevelAt} XP`
@@ -161,245 +240,157 @@ export function ProgressView() {
               </span>
               <span className="faint num">{percent(gameStats.levelProgress)}%</span>
             </div>
-            <ProgressBar
-              value={gameStats.levelProgress}
-              className="mt-2 !h-2"
-              label="Progress to next level"
-            />
+            <ProgressBar value={gameStats.levelProgress} className="mt-2 !h-2" label="Progress to next level" />
           </div>
 
-          {gameStats.quests.length > 0 && (
-            <div className="mt-5">
-              <div className="flex items-center gap-2 mb-2">
-                <Swords size={16} className="text-accent" />
-                <p className="text-sm font-semibold">Active quests</p>
-              </div>
-              <p className="faint mb-2 text-[0.75rem]">
+          {gameStats.quests.length > 0 ? (
+            <div className="mt-6">
+              <h3 className="h3">Active quests</h3>
+              <p className="footnote faint mt-1">
                 A quest marks XP already inside your total. Clearing it pays nothing twice.
               </p>
-              <div className="space-y-2">
+              <ListGroup className="mt-3" label="Active quests">
                 {gameStats.quests.map((quest) => (
-                  <div
+                  <ListRow
                     key={quest.id}
-                    className={`rounded-lg border p-3 ${
-                      quest.earned ? 'border-good/30 bg-good-soft' : 'border-line bg-s1'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[0.75rem] font-medium text-t3">
-                            {quest.window === 'today' ? 'Today' : 'This week'}
-                          </span>
-                          {quest.earned && (
-                            <Badge tone="good">
-                              Complete
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="mt-1 text-sm font-medium">{quest.title}</p>
-                        <p className="mt-0.5 text-xs text-t3">{quest.detail}</p>
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <span className="num text-sm font-semibold">Worth {quest.xp} XP</span>
-                        {quest.progress.total > 0 && (
-                          <span className="text-xs text-t3">
-                            {quest.progress.done}/{quest.progress.total}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                    title={quest.title}
+                    detail={`${quest.window === 'today' ? 'Today' : 'This week'}, ${quest.detail}`}
+                    value={`Worth ${quest.xp} XP`}
+                    trailing={
+                      quest.earned ? (
+                        <Badge tone="good">Complete</Badge>
+                      ) : quest.progress.total > 0 ? (
+                        <span className="footnote faint num">
+                          {quest.progress.done}/{quest.progress.total}
+                        </span>
+                      ) : undefined
+                    }
+                  />
                 ))}
-              </div>
+              </ListGroup>
             </div>
-          )}
+          ) : null}
 
-          {gameStats.boss && (
-            <div className="mt-5">
-              <div className="flex items-center gap-2 mb-2">
-                <Crown size={16} className="text-accent" />
-                <p className="text-sm font-semibold">Boss fight</p>
-              </div>
-              <div
-                className={`rounded-lg border p-3 ${
-                  gameStats.boss.defeated
-                    ? 'border-good/30 bg-good-soft'
-                    : 'border-accent/30 bg-accent-soft'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{gameStats.boss.title}</p>
-                    <p className="mt-0.5 text-xs text-t3">{gameStats.boss.detail}</p>
+          {gameStats.boss ? (
+            <div className="mt-6">
+              <h3 className="h3">Boss fight</h3>
+              <ListGroup className="mt-3" label="Boss fight">
+                <ListRow
+                  title={gameStats.boss.title}
+                  detail={gameStats.boss.detail}
+                  value={`Worth ${gameStats.boss.xp} XP`}
+                  trailing={gameStats.boss.defeated ? <Badge tone="good">Defeated</Badge> : undefined}
+                />
+              </ListGroup>
+              {!gameStats.boss.defeated ? (
+                <div className="group group-pad mt-2">
+                  <div className="flex items-center justify-between text-[0.875rem]">
+                    <span className="faint">Progress</span>
+                    <span className="faint num">
+                      {gameStats.boss.progress.done}/{gameStats.boss.progress.total}
+                    </span>
                   </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="num text-sm font-semibold">Worth {gameStats.boss.xp} XP</span>
-                    {gameStats.boss.defeated && (
-                      <Badge tone="good">
-                        Defeated
-                      </Badge>
-                    )}
-                  </div>
+                  <ProgressBar
+                    value={gameStats.boss.progress.done / gameStats.boss.progress.total}
+                    className="mt-2 !h-1.5"
+                    label="Boss progress"
+                  />
                 </div>
-                {!gameStats.boss.defeated && (
-                  <div className="mt-2">
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="faint">Progress</span>
-                      <span className="faint num">
-                        {gameStats.boss.progress.done}/{gameStats.boss.progress.total}
-                      </span>
-                    </div>
-                    <ProgressBar
-                      value={gameStats.boss.progress.done / gameStats.boss.progress.total}
-                      className="!h-1.5"
-                      label="Boss progress"
-                    />
-                  </div>
-                )}
-              </div>
+              ) : null}
             </div>
-          )}
-        </section>
-      )}
-
-      {gameLayer ? (
-        <section className="card mt-4 p-3.5" aria-labelledby="marks-heading">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="meta">Evidence you already earned</p>
-              <h2 id="marks-heading" className="h2 mt-0.5">
-                Marks
-              </h2>
-              <p className="faint mt-0.5 text-[0.75rem]">
-                A mark records work you finished. No mark counts days, so a pause never takes one away.
-              </p>
-            </div>
-            <span className="faint num text-[0.75rem]">
-              {earned} of {marks.length}
-            </span>
-          </div>
-          <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
-            {marks.map((mark) => (
-              <li
-                key={mark.id}
-                className={`flex items-start gap-2 rounded-xl border px-2.5 py-2 ${
-                  mark.earned ? 'border-good/30 bg-good-soft' : 'border-line bg-s1'
-                }`}
-              >
-                {mark.earned ? (
-                  <CheckCircle2 size={14} className="mt-0.5 flex-none text-good" aria-hidden />
-                ) : (
-                  <Circle size={14} className="mt-0.5 flex-none text-t3" aria-hidden />
-                )}
-                <span className="min-w-0">
-                  <span className="block text-[0.75rem] font-medium">{mark.title}</span>
-                  <span className="faint block text-[0.75rem] leading-snug">
-                    {mark.earned
-                      ? mark.earnedAt
-                        ? `Earned ${formatShortDate(mark.earnedAt)}`
-                        : 'Earned'
-                      : mark.progress && mark.progress.total > 1
-                        ? `${mark.detail} ${mark.progress.done} of ${mark.progress.total}.`
-                        : mark.detail}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          ) : null}
         </section>
       ) : null}
 
-      <section className="mt-4" aria-labelledby="phase-progress-heading">
-        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line pb-2">
+      <section className="mt-8" aria-labelledby="phase-progress-heading">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="phase-progress-heading" className="h2">Phase and week progress</h2>
+            <h2 id="phase-progress-heading" className="h2">
+              Phase and week progress
+            </h2>
             <p className="meta mt-1">The whole route</p>
           </div>
-          <span className="faint text-[0.75rem]">{due} card{due === 1 ? '' : 's'} due now</span>
+          <span className="footnote faint">
+            {due} card{due === 1 ? '' : 's'} due now
+          </span>
         </div>
 
-        <div className="mt-2.5 space-y-4">
+        <div className="mt-4 space-y-6">
           {subject.phases.map((phase) => {
             const weeks = orderedWeeks.filter((week) => week.phaseId === phase.id)
             if (weeks.length === 0) return null
             const phaseDone = weeks.reduce((sum, week) => sum + doneCount(week), 0)
             const phaseTotal = weeks.reduce((sum, week) => sum + buildItems(week).length, 0)
             const phaseCleared = weeks.filter((week) => week.gate.passedAt).length
+            const name = phase.name.replace(/^Phase \d+ · /, '')
             return (
-              <section key={phase.id} aria-label={phase.name}>
-                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                  <div>
-                    <p className="text-[0.75rem] font-semibold">{phase.name.replace(/^Phase \d+ · /, '')}</p>
-                    <p className="faint text-[0.75rem]">{phase.subtitle}</p>
-                  </div>
-                  <span className="faint num text-[0.75rem]">
-                    {phaseDone} of {phaseTotal} tasks, {phaseCleared} of {weeks.length} checkpoints
-                  </span>
-                </div>
-                <div className="card mt-1.5 divide-y divide-line overflow-hidden">
-                  {weeks.map((week) => {
-                    const summary = summaries.get(week.id)!
-                    const practical = buildItems(week)
-                    const buildDone = practical.filter((item) => item.done)
-                    const buildDoneEstimate = sumItems(buildDone)
-                    const weekRatio = summary.build.max > 0 ? buildDoneEstimate.max / summary.build.max : 0
-                    const status = weekStatus(week, subject.weeks, overrides)
-                    const tasksDone = buildDone.length
-                    return (
-                      <a
-                        key={week.id}
-                        href={`#/plan/${week.id}`}
-                        className="group flex items-center gap-2.5 px-3 py-2.5 transition hover:bg-s2"
-                        aria-label={`Open Week ${week.weekNumber}: ${week.title}`}
-                      >
-                        <span className="num w-8 flex-none text-[0.75rem] font-semibold text-t3">
-                          W{String(week.weekNumber).padStart(2, '0')}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5">
-                            <span className="truncate text-[0.875rem] font-medium">{week.title}</span>
-                            {status === 'locked' ? <Badge tone="neutral">Locked</Badge> : null}
-                          </span>
-                          <span className="mt-1 flex items-center gap-2">
-                            <ProgressBar
-                              value={weekRatio}
-                              tone={week.gate.passedAt ? 'good' : 'accent'}
-                              className="max-w-[260px] flex-1 !h-1"
-                              label={`Week ${week.weekNumber} estimate`}
-                            />
-                            <span className="faint num text-[0.75rem]">
-                              {tasksDone} of {practical.length}, {formatTotal(buildDoneEstimate)} of{' '}
-                              {formatTotal(summary.build)}
-                            </span>
-                          </span>
-                        </span>
-                        <span className="hidden flex-none sm:block">
-                          <WeekBadge status={status} />
-                        </span>
-                        <ChevronRight
-                          size={13}
-                          className="flex-none text-t3 transition group-hover:translate-x-0.5 group-hover:text-accent"
-                          aria-hidden
-                        />
-                      </a>
-                    )
-                  })}
-                </div>
-              </section>
+              <ListGroup
+                key={phase.id}
+                header={`${name}: ${phaseDone} of ${phaseTotal} tasks, ${phaseCleared} of ${weeks.length} checkpoints`}
+                label={`${name} weeks`}
+              >
+                {weeks.map((week) => {
+                  const summary = summaries.get(week.id)!
+                  const practical = buildItems(week)
+                  const buildDone = practical.filter((item) => item.done)
+                  const buildDoneEstimate = sumItems(buildDone)
+                  const status = weekStatus(week, subject.weeks, overrides)
+                  return (
+                    <ListRow
+                      key={week.id}
+                      href={`#/plan/${week.id}`}
+                      title={`Week ${week.weekNumber}: ${week.title}`}
+                      detail={`${buildDone.length} of ${practical.length} tasks, ${formatTotal(buildDoneEstimate)} of ${formatTotal(summary.build)}`}
+                      value={WEEK_STATUS_TEXT[status]}
+                      chevron
+                    />
+                  )
+                })}
+              </ListGroup>
             )
           })}
         </div>
       </section>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-s1 px-3.5 py-2.5">
-        <p className="faint text-[0.75rem]">
-          Totals are local to this device. Export a JSON backup in Settings before clearing browser data.
-        </p>
-        <a href="#/help" className="link inline-flex items-center gap-1 text-[0.75rem]">
+      <section className="mt-8" aria-labelledby="exports-heading">
+        <h2 id="exports-heading" className="h2">
+          Exports
+        </h2>
+        <p className="meta mt-1">Files you keep; nothing leaves this device on its own</p>
+        <ListGroup className="mt-3" label="Exports">
+          <ListRow
+            title="Obsidian notes"
+            detail="Concepts, definitions, proof history and notes as Markdown"
+            icon={<FileText size={16} aria-hidden />}
+            value="Markdown"
+            onClick={runObsidian}
+            chevron
+          />
+          <ListRow
+            title="The record"
+            detail="Weeks, proofs and checkpoint attempts as one readable Markdown file"
+            icon={<NotebookPen size={16} aria-hidden />}
+            value="Markdown"
+            onClick={runRecord}
+            chevron
+          />
+          <ListRow
+            title="JSON backup"
+            detail="Every track, check, note and day card, ready to import on another device"
+            icon={<Download size={16} aria-hidden />}
+            value="JSON"
+            onClick={runBackup}
+            chevron
+          />
+        </ListGroup>
+      </section>
+
+      <p className="footnote faint mt-6">
+        Totals are local to this device. Export a JSON backup before clearing browser data.{' '}
+        <a href="#/help" className="link">
           How totals work
         </a>
-      </div>
+      </p>
     </div>
   )
 }
@@ -413,7 +404,7 @@ function ProgressStat({ label, value, meta }: { label: string; value: string; me
     <div>
       <p className="meta truncate">{label}</p>
       <p className="num mt-1 text-[1.1875rem] leading-none font-semibold">{value}</p>
-      <p className="faint mt-1 text-[0.75rem]">{meta}</p>
+      <p className="footnote faint mt-1">{meta}</p>
     </div>
   )
 }

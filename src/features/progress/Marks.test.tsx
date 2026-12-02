@@ -27,4 +27,13 @@ describe('progress marks', () => {
     render(<ProgressView />)
     expect(screen.queryByRole('heading', { name: 'Marks' })).not.toBeInTheDocument()
   })
+
+  it('keeps at most one accent-filled action on the screen', () => {
+    const state = useAppStore.getState()
+    useAppStore.setState({ journey: { ...state.journey, gameLayer: true } })
+    checkFirstTask()
+    const { container } = render(<ProgressView />)
+    expect(container.querySelectorAll('.btn-primary').length).toBeLessThanOrEqual(1)
+    expect(screen.getByRole('group', { name: 'Exports' })).toBeInTheDocument()
+  })
 })
