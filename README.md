@@ -8,17 +8,18 @@ One 24-week track is bundled — **Flutter, Dart & High-Craft UI/UX** — and yo
 
 ## What it does
 
-- **Today** — the current week and lesson, a Build/Explore choice, a 20/45/60/120-minute allowance, one recommended programme with reasons, and one primary action. Lesson detail, proof, reviews and the rest of the programme appear below or on disclosure.
-- **Course** — a linear 24-week route. Each week leads with its purpose, “You build”, the git habit, Before you begin, and the next action. Seven lesson cards use progressive disclosure, followed by the checkpoint and review/reset controls.
-- **Review** — Concepts and Practice in one view: the read-only concept index, the due queue, SRS cards, Anki-compatible deck and editable prompt skills.
-- **Library** — a scannable catalogue of docs, curricula, articles, videos and design examples, with kind and text filters, week links, estimates and reading status. Books remain a separate canon.
-- **Progress** — mastered weeks, Build tasks, checkpoints, cold concepts and review evidence first. Explore sessions and optional game-layer reading stay separate.
+- **Today** — the current week and lesson, one Up next group (Build/Explore choice, a 20/45/60/120-minute allowance, the recommendation with reasons and one primary action), the day's unfinished drills, the week's credited range, the daily proof and a closed “How Today decides” note.
+- **Course** — one roadmap: a grouped list per stage, one row per week with its honest range and a status word (Mastered, In progress, Open, Locked). A week page leads with its title, the one idea, “You build”, the git habit, Before you begin and a 2×2 totals block, then seven lesson cards with the four callouts and a sticky checkpoint bar.
+- **Review** — one screen with one segmented switch: Concepts (ledger, search, filters, one grouped concept list) and Practice (a Queue / Deck / Prompts sub-switch for the SRS queue, Anki-compatible deck and editable prompt skills).
+- **Library** — a segmented Resources / Books screen: resources as rows with kind, estimate and reading status; books as rows with chapter progress. Kind and text filters stay.
+- **Progress** — a summary strip, the marks the evidence already earned, a consistency ratio and the Obsidian, record and JSON backup exports — all grouped lists. Explore sessions and optional game-layer reading stay separate.
+- **Setup** — three one-question steps (what Build and Explore mean, a usual sitting length, an optional AI key), each skippable, and the app never blocks Today.
 - **Explore sessions** — reading, watching, comparing and retrieval can be planned for a chosen allowance. They survive reload, finish early without guilt, and never unlock a practical week.
 - **Proof, not scores** — a daily answer (without notes, with notes, not yet) and a four-question checkpoint. Only a cold day proof, all Build tasks, and four yes answers form practical mastery.
 - **Prerequisites and relearning** — each week after Week 1 derives its assumed abilities, concept evidence and review links. Review again opens the material without erasing evidence; reset has a precise, warned scope.
 - **Recently deleted** — every week or track you delete waits in a 20-item trash. Restore brings back its concepts, cards and day cards; removal there is permanent.
-- **The record** — Settings exports `skillmastery-record.md` with each week's Build/Explore ranges, proofs, concepts, checkpoint and review note. It is readable, not importable.
-- **Help** — truthful answers for the actual setup: Zed, Flutter CLI, a physical phone, GitHub, backups, offline limits, reset scope, AnkiDroid TSV import and the optional AI helper.
+- **The record** — Settings and Progress export `skillmastery-record.md` with each week's Build/Explore ranges, proofs, concepts, checkpoint and review note. It is readable, not importable.
+- **Help** — searchable grouped topics, each opening a sheet with a truthful answer for the actual setup: Zed, Flutter CLI, a physical phone, GitHub, backups, offline limits, reset scope, AnkiDroid TSV import and the optional AI helper.
 - **Command palette** — `Cmd/Ctrl+K` searches weeks, concepts, cards, resources and books across every track.
 - **Installable PWA** — offline app shell, cached routes, maskable icons and explicit Android install steps.
 - **Optional cloud sync** — sign in with Google to merge progress across your laptop and phone. Off by default, and the app stays fully usable with no account.
