@@ -80,7 +80,7 @@ src/
   App.tsx                Route switch, hydration gate, global sheets
   main.tsx               Boot, autosave start, PWA registration
   components/
-    layout/              AppShell, command palette, settings, trash, track switcher, mobile More
+    layout/              AppShell, command palette, settings, trash, track switcher
     ui/                  Primitives, Sheet, Toaster
   content/               The day-card style standard and its executable checker
   data/
@@ -102,7 +102,7 @@ public/                  Icons, manifest assets
 docs/source/             Long-form course source (not shipped)
 ```
 
-**Routing** is hash-based in `src/lib/router.ts`. The canonical views are `today`, `plan` (Course), `map` (Review concepts), `practice` (Review practice), `library`, `progress`, `help` and the short `start` setup. Desktop navigation is Today/Course/Review/Library/Progress; the phone has Today/Course/Review/More. Legacy hashes (`overview`, `curriculum`, `nodes`, `recall`, `vault`) must keep working. Week detail is `#/plan/<weekId>`; concept detail is `#/concept/<id>`, and the old `#/node/<id>` hash still opens the same record.
+**Routing** is hash-based in `src/lib/router.ts`. The canonical views are `today`, `plan` (Course), `map` (Review concepts), `practice` (Review practice), `library`, `progress`, `help`, `more` and the short `start` setup. Desktop navigation is Today/Course/Review/Library/Progress; the phone has Today/Course/Review/More. Legacy hashes (`overview`, `curriculum`, `nodes`, `recall`, `vault`) must keep working. Week detail is `#/plan/<weekId>`; concept detail is `#/concept/<id>`, and the old `#/node/<id>` hash still opens the same record.
 
 **State** is one Zustand store (`AppStore`) plus a small UI store for sheets, palette and toasts. Engine functions are pure and independently tested. Do not put derived totals into storage.
 
@@ -205,7 +205,7 @@ Rules:
 - Use `cn()` for conditional classes, `percent()` for ratios, `formatEstimate`/`formatTotal` for time.
 - The phone shell is Today/Course/Review/More; desktop adds Library and Progress to the rail. Settings and Help stay quiet utility actions.
 
-When adding a view, update the router, the shell navigation, the command palette, and the mobile More sheet together. A view that exists only at a hash is not shipped.
+When adding a view, update the router, the shell navigation, the command palette, and the More screen together. A view that exists only at a hash is not shipped.
 
 ---
 

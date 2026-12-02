@@ -286,7 +286,10 @@ a {
   width: 100%;
   max-width: 1000px;
   margin: 0 auto;
-  padding: 16px 16px calc(120px + env(safe-area-inset-bottom));
+  /* Bottom padding clears the floating tab bar, its safe-area offset and a
+     --space-7 gap, so the last row is never hidden under the chrome. */
+  padding: var(--space-4) var(--space-4)
+    calc(56px + var(--space-7) + max(var(--space-2), env(safe-area-inset-bottom)));
 }
 
 @media (min-width: 768px) {
@@ -1066,7 +1069,7 @@ a {
 }
 
 .petrol-shell :focus-visible {
-  outline-color: #f0bd58;
+  outline-color: var(--focus);
 }
 
 .programme-list {
@@ -1126,6 +1129,86 @@ a {
 
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ---------------- chrome ---------------- */
+
+/* Opaque nav bar: 52px of content under the status bar, one hairline. Never glass. */
+.chrome-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 0.5px solid var(--shell-line);
+}
+
+.chrome-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding-inline: var(--space-4);
+}
+
+.chrome-nav .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Rail-only chrome: undo, redo, save and sync status, theme. The phone reaches
+   the same actions from More and Settings. Declared here because a display
+   utility loses to the unlayered `.icon-btn` rule. */
+.chrome-desktop {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .chrome-desktop {
+    display: flex;
+  }
+}
+
+/* Floating tab bar: opaque surface, 12px side inset, 56px of content. */
+.chrome-tabbar {
+  position: fixed;
+  inset-inline: var(--space-3);
+  bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 56px;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-group);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-bar);
+}
+
+.chrome-tab {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--shell-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chrome-tab[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* The tab bar is the phone's navigation. The desktop rail replaces it, so the
+   hide has to live here: a display utility would lose to the rule above. */
+@media (min-width: 768px) {
+  .chrome-tabbar {
+    display: none;
+  }
 }
 
 .hide-scrollbar {
@@ -1195,6 +1278,13 @@ a {
 .list-row[aria-disabled='true'] {
   color: var(--text-3);
   cursor: default;
+}
+
+.list-row:disabled .list-row-title,
+.list-row[aria-disabled='true'] .list-row-title,
+.list-row:disabled .list-row-icon,
+.list-row[aria-disabled='true'] .list-row-icon {
+  color: var(--text-3);
 }
 
 .list-row[aria-current='page'] {
@@ -1730,5 +1820,13 @@ a {
   .petrol-shell .icon-btn:hover {
     background: var(--shell-raised);
     color: var(--shell-text);
+  }
+
+  .chrome-tab:hover {
+    color: var(--shell-text);
+  }
+
+  .chrome-tab[aria-current='page']:hover {
+    color: var(--accent);
   }
 }

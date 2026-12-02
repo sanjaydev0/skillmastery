@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Library,
   Moon,
+  MoreHorizontal,
   Network,
   Plus,
   Search,
@@ -65,6 +66,7 @@ const VIEW_ICONS: Record<string, typeof LayoutDashboard> = {
   library: Library,
   progress: TrendingUp,
   help: HelpCircle,
+  more: MoreHorizontal,
 }
 
 /** Extra words that should find a view, beyond its label. */
@@ -72,6 +74,7 @@ const VIEW_KEYWORDS: Record<string, string> = {
   plan: 'syllabus roadmap weeks threads dart flutter design',
   library: 'open source publish github readme licence license repository docs',
   progress: 'marks milestones evidence records',
+  more: 'overflow settings trash recently deleted cloud sync track',
 }
 
 export function CommandPalette() {

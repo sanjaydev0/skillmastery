@@ -109,11 +109,13 @@ describe('application smoke tests', () => {
     expect(await screen.findByText(/Undid: Toggle task/)).toBeInTheDocument()
   })
 
-  it('opens the mobile More sheet and reaches Help', async () => {
+  it('reaches Help from the More screen', async () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'More' }))
-    const sheet = await screen.findByRole('dialog', { name: 'More' })
-    fireEvent.click(within(sheet).getByRole('link', { name: /Help/ }))
+    fireEvent.click(screen.getByRole('link', { name: 'More' }))
+    expect(await screen.findByRole('heading', { name: 'More' })).toBeInTheDocument()
+
+    const main = screen.getByRole('main')
+    fireEvent.click(within(main).getByRole('link', { name: /Help/ }))
     expect(await screen.findByRole('heading', { name: 'Help' })).toBeInTheDocument()
     expect(screen.getByText('How do I know what to do today?')).toBeInTheDocument()
   })

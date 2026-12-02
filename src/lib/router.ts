@@ -8,6 +8,7 @@ export type ViewName =
   | 'library'
   | 'progress'
   | 'help'
+  | 'more'
   | 'start'
 
 export interface Route {
@@ -19,8 +20,8 @@ export interface Route {
 
 /**
  * Day 0 and the course clock are a route, not a tab. It is reachable from
- * Today, the command palette and the mobile More sheet, and it must stay out of
- * the seven daily views so the sidebar does not grow an eighth item.
+ * Today, the command palette and the More screen, and it must stay out of the
+ * daily views so the navigation does not grow a second settings item.
  */
 export const START_VIEW = { id: 'start', label: 'Day 0', hash: '#/start' } as const
 
@@ -32,6 +33,7 @@ export const VIEWS: { id: ViewName; label: string; hash: string }[] = [
   { id: 'library', label: 'Library', hash: '#/library' },
   { id: 'progress', label: 'Progress', hash: '#/progress' },
   { id: 'help', label: 'Help', hash: '#/help' },
+  { id: 'more', label: 'More', hash: '#/more' },
 ]
 
 /** Old links keep working after the information architecture change. */

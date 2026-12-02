@@ -6,7 +6,6 @@ import {
   CalendarRange,
   ChevronsLeft,
   ChevronsRight,
-  Command,
   HelpCircle,
   LayoutDashboard,
   Library,
@@ -35,7 +34,6 @@ import { TrackSwitcher } from './TrackSwitcher'
 import { SavedIndicator } from './SavedIndicator'
 import { CloudSyncButton } from './CloudSyncButton'
 import { SubjectCreateSheet } from './SubjectCreateSheet'
-import { MobileMoreSheet } from './MobileMoreSheet'
 import { IconButton } from '../ui/primitives'
 
 const NAV_ICONS: Record<ViewName, typeof LayoutDashboard> = {
@@ -46,6 +44,7 @@ const NAV_ICONS: Record<ViewName, typeof LayoutDashboard> = {
   library: Library,
   progress: TrendingUp,
   help: HelpCircle,
+  more: MoreHorizontal,
   start: CalendarDays,
 }
 
@@ -57,11 +56,11 @@ const MOBILE_LABELS: Record<ViewName, string> = {
   library: 'Library',
   progress: 'Progress',
   help: 'Help',
+  more: 'More',
   start: 'Setup',
 }
 
-const MOBILE_TABS: ViewName[] = ['today', 'plan', 'map']
-const MORE_VIEWS: ViewName[] = ['library', 'progress', 'help', 'start']
+const MOBILE_TABS: ViewName[] = ['today', 'plan', 'map', 'more']
 const PRIMARY_NAV: ViewName[] = ['today', 'plan', 'map', 'library', 'progress']
 
 function viewLabel(view: ViewName): string {
@@ -84,10 +83,8 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
   const openPalette = useUiStore((state) => state.openPalette)
   const openSettings = useUiStore((state) => state.openSettings)
   const togglePalette = useUiStore((state) => state.togglePalette)
-  const openMore = useUiStore((state) => state.openMore)
   const subjectSheetOpen = useUiStore((state) => state.subjectSheetOpen)
   const closeSubjectSheet = useUiStore((state) => state.closeSubjectSheet)
-  const moreOpen = useUiStore((state) => state.moreOpen)
   const toast = useUiStore((state) => state.toast)
   const undoDepth = useUndoDepth()
   const redoDepth = useRedoDepth()
@@ -127,7 +124,6 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
   }, [route.view, route.detail?.id])
 
   const nextTheme = prefs.theme === 'dark' ? 'light' : 'dark'
-  const moreActive = MORE_VIEWS.includes(route.view)
 
   const handleUndo = () => {
     const entry = listHistory()[0]
@@ -182,9 +178,9 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
                     aria-current={active ? 'page' : undefined}
                     title={prefs.sidebarCollapsed ? entry.label : undefined}
                     className={cn(
-                      'group flex min-h-11 items-center gap-3 rounded-[10px] border border-transparent px-3 text-[0.875rem] font-medium transition-colors',
+                      'group flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[0.9375rem] font-medium transition-colors',
                       active
-                        ? 'border-shell-line bg-shell-raised text-shell-text'
+                        ? 'bg-accent-soft text-accent-ink'
                         : 'text-shell-muted hover:bg-shell-raised hover:text-shell-text',
                       prefs.sidebarCollapsed && 'justify-center px-0',
                     )}
@@ -273,116 +269,66 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
           prefs.sidebarCollapsed && 'md:pl-[80px]',
         )}
       >
-        <header className="no-print sticky top-0 z-20 hidden h-[68px] items-center gap-4 border-b border-line bg-bg px-6 md:flex lg:px-8">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[0.875rem] font-semibold">{viewLabel(route.view)}</p>
-            <p className="meta mt-0.5 truncate">{subject.shortName}{route.detail ? ', detail view' : ', self-paced programme'}</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={openPalette}
-            className="hidden h-10 w-[min(360px,34vw)] items-center gap-2 rounded-[10px] border border-line bg-s1 px-3 text-left text-[0.75rem] text-t3 transition-colors hover:border-line-strong xl:flex"
-          >
-            <Search size={15} className="flex-none" aria-hidden />
-            <span className="flex-1 truncate">Search weeks, concepts, cards…</span>
-            <span className="flex items-center gap-0.5 rounded border border-line bg-s2 px-1.5 py-0.5 text-[0.75rem]">
-              <Command size={10} /> K
-            </span>
-          </button>
-
-          <div className="flex flex-none items-center gap-1">
-            <span className="hidden items-center gap-1 lg:flex">
-              <IconButton label={`Undo${undoDepth > 0 ? ` (${undoDepth})` : ''}`} onClick={handleUndo} disabled={undoDepth === 0}>
-                <Undo2 size={16} />
+        <header className="chrome-nav no-print petrol-shell" data-chrome="nav">
+          <div className="chrome-nav-inner">
+            <div className="min-w-0 flex-1 md:max-w-[320px]">
+              <TrackSwitcher dense shell />
+            </div>
+            <p className="meta hidden min-w-0 flex-1 truncate lg:block">
+              {viewLabel(route.view)}
+              {route.detail ? ', detail view' : ''}
+            </p>
+            <div className="flex flex-none items-center gap-1">
+              <span className="chrome-desktop items-center gap-1">
+                <IconButton label={`Undo${undoDepth > 0 ? ` (${undoDepth})` : ''}`} onClick={handleUndo} disabled={undoDepth === 0}>
+                  <Undo2 size={16} />
+                </IconButton>
+                <IconButton label={`Redo${redoDepth > 0 ? ` (${redoDepth})` : ''}`} onClick={handleRedo} disabled={redoDepth === 0}>
+                  <Redo2 size={16} />
+                </IconButton>
+                <SavedIndicator />
+                <CloudSyncButton />
+                <IconButton
+                  label={`Switch to ${nextTheme} theme`}
+                  onClick={() => setTheme(nextTheme)}
+                  title={`Theme: ${prefs.theme}. Switch to ${nextTheme}.`}
+                >
+                  {prefs.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+                </IconButton>
+              </span>
+              <IconButton label="Search" onClick={openPalette}>
+                <Search size={18} />
               </IconButton>
-              <IconButton label={`Redo${redoDepth > 0 ? ` (${redoDepth})` : ''}`} onClick={handleRedo} disabled={redoDepth === 0}>
-                <Redo2 size={16} />
+              <IconButton label="Open settings" onClick={openSettings}>
+                <Settings size={18} />
               </IconButton>
-            </span>
-            <span className="mx-1 h-5 w-px bg-line" aria-hidden />
-            <SavedIndicator />
-            <CloudSyncButton />
-            <IconButton
-              label={`Switch to ${nextTheme} theme`}
-              onClick={() => setTheme(nextTheme)}
-              title={`Theme: ${prefs.theme}. Switch to ${nextTheme}.`}
-            >
-              {prefs.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-            </IconButton>
-            <IconButton label="Search" onClick={openPalette} className="xl:hidden">
-              <Search size={17} />
-            </IconButton>
-            <IconButton label="Open settings" onClick={openSettings}>
-              <Settings size={17} />
-            </IconButton>
+            </div>
           </div>
-        </header>
-
-        <header className="petrol-shell no-print sticky top-0 z-20 flex h-[64px] items-center gap-2 border-b px-3 md:hidden">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-[9px] border border-shell-line bg-shell-raised text-accent" aria-hidden>
-            <Target size={16} strokeWidth={2.3} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <TrackSwitcher dense shell />
-          </div>
-          <IconButton label="Search everything" onClick={openPalette}>
-            <Search size={18} />
-          </IconButton>
-          <IconButton label="Open settings" onClick={openSettings}>
-            <Settings size={18} />
-          </IconButton>
         </header>
 
         <main className="page">{children}</main>
       </div>
 
-      <nav
-        className="petrol-shell no-print fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
-        aria-label="Mobile views"
-      >
-        <div className="safe-bottom grid grid-cols-4">
-          {MOBILE_TABS.map((id) => {
-            const entry = VIEWS.find((view) => view.id === id)!
-            const Icon = NAV_ICONS[id]
-            const active = isNavActive(route, id)
-            return (
-              <a
-                key={id}
-                href={entry.hash}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 text-[0.75rem] font-medium transition-colors',
-                  active ? 'text-accent' : 'text-shell-muted',
-                )}
-              >
-                <span className={cn('grid h-7 w-11 place-items-center rounded-full', active && 'bg-shell-raised')}>
-                  <Icon size={19} strokeWidth={active ? 2.35 : 2} aria-hidden />
-                </span>
-                <span>{MOBILE_LABELS[id]}</span>
-              </a>
-            )
-          })}
-          <button
-            type="button"
-            onClick={openMore}
-            aria-expanded={moreOpen}
-            aria-current={moreActive ? 'page' : undefined}
-            className={cn(
-              'flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 text-[0.75rem] font-medium transition-colors',
-              moreActive || moreOpen ? 'text-accent' : 'text-shell-muted',
-            )}
-          >
-            <span className={cn('grid h-7 w-11 place-items-center rounded-full', (moreActive || moreOpen) && 'bg-shell-raised')}>
-              <MoreHorizontal size={19} strokeWidth={moreActive || moreOpen ? 2.35 : 2} aria-hidden />
-            </span>
-            <span>More</span>
-          </button>
-        </div>
+      <nav className="chrome-tabbar no-print" aria-label="Mobile views" data-chrome="tabbar">
+        {MOBILE_TABS.map((id) => {
+          const entry = VIEWS.find((view) => view.id === id)!
+          const Icon = NAV_ICONS[id]
+          const active = isNavActive(route, id)
+          return (
+            <a
+              key={id}
+              href={entry.hash}
+              aria-current={active ? 'page' : undefined}
+              className="chrome-tab"
+            >
+              <Icon size={22} strokeWidth={active ? 2.3 : 1.9} aria-hidden />
+              <span>{MOBILE_LABELS[id]}</span>
+            </a>
+          )
+        })}
       </nav>
 
       {subjectSheetOpen ? <SubjectCreateSheet onClose={closeSubjectSheet} /> : null}
-      {moreOpen ? <MobileMoreSheet /> : null}
     </div>
   )
 }

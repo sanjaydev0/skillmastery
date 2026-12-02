@@ -33,16 +33,22 @@ describe('Learning Programme accessibility and state', () => {
 
   it('keeps the phone and desktop destinations available', () => {
     render(<AppShell route={{ view: 'today' }}><div /></AppShell>)
+
+    expect(screen.getByRole('banner')).toHaveAttribute('data-chrome', 'nav')
+
     const mobile = screen.getByRole('navigation', { name: 'Mobile views' })
+    expect(mobile).toHaveAttribute('data-chrome', 'tabbar')
+    expect(within(mobile).getAllByRole('link')).toHaveLength(4)
     expect(within(mobile).getByRole('link', { name: 'Today' })).toBeInTheDocument()
     expect(within(mobile).getByRole('link', { name: 'Course' })).toBeInTheDocument()
     expect(within(mobile).getByRole('link', { name: 'Review' })).toBeInTheDocument()
-    expect(within(mobile).getByRole('button', { name: 'More' })).toBeInTheDocument()
+    expect(within(mobile).getByRole('link', { name: 'More' })).toHaveAttribute('href', '#/more')
 
     const desktop = screen.getByRole('navigation', { name: 'Views' })
     for (const label of ['Today', 'Course', 'Review', 'Library', 'Progress']) {
       expect(within(desktop).getByRole('link', { name: label })).toBeInTheDocument()
     }
+    expect(within(desktop).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('supports keyboard selection in Review and announces a changed recommendation', () => {

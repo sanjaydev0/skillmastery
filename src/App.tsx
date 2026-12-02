@@ -19,6 +19,7 @@ import { ReviewView } from './features/review/ReviewView'
 import { VaultView } from './features/vault/VaultView'
 import { ProgressView } from './features/progress/ProgressView'
 import { HelpView } from './features/help/HelpView'
+import { MoreView } from './features/more/MoreView'
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -133,6 +134,7 @@ export default function App() {
         {route.view === 'library' ? <VaultView /> : null}
         {route.view === 'progress' ? <ProgressView /> : null}
         {route.view === 'help' ? <HelpView /> : null}
+        {route.view === 'more' ? <MoreView /> : null}
       </AppShell>
 
       {route.detail?.kind === 'concept' ? (
