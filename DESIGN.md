@@ -52,5 +52,6 @@ Map: src/components/ui/Sheet.tsx
 Map: src/components/ui/List.tsx
 Map: src/components/ui/Segmented.tsx
 Map: src/components/ui/Controls.tsx
+Map: src/components/ui/PageHeader.tsx
 Map: src/design/contract.test.ts
 Full: .impeccable/design-full.md (read a section when you need its detail)

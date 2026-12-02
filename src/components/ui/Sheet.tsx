@@ -4,6 +4,12 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
+/**
+ * An iOS presentation sheet: opaque panel, flat scrim, 28px top corners and a
+ * grabber. Focus is trapped, Escape closes, the background never scrolls and
+ * the trigger gets focus back. No blur — the only translucent surface is the
+ * scrim, and it is a solid token colour.
+ */
 export function Sheet({
   title,
   meta,
@@ -25,6 +31,7 @@ export function Sheet({
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   const titleId = useId()
+  const named = typeof title === 'string' ? { 'aria-label': title } : { 'aria-labelledby': titleId }
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -84,36 +91,41 @@ export function Sheet({
   return createPortal(
     <>
       <div
-        className="sheet-backdrop no-print"
+        className="sheet-scrim no-print"
+        data-scrim
         aria-hidden
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeRef.current()
         }}
       />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={cn('sheet no-print', className)}
-      >
-        <header className="sheet-head">
-          <div className="min-w-0">
-            <h2 id={titleId} className="h1 text-[1.25rem] leading-tight">
-              {title}
-            </h2>
-            {meta ? <div className="meta mt-1">{meta}</div> : null}
-          </div>
-          <div className="flex flex-none items-center gap-1.5">
-            {headerExtra}
-            <button type="button" className="icon-btn" onClick={() => closeRef.current()} aria-label="Close panel">
-              <X size={17} />
-            </button>
-          </div>
-        </header>
-        <div className="sheet-body scroll-thin">{children}</div>
-        {footer ? <footer className="sheet-foot">{footer}</footer> : null}
+      <div className="sheet no-print">
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          {...named}
+          data-sheet="presentation"
+          tabIndex={-1}
+          className={cn('sheet-panel', className)}
+        >
+          <div className="sheet-grabber" aria-hidden />
+          <header className="sheet-head">
+            <div className="min-w-0">
+              <h2 id={titleId} className="h3">
+                {title}
+              </h2>
+              {meta ? <div className="footnote faint mt-1">{meta}</div> : null}
+            </div>
+            <div className="flex flex-none items-center gap-1">
+              {headerExtra}
+              <button type="button" className="icon-btn" onClick={() => closeRef.current()} aria-label="Close panel">
+                <X size={17} />
+              </button>
+            </div>
+          </header>
+          <div className="sheet-body scroll-thin">{children}</div>
+          {footer ? <footer className="sheet-foot">{footer}</footer> : null}
+        </div>
       </div>
     </>,
     document.body,

@@ -78,7 +78,16 @@ describe('Learning Programme accessibility and state', () => {
     const trigger = screen.getByRole('button', { name: 'Open test sheet' })
     trigger.focus()
     fireEvent.click(trigger)
-    await screen.findByRole('dialog', { name: 'Test sheet' })
+    const dialog = await screen.findByRole('dialog', { name: 'Test sheet' })
+    expect(dialog).toHaveAttribute('data-sheet', 'presentation')
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+
+    const scrim = document.querySelector('[data-scrim]')
+    expect(scrim).not.toBeNull()
+    expect(scrim?.getAttribute('style') ?? '').not.toMatch(/blur/i)
+    expect(scrim?.className ?? '').not.toMatch(/blur/i)
+    expect(document.querySelector('.sheet-grabber')).toHaveAttribute('aria-hidden')
+
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(trigger).toHaveFocus())
   })
