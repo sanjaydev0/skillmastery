@@ -1,134 +1,190 @@
-import { BookOpen, Hammer, Play, RotateCcw, ShieldCheck } from 'lucide-react'
-import type { SessionAllowance, TextScale } from '../../types/schema'
+import { useState } from 'react'
+import { BookOpen, Hammer, Play, ShieldCheck, Trash2 } from 'lucide-react'
+import type { SessionAllowance } from '../../types/schema'
 import { useActiveSubject, useAppStore } from '../../store/AppStore'
+import { useUiStore } from '../../store/uiStore'
 import { navigate } from '../../lib/router'
-import { Button } from '../../components/ui/primitives'
+import { useAiKey } from '../../hooks/useAiKey'
+import { clearAiKey, setAiKey } from '../../services/ai'
+import { Button, InlineError } from '../../components/ui/primitives'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { Segmented } from '../../components/ui/Segmented'
 
 const ALLOWANCES: SessionAllowance[] = [20, 45, 60, 120]
-const TEXT_SCALES: { value: TextScale; label: string; percent: string }[] = [
-  { value: 100, label: 'Standard', percent: '100%' },
-  { value: 112, label: 'Larger', percent: '112%' },
-  { value: 125, label: 'Largest', percent: '125%' },
-]
+const STEP_COUNT = 3
 
+/**
+ * Day 0 is three questions, one per screen: what the week is made of, how long
+ * a sitting is, and an optional AI key. Every step can be skipped, and both
+ * finishing and skipping open Today — the setup never blocks the course.
+ */
 export function StartView() {
   const subject = useActiveSubject()
   const planner = useAppStore((state) => state.planner)
-  const prefs = useAppStore((state) => state.prefs)
   const updatePlanner = useAppStore((state) => state.updatePlanner)
-  const updatePrefs = useAppStore((state) => state.updatePrefs)
   const completeOnboarding = useAppStore((state) => state.completeOnboarding)
+  const toast = useUiStore((state) => state.toast)
+  const aiKey = useAiKey()
+  const [step, setStep] = useState(0)
+  const [keyDraft, setKeyDraft] = useState('')
+  const [keyError, setKeyError] = useState('')
 
   const enter = () => {
     completeOnboarding()
     navigate('#/today')
   }
 
+  const saveKey = () => {
+    const key = keyDraft.trim()
+    if (key.length < 8) {
+      setKeyError('Paste the full Velona key. It is usually longer than eight characters.')
+      return
+    }
+    setAiKey(key)
+    setKeyDraft('')
+    setKeyError('')
+    toast('Velona key saved in this browser only. It is not part of your backups.', 'success', 6000)
+  }
+
+  const forgetKey = () => {
+    clearAiKey()
+    setKeyDraft('')
+    setKeyError('')
+    toast('Velona key removed from this browser.', 'info', 4500)
+  }
+
   return (
-    <div className="mx-auto max-w-[820px]">
-      <header>
-        <h1 className="h1">Learn by building, with room to explore</h1>
-        <p className="muted mt-3 max-w-[68ch] text-[1rem] leading-relaxed">
-          {subject.shortName} moves when you finish the practical work, not when a calendar day passes. Use this short setup once; everything stays on this device.
-        </p>
-        <p className="meta mt-2">A self-paced learning programme</p>
-      </header>
+    <div className="mx-auto max-w-[720px]">
+      <PageHeader title="Setup" meta={`Step ${step + 1} of ${STEP_COUNT}`} />
+      <div className="setup-dots" aria-hidden>
+        {Array.from({ length: STEP_COUNT }, (_, index) => (
+          <span key={index} className="setup-dot" data-active={index === step ? 'true' : 'false'} />
+        ))}
+      </div>
 
-      <section className="card mt-6" aria-label="The learning loop">
-        <ol className="divide-y divide-line">
-          <li className="flex gap-3 p-4 sm:p-5">
-            <BookOpen size={20} className="mt-1 flex-none text-accent-strong" aria-hidden />
-            <div>
-              <h2 className="h2">Explore prepares</h2>
-              <p className="muted mt-1 text-[0.875rem] leading-relaxed">Read, watch, review and compare when you only have a phone or a distracted hour.</p>
+      <div className="mt-6">
+        {step === 0 ? (
+          <section aria-labelledby="start-week">
+            <h2 id="start-week" className="h2">
+              Your first week is ready
+            </h2>
+            <p className="muted mt-2 max-w-[62ch]">
+              {subject.shortName} moves when you finish practical work, not when a calendar day passes. Every week
+              holds the same two kinds of work.
+            </p>
+            <div className="mt-5 space-y-4">
+              <div className="flex items-start gap-3">
+                <Hammer size={18} className="mt-0.5 flex-none text-accent-strong" aria-hidden />
+                <div className="min-w-0">
+                  <p className="headline">Build proves</p>
+                  <p className="muted mt-0.5 text-[0.875rem] leading-relaxed">
+                    Practise or make something. Only Build evidence moves the week to its checkpoint.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <BookOpen size={18} className="mt-0.5 flex-none text-accent-strong" aria-hidden />
+                <div className="min-w-0">
+                  <p className="headline">Explore prepares</p>
+                  <p className="muted mt-0.5 text-[0.875rem] leading-relaxed">
+                    Read, watch, review and compare. It supports the week and never unlocks the next one.
+                  </p>
+                </div>
+              </div>
             </div>
-          </li>
-          <li className="flex gap-3 p-4 sm:p-5">
-            <Hammer size={20} className="mt-1 flex-none text-accent-strong" aria-hidden />
-            <div>
-              <h2 className="h2">Build proves</h2>
-              <p className="muted mt-1 text-[0.875rem] leading-relaxed">Practise or make something. Only practical Build evidence moves the week to its checkpoint.</p>
+            <p className="footnote faint mt-5 flex items-start gap-2">
+              <ShieldCheck size={14} className="mt-0.5 flex-none" aria-hidden />
+              No account, no analytics. Progress lives in this browser, with a local backup you control.
+            </p>
+          </section>
+        ) : null}
+
+        {step === 1 ? (
+          <section aria-labelledby="start-sitting">
+            <h2 id="start-sitting" className="h2">
+              How long is one sitting?
+            </h2>
+            <p className="muted mt-2 max-w-[62ch]">
+              This only shapes Today&apos;s first suggestion. Today always lets you choose another session length.
+            </p>
+            <Segmented
+              className="mt-4"
+              label="Session length"
+              value={String(planner.sessionMinutes)}
+              options={ALLOWANCES.map((minutes) => ({
+                value: String(minutes),
+                label: `${minutes} min`,
+                ariaLabel: `${minutes} minutes`,
+              }))}
+              onChange={(value) => updatePlanner({ sessionMinutes: Number(value) as SessionAllowance })}
+            />
+            <p className="footnote faint mt-3">
+              Estimates are honest ranges. Nothing in this app runs a timer or counts down.
+            </p>
+          </section>
+        ) : null}
+
+        {step === 2 ? (
+          <section aria-labelledby="start-ai">
+            <h2 id="start-ai" className="h2">
+              Optional: let the AI helper write weeks
+            </h2>
+            <p className="muted mt-2 max-w-[62ch]">
+              Weeks 1 and 2 are written by hand. For later weeks, the helper can draft seven day cards from the course
+              blueprint. You read every draft before it is saved.
+            </p>
+            <label className="label mt-4" htmlFor="start-ai-key">
+              Velona API key
+            </label>
+            <input
+              id="start-ai-key"
+              className="input"
+              type="password"
+              value={keyDraft}
+              onChange={(event) => {
+                setKeyDraft(event.target.value)
+                setKeyError('')
+              }}
+              placeholder={aiKey ? 'Saved key — paste a new one to replace it' : 'Paste your key from velona.in'}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {keyError ? <InlineError>{keyError}</InlineError> : null}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button variant="soft" onClick={saveKey} disabled={!keyDraft.trim()}>
+                Save key
+              </Button>
+              {aiKey ? (
+                <Button variant="outline" icon={<Trash2 size={13} />} onClick={forgetKey}>
+                  Forget key
+                </Button>
+              ) : null}
+              <a className="link text-[0.875rem]" href="https://velona.in" target="_blank" rel="noreferrer">
+                Get a Velona key
+              </a>
             </div>
-          </li>
-          <li className="flex gap-3 p-4 sm:p-5">
-            <RotateCcw size={20} className="mt-1 flex-none text-accent-strong" aria-hidden />
-            <div>
-              <h2 className="h2">Review retains</h2>
-              <p className="muted mt-1 text-[0.875rem] leading-relaxed">Recall older ideas from memory so they stay useful after the lesson is done.</p>
-            </div>
-          </li>
-        </ol>
-      </section>
+            <p className="footnote faint mt-3 max-w-[62ch]">
+              The key lives only in this browser, under skillmastery:ai-key. It never enters a backup, an export or
+              your learning record, and Forget key removes it.
+            </p>
+          </section>
+        ) : null}
+      </div>
 
-      <section className="card mt-4 p-4 sm:p-5" aria-labelledby="defaults-heading">
-        <h2 id="defaults-heading" className="h2">Make Today fit you</h2>
-        <p className="muted mt-2 max-w-[62ch] text-[0.875rem]">
-          These only shape the first suggestion. Today always lets you choose another session length.
-        </p>
-        <p className="meta mt-1">Two device-local defaults</p>
-
-        <fieldset className="mt-5">
-          <legend className="text-[0.875rem] font-semibold">Usual session</legend>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {ALLOWANCES.map((minutes) => (
-              <label
-                key={minutes}
-                className={`inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[10px] border px-3 text-[0.875rem] ${
-                  planner.sessionMinutes === minutes ? 'border-accent bg-accent-soft font-semibold' : 'border-line bg-s1'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="default-session"
-                  value={minutes}
-                  checked={planner.sessionMinutes === minutes}
-                  onChange={() => updatePlanner({ sessionMinutes: minutes })}
-                  className="sr-only"
-                />
-                {minutes} minutes
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="mt-5">
-          <legend className="text-[0.875rem] font-semibold">Reading size</legend>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {TEXT_SCALES.map((option) => (
-              <label
-                key={option.value}
-                className={`inline-flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-[10px] border px-2 py-2 text-center ${
-                  prefs.textScale === option.value ? 'border-accent bg-accent-soft font-semibold' : 'border-line bg-s1'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="default-text-scale"
-                  value={option.value}
-                  checked={prefs.textScale === option.value}
-                  onChange={() => updatePrefs({ textScale: option.value })}
-                  className="sr-only"
-                  aria-label={option.label}
-                />
-                <span className="text-[0.875rem]">{option.label}</span>
-                <span className="meta num">{option.percent}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button variant="primary" size="lg" icon={<Play size={16} />} onClick={enter}>Open Today</Button>
-          <a className="link text-[0.875rem]" href="#/help">How the course works</a>
-        </div>
-      </section>
-
-      <section className="mt-4 flex items-start gap-3 rounded-xl border border-line bg-s2 p-4">
-        <ShieldCheck size={17} className="mt-0.5 flex-none text-good" aria-hidden />
-        <p className="faint text-[0.75rem] leading-relaxed">
-          No account and no analytics. Progress lives in this browser, with a local backup you control. Optional cloud sync and the AI helper stay off unless you choose them.
-        </p>
-      </section>
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        {step < STEP_COUNT - 1 ? (
+          <Button variant="primary" size="lg" onClick={() => setStep(step + 1)}>
+            Continue
+          </Button>
+        ) : (
+          <Button variant="primary" size="lg" icon={<Play size={16} />} onClick={enter}>
+            Open Today
+          </Button>
+        )}
+        <Button variant="ghost" size="lg" onClick={enter}>
+          Skip for now
+        </Button>
+      </div>
     </div>
   )
 }

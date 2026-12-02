@@ -5,6 +5,8 @@ import { cn } from '../../lib/utils'
 export interface SegmentedOption<T extends string> {
   value: T
   label: string
+  /** The accessible name when the visible label is shortened, e.g. "20 min" → "20 minutes". */
+  ariaLabel?: string
   disabled?: boolean
 }
 
@@ -77,6 +79,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={checked}
+            aria-label={option.ariaLabel}
             aria-disabled={disabled || option.disabled || undefined}
             tabIndex={checked ? 0 : -1}
             className="segmented-option"

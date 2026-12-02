@@ -11,8 +11,10 @@ beforeEach(() => {
 describe('the session composer', () => {
   it('starts with one Build recommendation and no course countdown', () => {
     render(<SessionComposer />)
-    expect(screen.getByRole('button', { name: /^Build/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /^Explore/ })).toBeInTheDocument()
+    const group = screen.getByRole('region', { name: 'Up next' })
+    expect(group).toHaveAttribute('data-programme', 'build')
+    expect(screen.getByRole('radio', { name: /^Build/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: /^Explore/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open Build lesson/i })).toBeInTheDocument()
     expect(screen.queryByText(/of 168/i)).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(/Next Build task/i)
@@ -32,7 +34,7 @@ describe('the session composer', () => {
 
   it('begins an Explore session, survives a rerender and can finish early', () => {
     const { rerender } = render(<SessionComposer />)
-    fireEvent.click(screen.getByRole('button', { name: /^Explore/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Explore' }))
     fireEvent.click(screen.getByRole('button', { name: /Start Explore/i }))
     expect(screen.getByRole('button', { name: /Finish Explore/i })).toBeInTheDocument()
 
@@ -73,7 +75,7 @@ describe('the session composer', () => {
     })
 
     render(<SessionComposer online={false} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Explore/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Explore' }))
     expect(screen.queryByText('External video lesson')).not.toBeInTheDocument()
     expect(screen.queryByText(/Opens externally/i)).not.toBeInTheDocument()
   })

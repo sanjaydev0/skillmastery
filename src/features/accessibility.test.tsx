@@ -65,7 +65,7 @@ describe('Learning Programme accessibility and state', () => {
     expect(announcement).toHaveAttribute('aria-live', 'polite')
     fireEvent.click(screen.getByRole('radio', { name: '20 minutes' }))
     expect(screen.getByText(/longer than the time you chose/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^Explore/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Explore' }))
     expect(screen.getByText(/Offline: local lessons, concepts and reviews/)).toBeInTheDocument()
     expect(screen.queryByText(/Opens externally/)).not.toBeInTheDocument()
   })

@@ -34,7 +34,7 @@ export function WeekReviewCard({ week }: { week: Week }) {
   }
 
   return (
-    <section className="card mt-4 p-3.5" aria-label={`Week ${week.weekNumber} review`}>
+    <section className="group group-pad" aria-label={`Week ${week.weekNumber} review`}>
       <SectionHead
         title="The weekly review"
         meta={`Week ${week.weekNumber}`}

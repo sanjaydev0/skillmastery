@@ -4,19 +4,31 @@ import App from './App'
 import { useAppStore } from './store/AppStore'
 
 describe('application smoke tests', () => {
-  it('opens setup, then shows the self-paced Today', async () => {
+  it('walks the three-step setup, then shows the self-paced Today', async () => {
     render(<App />)
-    expect(
-      await screen.findByRole('heading', { name: 'Learn by building, with room to explore' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your first week is ready' })).toBeInTheDocument()
     expect(screen.queryByText(/168 days/i)).not.toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.getByRole('heading', { name: 'How long is one sitting?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: '45 minutes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.getByRole('heading', { name: /let the AI helper write weeks/i })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Open Today' }))
 
     expect(await screen.findByRole('heading', { name: /Week 1:/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open Build lesson/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('region', { name: 'Up next' })).toHaveLength(1)
     expect(screen.getAllByRole('link', { name: 'Today' }).length).toBeGreaterThan(0)
     expect(screen.queryByText(/of 168/i)).not.toBeInTheDocument()
+  })
+
+  it('keeps setup skippable so it never blocks Today', async () => {
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Your first week is ready' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+    expect(await screen.findByRole('button', { name: /Open Build lesson/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Week 1:/ })).toBeInTheDocument()
   })
 
   it('opens settings, switches theme, and closes accessibly', async () => {

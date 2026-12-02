@@ -525,6 +525,34 @@ a {
   }
 }
 
+/* Week totals: a 2x2 tile block that stays two columns at every width. */
+.mini-ledger.week-totals {
+  border-top: 0;
+  border-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .mini-ledger.week-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mini-ledger.week-totals > div {
+    border-top: 0;
+  }
+
+  .mini-ledger.week-totals > div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+
+  .mini-ledger.week-totals > div:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .mini-ledger.week-totals > div:nth-child(even) {
+    border-left: 1px solid var(--border);
+  }
+}
+
 .callout {
   padding: 12px 14px;
   border: 1px solid var(--border);
@@ -1295,6 +1323,25 @@ a {
   color: var(--accent-ink);
 }
 
+/* A roadmap row in progress: accent tint plus a 3px leading bar. */
+.list-row[aria-current='step'] {
+  background: var(--accent-soft);
+}
+
+.list-row[aria-current='step'] .list-row-title {
+  color: var(--accent-ink);
+}
+
+.list-row[aria-current='step']::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-2);
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+
 .list-row-text {
   display: flex;
   min-width: 0;
@@ -1349,6 +1396,35 @@ a {
   bottom: 0;
   height: 0.5px;
   background: var(--border);
+}
+
+/* A content group: the non-list counterpart of a list group. Same opaque
+   surface and radius, no border — grouping is the container, never a box. */
+.group {
+  overflow: hidden;
+  border-radius: var(--radius-group);
+  background: var(--surface-1);
+}
+
+.group-pad {
+  padding: var(--space-4);
+}
+
+/* Setup progress dots: three marks, the current one accent-filled. */
+.setup-dots {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.setup-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.setup-dot[data-active='true'] {
+  background: var(--accent);
 }
 
 /* Segmented control: 32px track with a sliding thumb. */
@@ -1793,6 +1869,10 @@ a {
   }
 
   .list-row[aria-current='page']:hover {
+    background: var(--accent-soft);
+  }
+
+  .list-row[aria-current='step']:hover {
     background: var(--accent-soft);
   }
 

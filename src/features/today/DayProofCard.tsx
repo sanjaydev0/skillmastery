@@ -36,7 +36,7 @@ export function DayProofCard({
   }
 
   return (
-    <section className="card p-3.5" aria-label="Today's proof">
+    <section className="group group-pad" aria-label="Today's proof">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="h2 flex items-center gap-2">
