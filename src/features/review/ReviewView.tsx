@@ -3,12 +3,17 @@ import { useActiveSubject } from '../../store/AppStore'
 import { dueConcepts } from '../../engine/concepts'
 import { dueCards } from '../../engine/srs'
 import { navigate } from '../../lib/router'
-import { Tabs } from '../../components/ui/primitives'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { Segmented } from '../../components/ui/Segmented'
 import { ConceptsView } from '../concepts/ConceptsView'
 import { RecallView } from '../recall/RecallView'
 
 type ReviewTab = 'concepts' | 'practice'
 
+/**
+ * Review is one screen with one switch: the concept index, or the practice
+ * queue. Each side keeps its own ledger; the switch never changes the rules.
+ */
 export function ReviewView({
   initial = 'practice',
   quick,
@@ -24,32 +29,23 @@ export function ReviewView({
 
   return (
     <div>
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="h1">Review</h1>
-          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
-            Concepts, cards and practice in one place. Your answers set the next review date.
-          </p>
-          <p className="meta mt-1">Recall, not recognition</p>
-        </div>
-        <Tabs
-          label="Review sections"
-          items={[
-            { id: 'concepts', label: 'Concepts' },
-            { id: 'practice', label: 'Practice', count: due },
-          ]}
-          value={tab}
-          onChange={(value) => {
-            const next = value as ReviewTab
-            setTab(next)
-            navigate(next === 'concepts' ? '#/map' : '#/practice')
-          }}
-        />
-      </header>
+      <PageHeader title="Review" meta="Concepts, cards and practice in one place" />
 
-      <div className="mt-4">
-        {tab === 'concepts' ? <ConceptsView /> : <RecallView />}
-      </div>
+      <Segmented
+        label="Review sections"
+        value={tab}
+        options={[
+          { value: 'concepts', label: 'Concepts' },
+          { value: 'practice', label: 'Practice', ariaLabel: `Practice, ${due} due` },
+        ]}
+        onChange={(value) => {
+          const next = value as ReviewTab
+          setTab(next)
+          navigate(next === 'concepts' ? '#/map' : '#/practice')
+        }}
+      />
+
+      <div className="mt-6">{tab === 'concepts' ? <ConceptsView /> : <RecallView />}</div>
     </div>
   )
 }

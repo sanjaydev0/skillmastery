@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
-import { BookMarked, Search } from 'lucide-react'
+import { BookMarked } from 'lucide-react'
 import type { Concept } from '../../types/schema'
+import type { ConceptBadge } from '../../engine/concepts'
 import { useActiveSubject } from '../../store/AppStore'
 import { conceptBadge, conceptsForWeek, dueConcepts, overallProof } from '../../engine/concepts'
-import { cn, percent } from '../../lib/utils'
+import { percent } from '../../lib/utils'
 import { formatShortDate } from '../../lib/dates'
-import { ConceptBadgePill, EmptyState } from '../../components/ui/primitives'
+import { EmptyState } from '../../components/ui/primitives'
+import { FilterPills, SearchField } from '../../components/ui/Controls'
+import { ListGroup, ListRow } from '../../components/ui/List'
 import { ConceptSheet } from './ConceptSheet'
 
 type ConceptFilter = 'all' | 'due' | 'shaky' | 'solid' | 'new'
@@ -18,6 +21,14 @@ const FILTERS: { id: ConceptFilter; label: string }[] = [
   { id: 'new', label: 'Not proved' },
 ]
 
+/** The status word a row carries. A state is never colour alone. */
+const STATUS_TEXT: Record<ConceptBadge, string> = {
+  new: 'Not proved',
+  learning: 'Shaky',
+  proved: 'Proved',
+  due: 'Due',
+}
+
 function matchesFilter(concept: Concept, filter: ConceptFilter): boolean {
   const badge = conceptBadge(concept)
   if (filter === 'all') return true
@@ -27,6 +38,10 @@ function matchesFilter(concept: Concept, filter: ConceptFilter): boolean {
   return badge === 'new'
 }
 
+/**
+ * The concept index: one grouped list per week, a row per concept, a status
+ * word on the right. Search and one filter axis narrow the same list.
+ */
 export function ConceptsView() {
   const subject = useActiveSubject()
   const [query, setQuery] = useState('')
@@ -49,7 +64,9 @@ export function ConceptsView() {
   })
 
   const due = dueConcepts(subject.concepts)
-  const proved = subject.concepts.filter((concept) => conceptBadge(concept) === 'proved' || conceptBadge(concept) === 'due').length
+  const proved = subject.concepts.filter(
+    (concept) => conceptBadge(concept) === 'proved' || conceptBadge(concept) === 'due',
+  ).length
 
   // One section per week up to the last week that owns concepts. A week with
   // none keeps its place and says so, instead of quietly vanishing from the
@@ -70,59 +87,40 @@ export function ConceptsView() {
 
   return (
     <div>
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="h2">Concepts</h2>
-          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
-            The route defines the concepts. Your proofs define their state. A concept is solid only after you recalled it without notes.
-          </p>
-          <p className="meta mt-1">What you learned, and when you proved it</p>
-        </div>
-      </header>
+      <h2 className="h2">Concepts</h2>
+      <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
+        The route defines the concepts. Your proofs define their state. A concept is solid only after you recalled it
+        without notes.
+      </p>
 
       <section className="ledger mt-4" aria-label="Concept totals">
         <Total label="Concepts" value={subject.concepts.length} meta={`${sections.length} weeks covered`} />
         <Total label="Proved" value={proved} meta={`${percent(overallProof(subject.concepts))}% of the course`} />
         <Total
-          label="Due today"
+          label="Due"
           value={due.length}
           meta={due.length > 0 ? 'Open Practice to review' : 'Nothing due'}
         />
       </section>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-line bg-s1 px-3 py-2">
-          <Search size={14} className="flex-none text-t3" aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search terms and definitions"
-            aria-label="Search concepts"
-            className="w-full bg-transparent text-[0.875rem] outline-none placeholder:text-t3"
-          />
-        </div>
-      </div>
+      <SearchField
+        className="mt-4"
+        label="Search concepts"
+        value={query}
+        onChange={setQuery}
+        placeholder="Search terms and definitions"
+      />
 
-      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Concept filters">
-        {FILTERS.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            aria-pressed={filter === entry.id}
-            onClick={() => setFilter(entry.id)}
-            className={cn(
-              'rounded-full border px-2.5 py-1 text-[0.75rem] transition',
-              filter === entry.id ? 'border-accent/50 bg-accent-soft font-medium' : 'border-line bg-s1',
-            )}
-          >
-            {entry.label}
-          </button>
-        ))}
-      </div>
+      <FilterPills
+        className="mt-3"
+        label="Concept filters"
+        value={filter}
+        options={FILTERS.map((entry) => ({ value: entry.id, label: entry.label }))}
+        onChange={(value) => setFilter(value as ConceptFilter)}
+      />
 
       {rows.length === 0 ? (
-        <div className="mt-4">
+        <div className="group mt-4">
           <EmptyState
             icon={<BookMarked size={18} aria-hidden />}
             title="No concepts recorded yet"
@@ -130,7 +128,7 @@ export function ConceptsView() {
           />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="mt-4">
+        <div className="group mt-4">
           <EmptyState
             icon={<BookMarked size={18} aria-hidden />}
             title="No concepts match"
@@ -138,32 +136,29 @@ export function ConceptsView() {
           />
         </div>
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className="mt-6 space-y-6">
           {sections.map(({ week, all, shown }) => (
-            <section key={week.id} className="card p-3.5" aria-label={`Week ${week.weekNumber} concepts`}>
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[0.875rem] font-semibold">
-                  Week {week.weekNumber}
-                  <span className="faint ml-1.5 font-normal">{week.title}</span>
-                </p>
-                {shown.length > 0 ? (
-                  <span className="faint num flex-none text-[0.75rem]">{shown.length} shown</span>
-                ) : null}
-              </div>
+            <ListGroup
+              key={week.id}
+              header={`Week ${week.weekNumber}: ${week.title}`}
+              label={`Week ${week.weekNumber} concepts`}
+            >
               {shown.length === 0 ? (
-                <p className="faint mt-2 text-[0.75rem]">
+                <p className="footnote faint px-4 py-3">
                   {all.length === 0
                     ? 'No concepts recorded for this week yet.'
                     : 'Nothing here matches the filter.'}
                 </p>
               ) : (
-                <div className="mt-2.5 space-y-1.5">
-                  {shown.map((concept) => (
-                    <ConceptRow key={concept.id} concept={concept} onOpen={() => setOpenId(concept.id)} />
-                  ))}
-                </div>
+                shown.map((concept) => (
+                  <ConceptListRow
+                    key={concept.id}
+                    concept={concept}
+                    onOpen={() => setOpenId(concept.id)}
+                  />
+                ))
               )}
-            </section>
+            </ListGroup>
           ))}
         </div>
       )}
@@ -173,32 +168,26 @@ export function ConceptsView() {
   )
 }
 
-function ConceptRow({ concept, onOpen }: { concept: Concept; onOpen: () => void }) {
+function ConceptListRow({ concept, onOpen }: { concept: Concept; onOpen: () => void }) {
   const badge = conceptBadge(concept)
   const last = concept.checks[concept.checks.length - 1]
   return (
-    <button
-      type="button"
+    <ListRow
+      title={concept.term}
+      detail={last ? `Last proof ${formatShortDate(last.at)}` : 'No proof recorded yet'}
+      value={STATUS_TEXT[badge]}
       onClick={onOpen}
-      className="flex w-full items-center gap-2.5 rounded-lg border border-line bg-s1 px-2.5 py-2 text-left transition hover:border-line-strong"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.875rem] font-medium">{concept.term}</span>
-        <span className="faint mt-0.5 block truncate text-[0.75rem]">
-          {last ? `proved ${formatShortDate(last.at)}` : 'not proved yet'}
-        </span>
-      </span>
-      <ConceptBadgePill status={badge} />
-    </button>
+      chevron
+    />
   )
 }
 
 function Total({ label, value, meta }: { label: string; value: number; meta: string }) {
   return (
     <div>
-      <p className="faint text-[0.75rem]">{label}</p>
+      <p className="footnote faint">{label}</p>
       <p className="num mt-0.5 text-[1rem] font-semibold">{value}</p>
-      <p className="faint mt-0.5 text-[0.75rem]">{meta}</p>
+      <p className="footnote faint mt-0.5">{meta}</p>
     </div>
   )
 }

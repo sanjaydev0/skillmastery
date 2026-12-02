@@ -53,10 +53,10 @@ describe('Learning Programme accessibility and state', () => {
 
   it('supports keyboard selection in Review and announces a changed recommendation', () => {
     const { unmount } = render(<ReviewView initial="concepts" />)
-    const concepts = screen.getByRole('button', { name: 'Concepts' })
+    const concepts = screen.getByRole('radio', { name: 'Concepts' })
     concepts.focus()
     fireEvent.keyDown(concepts, { key: 'ArrowRight' })
-    expect(screen.getByRole('button', { name: /Practice/ })).toHaveFocus()
+    expect(screen.getByRole('radio', { name: /Practice/ })).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'Practice' })).toBeInTheDocument()
     unmount()
 

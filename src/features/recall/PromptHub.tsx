@@ -22,6 +22,8 @@ import {
 import { useAiKey } from '../../hooks/useAiKey'
 import { copyText, cn } from '../../lib/utils'
 import { Alert, Badge, Button, InlineError, SectionHead, Spinner } from '../../components/ui/primitives'
+import { FilterPills } from '../../components/ui/Controls'
+import { ListGroup, ListRow } from '../../components/ui/List'
 import { PromptEditorSheet } from './PromptEditorSheet'
 
 const CATEGORIES = ['all', 'socratic', 'review', 'design', 'wiki', 'meta'] as const
@@ -177,12 +179,12 @@ export function PromptHub() {
 
   return (
     <div>
-      <div className="rounded-xl border border-accent/20 bg-accent-soft px-3.5 py-3">
+      <div className="group group-pad">
         <div className="flex items-start gap-2.5">
-          <Sparkles size={15} className="mt-0.5 flex-none text-accent" aria-hidden />
+          <Sparkles size={16} className="mt-0.5 flex-none text-accent" aria-hidden />
           <div>
             <p className="text-[0.875rem] font-semibold">{SKILL_FORMULA.line1}</p>
-            <p className="num muted mt-1 text-[0.75rem] leading-relaxed">{SKILL_FORMULA.line2}</p>
+            <p className="footnote muted num mt-1 leading-relaxed">{SKILL_FORMULA.line2}</p>
           </div>
         </div>
       </div>
@@ -190,67 +192,41 @@ export function PromptHub() {
       <div className="mt-4 grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div>
           <SectionHead title="Prompt library" meta={`${PROMPTS.length} skills`} />
-          <div className="mb-2 flex flex-wrap gap-1">
-            {CATEGORIES.map((entry) => (
-              <button
-                key={entry}
-                type="button"
-                onClick={() => chooseCategory(entry)}
-                aria-pressed={category === entry}
-                className={cn(
-                  'h-6 rounded-full border px-2 text-[0.75rem] font-medium capitalize transition',
-                  category === entry
-                    ? 'border-accent/30 bg-accent-soft text-accent-strong'
-                    : 'border-line bg-s1 text-t3 hover:border-line-strong hover:text-t2',
-                )}
-              >
-                {entry}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-1.5">
+          <FilterPills
+            className="mb-2"
+            label="Prompt categories"
+            value={category}
+            options={CATEGORIES.map((entry) => ({
+              value: entry,
+              label: entry === 'all' ? 'All' : entry.charAt(0).toUpperCase() + entry.slice(1),
+            }))}
+            onChange={(value) => chooseCategory(value as (typeof CATEGORIES)[number])}
+          />
+          <ListGroup label="Prompt library">
             {prompts.map((prompt) => (
-              <button
+              <ListRow
                 key={prompt.id}
-                type="button"
+                title={prompt.title}
+                detail={prompt.description}
+                selected={selected.id === prompt.id}
                 onClick={() => {
                   setPromptId(prompt.id)
                   resetRun()
                 }}
-                className={cn(
-                  'w-full rounded-xl border px-3 py-2.5 text-left transition',
-                  selected.id === prompt.id
-                    ? 'border-accent/40 bg-accent-soft'
-                    : 'border-line bg-s1 hover:border-line-strong hover:bg-s2',
-                )}
-                aria-pressed={selected.id === prompt.id}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-[0.75rem] leading-snug font-semibold">{prompt.title}</p>
-                  {selected.id === prompt.id ? (
-                    <Check size={13} className="mt-0.5 flex-none text-accent" aria-hidden />
+                trailing={
+                  selected.id === prompt.id ? (
+                    <Check size={16} className="text-accent" aria-hidden />
                   ) : promptOverrides[prompt.id] ? (
-                    <Pencil
-                      size={11}
-                      className="mt-0.5 flex-none text-t3"
-                      aria-label="Edited skill"
-                    />
-                  ) : null}
-                </div>
-                <p className="muted mt-0.5 line-clamp-2 text-[0.75rem] leading-relaxed">{prompt.description}</p>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {prompt.tags.slice(0, 2).map((tag) => (
-                    <span key={tag} className="pill !px-1.5 !py-0 !text-[0.75rem]">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </button>
+                    <Pencil size={14} className="text-t3" aria-label="Edited skill" />
+                  ) : undefined
+                }
+                chevron
+              />
             ))}
-          </div>
+          </ListGroup>
         </div>
 
-        <section className="card self-start p-4">
+        <section className="group group-pad self-start">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">

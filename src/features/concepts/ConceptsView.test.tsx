@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { Subject } from '../../types/schema'
 import { createSeedData } from '../../data/seedData'
 import { useAppStore } from '../../store/AppStore'
@@ -45,5 +45,21 @@ describe('concept index', () => {
     )
     render(<ConceptsView />)
     expect(screen.getAllByText(concept.term).length).toBeGreaterThan(0)
+  })
+
+  it('carries the status as row text and filters the list by search', () => {
+    const first = activeSubject().concepts.find((concept) => concept.weekNumber === 1)!
+    render(<ConceptsView />)
+
+    // The state is a word in the row, never colour alone.
+    expect(screen.getAllByText('Not proved', { selector: '.list-row-value' }).length).toBeGreaterThan(0)
+
+    const search = screen.getByLabelText('Search concepts')
+    fireEvent.change(search, { target: { value: 'zzz-no-such-concept' } })
+    expect(screen.getByText('No concepts match')).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: first.term } })
+    expect(screen.getByText(first.term)).toBeInTheDocument()
+    expect(screen.queryByText('No concepts match')).not.toBeInTheDocument()
   })
 })

@@ -1,18 +1,13 @@
 import { useMemo, useState } from 'react'
-import {
-  Download,
-  FileJson,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from 'lucide-react'
+import { Download, FileJson, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Flashcard } from '../../types/schema'
 import { useActiveSubject, useAppStore } from '../../store/AppStore'
 import { useUiStore } from '../../store/uiStore'
-import { formatDateTime as formatTimestamp, relativeDays } from '../../lib/dates'
+import { relativeDays } from '../../lib/dates'
 import { downloadText, fileStamp, slugify, toAnkiCsv, toAnkiTsv } from '../../lib/utils'
-import { Badge, Button, EmptyState } from '../../components/ui/primitives'
+import { Button, EmptyState, IconButton } from '../../components/ui/primitives'
+import { SearchField } from '../../components/ui/Controls'
+import { ListGroup, ListRow } from '../../components/ui/List'
 import { CardFormSheet } from './CardFormSheet'
 import { ImportCardsSheet } from './ImportCardsSheet'
 
@@ -60,14 +55,14 @@ export function DeckPanel() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="meta">Anki-compatible deck</p>
-          <p className="muted mt-1 text-[0.75rem]">
+          <p className="muted mt-1 text-[0.875rem]">
             {subject.cards.length} cards, {filtered.length} shown, schedule days 1/3/6/10/weekly
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" icon={<Download size={13} />} onClick={() => exportCards('tsv')} disabled={filtered.length === 0}>
             TSV
           </Button>
@@ -92,19 +87,16 @@ export function DeckPanel() {
       </div>
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <label className="relative min-w-0 flex-1">
-          <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-t3" />
-          <input
-            className="input !pl-9"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search fronts, backs and tags…"
-            aria-label="Search cards"
-          />
-        </label>
+        <SearchField
+          className="min-w-0 flex-1"
+          label="Search cards"
+          value={query}
+          onChange={setQuery}
+          placeholder="Search fronts, backs and tags…"
+        />
         <div className="flex gap-2">
           <select
-            className="select !h-[38px] w-auto min-w-[132px] !py-0"
+            className="select !w-auto min-w-[132px]"
             value={weekFilter}
             onChange={(event) => setWeekFilter(event.target.value)}
             aria-label="Filter cards by week"
@@ -119,7 +111,7 @@ export function DeckPanel() {
               ))}
           </select>
           <select
-            className="select !h-[38px] w-auto min-w-[122px] !py-0"
+            className="select !w-auto min-w-[122px]"
             value={sourceFilter}
             onChange={(event) => setSourceFilter(event.target.value as 'all' | 'core' | 'mistake')}
             aria-label="Filter cards by source"
@@ -132,7 +124,7 @@ export function DeckPanel() {
       </div>
 
       {subject.cards.length === 0 ? (
-        <div className="card mt-3">
+        <div className="group mt-4">
           <EmptyState
             icon={<FileJson size={18} />}
             title="The deck is empty"
@@ -150,7 +142,7 @@ export function DeckPanel() {
           />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="card mt-3">
+        <div className="group mt-4">
           <EmptyState
             compact
             title="No cards match"
@@ -170,51 +162,28 @@ export function DeckPanel() {
           />
         </div>
       ) : (
-        <div className="mt-3 space-y-1.5">
+        <ListGroup className="mt-4" label="The deck">
           {filtered.map((card) => {
             const weekNumber = card.weekId ? weekNumbers.get(card.weekId) : undefined
-            const node = card.nodeId ? subject.concepts.find((entry) => entry.id === card.nodeId) : undefined
             return (
-              <div key={card.id} className="card p-3">
-                <div className="flex items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge tone={card.source === 'mistake' ? 'bad' : 'neutral'}>
-                        {card.source === 'mistake' ? 'Mistake' : 'Core'}
-                      </Badge>
-                      {weekNumber ? <span className="pill !py-0 !text-[0.75rem]">W{weekNumber}</span> : null}
-                      {node ? <span className="faint truncate text-[0.75rem]">· {node.term}</span> : null}
-                      <span className="faint text-[0.75rem]">· due {relativeDays(card.dueAt)}</span>
-                    </div>
-                    <p className="mt-1.5 text-[0.875rem] font-semibold">{card.front}</p>
-                    <p className="muted mt-0.5 line-clamp-2 text-[0.75rem] leading-relaxed">{card.back}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                      {card.tags.slice(0, 5).map((tag) => (
-                        <span key={tag} className="pill !px-1.5 !py-0 !text-[0.75rem]">
-                          {tag}
-                        </span>
-                      ))}
-                      <span className="faint ml-auto num text-[0.75rem]">
-                        {card.reviews} reviews, {card.lapses} lapses, edited {formatTimestamp(card.updatedAt)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-none items-center gap-0.5">
-                    <button
-                      type="button"
-                      className="icon-btn !h-12 !w-12 sm:!h-8 sm:!w-8"
-                      aria-label={`Edit card: ${card.front}`}
+              <ListRow
+                key={card.id}
+                title={card.front}
+                detail={`${card.source === 'mistake' ? 'Mistake' : 'Core'}${weekNumber ? `, week ${weekNumber}` : ''}: ${card.back}`}
+                value={card.dueAt === 0 ? 'New' : relativeDays(card.dueAt)}
+                trailing={
+                  <span className="flex flex-none items-center gap-0.5">
+                    <IconButton
+                      label={`Edit card: ${card.front}`}
                       onClick={() => {
                         setEditing(card)
                         setFormOpen(true)
                       }}
                     >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn !h-12 !w-12 hover:!text-bad sm:!h-8 sm:!w-8"
-                      aria-label={`Delete card: ${card.front}`}
+                      <Pencil size={15} />
+                    </IconButton>
+                    <IconButton
+                      label={`Delete card: ${card.front}`}
                       onClick={() => {
                         if (window.confirm('Delete this card? Review history will be lost.')) {
                           deleteCard(card.id)
@@ -222,17 +191,17 @@ export function DeckPanel() {
                         }
                       }}
                     >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </div>
-              </div>
+                      <Trash2 size={15} />
+                    </IconButton>
+                  </span>
+                }
+              />
             )
           })}
-        </div>
+        </ListGroup>
       )}
 
-      <p className="faint mt-3 text-center text-[0.75rem]">
+      <p className="footnote faint mt-4 text-center">
         Export uses the current filter. Imported cards are new until their first review.
       </p>
 

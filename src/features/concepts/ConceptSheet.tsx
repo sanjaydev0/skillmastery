@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { ArrowRight, BookMarked } from 'lucide-react'
+import { BookMarked } from 'lucide-react'
 import { useActiveSubject, useAppStore } from '../../store/AppStore'
 import { useUiStore } from '../../store/uiStore'
 import { conceptBadge } from '../../engine/concepts'
 import { PROOF_INTERVALS, proofLabel } from '../../engine/proofs'
-import { navigate } from '../../lib/router'
 import { formatShortDate, relativeDays } from '../../lib/dates'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button, ConceptBadgePill, SectionHead } from '../../components/ui/primitives'
+import { ListGroup, ListRow } from '../../components/ui/List'
 
 /**
  * One concept: the definition the route teaches, the mistake it prevents, the
@@ -70,10 +70,10 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
           title="Review it now"
           meta={concept.dueAt > 0 ? `due ${relativeDays(concept.dueAt)}` : 'not scheduled yet'}
         />
-        <p className="muted mb-2 text-[0.75rem]">
+        <p className="muted mb-2 text-[0.875rem]">
           Answer honestly. The schedule follows your answer, nothing else.
         </p>
-        <div className="grid gap-1.5 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-3">
           <Button variant="primary" onClick={() => answer('cold')}>
             Recalled
           </Button>
@@ -84,7 +84,7 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
             No idea
           </Button>
         </div>
-        <p className="faint mt-2 text-[0.75rem]">
+        <p className="footnote faint mt-2">
           {badge === 'new'
             ? 'A first honest recall schedules tomorrow’s review.'
             : scheduled
@@ -96,44 +96,34 @@ export function ConceptSheet({ conceptId, onClose }: { conceptId: string; onClos
       <section className="mt-4">
         <SectionHead title="Proof history" meta={`${concept.checks.length} recorded`} />
         {concept.checks.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2">
+          <div className="group group-pad flex items-center gap-2">
             <BookMarked size={13} className="flex-none text-t3" aria-hidden />
-            <p className="faint text-[0.75rem]">Not proved yet. The first review starts the record.</p>
+            <p className="footnote faint">Not proved yet. The first review starts the record.</p>
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <ListGroup label="Proof history">
             {[...concept.checks].reverse().map((check, index) => (
-              <div
+              <ListRow
                 key={`${check.at}-${index}`}
-                className="flex items-start justify-between gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-[0.75rem] font-medium">{proofLabel(check.outcome)}</p>
-                  <p className="faint num mt-0.5 text-[0.75rem]">{formatShortDate(check.at)}</p>
-                  {check.note ? <p className="muted mt-1 text-[0.75rem]">{check.note}</p> : null}
-                </div>
-              </div>
+                title={proofLabel(check.outcome)}
+                detail={check.note}
+                value={formatShortDate(check.at)}
+              />
             ))}
-          </div>
+          </ListGroup>
         )}
       </section>
 
       {week ? (
         <section className="mt-4">
           <SectionHead title="Where it lives" meta="The route" />
-          <button
-            type="button"
-            onClick={() => {
-              onClose()
-              navigate(`#/plan/${week.id}`)
-            }}
-            className="flex w-full items-center gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2 text-left transition hover:border-line-strong"
-          >
-            <span className="min-w-0 flex-1 truncate text-[0.75rem] font-medium">
-              Week {week.weekNumber}, {week.title}
-            </span>
-            <ArrowRight size={12} className="flex-none text-t3" aria-hidden />
-          </button>
+          <ListGroup label="Where it lives">
+            <ListRow
+              href={`#/plan/${week.id}`}
+              title={`Week ${week.weekNumber}: ${week.title}`}
+              chevron
+            />
+          </ListGroup>
         </section>
       ) : null}
 
@@ -166,7 +156,7 @@ function NoteEditor({
         rows={3}
         aria-label={`Note about ${term}`}
         placeholder="One line for future you"
-        className="w-full rounded-xl border border-line bg-s1 px-3 py-2 text-[0.875rem] outline-none placeholder:text-t3"
+        className="textarea"
       />
     </section>
   )

@@ -14,6 +14,7 @@ import type { Grade } from '../../engine/srs'
 import { relativeDays } from '../../lib/dates'
 import { cn } from '../../lib/utils'
 import { Badge, Button, EmptyState, ProgressBar, SectionHead } from '../../components/ui/primitives'
+import { ListGroup, ListRow } from '../../components/ui/List'
 
 type SessionMode = 'due' | 'new' | 'mixed'
 interface Session {
@@ -108,7 +109,7 @@ export function SrsPanel() {
     if (finished) {
       const total = session.ids.length
       return (
-        <div className="card card-pad">
+        <div className="group group-pad">
           <div className="mx-auto max-w-md py-6 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-good-soft text-good" aria-hidden>
               <CheckCircle2 size={24} />
@@ -152,7 +153,7 @@ export function SrsPanel() {
 
     if (!currentCard) {
       return (
-        <div className="card">
+        <div className="group">
           <EmptyState
             title="This card disappeared"
             description="It was removed from the deck while the session was open."
@@ -181,13 +182,13 @@ export function SrsPanel() {
         </div>
         <ProgressBar value={progress} className="mt-2" label="Session progress" />
 
-        <div className="card mt-3 flex min-h-[360px] flex-col p-4 sm:p-5">
+        <div className="group mt-3 flex min-h-[360px] flex-col group-pad">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone={currentCard.source === 'mistake' ? 'bad' : 'neutral'}>
               {currentCard.source === 'mistake' ? 'Mistake log' : 'Core concept'}
             </Badge>
             {week ? <span className="pill !py-0.5 !text-[0.75rem]">Week {week.weekNumber}</span> : null}
-            {node ? <span className="faint truncate text-[0.75rem]">· {node.term}</span> : null}
+            {node ? <span className="faint truncate text-[0.75rem]">{node.term}</span> : null}
             <span className="faint ml-auto text-[0.75rem]">{relativeDays(currentCard.dueAt)}</span>
           </div>
 
@@ -263,7 +264,7 @@ export function SrsPanel() {
   return (
     <div>
       <div className="grid items-start gap-2 lg:grid-cols-[1.35fr_1fr]">
-        <section className="card card-pad">
+        <section className="group group-pad">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="display text-[1.4rem] leading-tight font-medium">
@@ -317,7 +318,7 @@ export function SrsPanel() {
           ) : null}
         </section>
 
-        <section className="card card-pad">
+        <section className="group group-pad">
           <SectionHead title="The schedule" meta="Fixed ladder" />
           <div className="grid grid-cols-5 border-y border-line">
             {[1, 3, 6, 10, 7].map((days, index) => (
@@ -375,33 +376,24 @@ export function SrsPanel() {
           }
         />
         {due.length === 0 && fresh.length === 0 ? (
-          <EmptyState
-            compact
-            icon={<CheckCircle2 size={17} />}
-            title="Nothing to retrieve"
-            description="The schedule is clear. Add new cards or let the knowledge settle until tomorrow."
-          />
-        ) : (
-          <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
-            {[...due, ...fresh.slice(0, 6)].map((card) => (
-              <div key={card.id} className="rounded-xl border border-line bg-s1 p-2.5">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      card.dueAt === 0 ? 'bg-info' : 'bg-accent',
-                    )}
-                    aria-hidden
-                  />
-                  <span className="faint text-[0.75rem] tracking-wide">
-                    {card.dueAt === 0 ? 'New' : 'Due'}
-                  </span>
-                  <span className="faint ml-auto text-[0.75rem]">{relativeDays(card.dueAt)}</span>
-                </div>
-                <p className="mt-1 line-clamp-2 text-[0.75rem] font-medium">{card.front}</p>
-              </div>
-            ))}
+          <div className="group">
+            <EmptyState
+              compact
+              icon={<CheckCircle2 size={17} />}
+              title="Nothing to retrieve"
+              description="The schedule is clear. Add new cards or let the knowledge settle until tomorrow."
+            />
           </div>
+        ) : (
+          <ListGroup label="Today's queue">
+            {[...due, ...fresh.slice(0, 6)].map((card) => (
+              <ListRow
+                key={card.id}
+                title={card.front}
+                value={`${card.dueAt === 0 ? 'New' : 'Due'}, ${relativeDays(card.dueAt)}`}
+              />
+            ))}
+          </ListGroup>
         )}
       </section>
     </div>

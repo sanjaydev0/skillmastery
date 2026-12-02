@@ -105,7 +105,7 @@ export function ImportCardsSheet({ onClose }: { onClose: () => void }) {
       }
     >
       <form id="import-cards-form" onSubmit={submit} className="space-y-4">
-        <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft p-3">
+        <div className="flex items-start gap-2 rounded-[var(--radius-item)] bg-accent-soft p-3">
           <ClipboardPaste size={15} className="mt-0.5 flex-none text-accent" aria-hidden />
           <p className="text-[0.75rem] leading-relaxed text-t2">
             No network call is made. The prompt hub’s “Anki card generator” returns this exact shape. Cards go
@@ -132,7 +132,7 @@ export function ImportCardsSheet({ onClose }: { onClose: () => void }) {
           />
         </Field>
         {error ? <InlineError>{error}</InlineError> : null}
-        <div className="rounded-xl border border-line bg-s2 p-3">
+        <div className="rounded-[var(--radius-item)] bg-s2 p-3">
           <p className="meta mb-1.5">Contract</p>
           <pre className="overflow-x-auto font-mono text-[0.75rem] leading-relaxed text-t2">{`{
   "cards": [{

@@ -3,18 +3,21 @@ import { ArrowRight, CalendarCheck2 } from 'lucide-react'
 import { useActiveSubject, useAppStore } from '../../store/AppStore'
 import { dueCards } from '../../engine/srs'
 import { dueConcepts } from '../../engine/concepts'
+import { relativeDays } from '../../lib/dates'
 import { cn } from '../../lib/utils'
-import { Button, Tabs } from '../../components/ui/primitives'
+import { Button } from '../../components/ui/primitives'
+import { Segmented } from '../../components/ui/Segmented'
+import { ListGroup, ListRow } from '../../components/ui/List'
 import { SrsPanel } from './SrsPanel'
 import { DeckPanel } from './DeckPanel'
 import { PromptHub } from './PromptHub'
 import { ConceptSheet } from '../concepts/ConceptSheet'
 
-type RecallTab = 'study' | 'deck' | 'prompts'
+type RecallTab = 'queue' | 'deck' | 'prompts'
 
 export function RecallView({ quick }: { quick?: number } = {}) {
   const subject = useActiveSubject()
-  const [tab, setTab] = useState<RecallTab>('study')
+  const [tab, setTab] = useState<RecallTab>('queue')
   const [openConcept, setOpenConcept] = useState<string | null>(null)
   if (quick) return <QuickRecall count={quick} />
   const due = dueCards(subject.cards).length
@@ -25,23 +28,22 @@ export function RecallView({ quick }: { quick?: number } = {}) {
 
   return (
     <div>
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="h2">Practice</h2>
-          <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
-            The SRS queue, the Anki-compatible deck, and the prompt hub. Everything runs against local state.
-          </p>
-        </div>
-        <Tabs
-          items={[
-            { id: 'study', label: 'Study', count: due },
-            { id: 'deck', label: 'Deck', count: subject.cards.length },
-            { id: 'prompts', label: 'Prompts' },
-          ]}
-          value={tab}
-          onChange={(value) => setTab(value as RecallTab)}
-        />
-      </header>
+      <h2 className="h2">Practice</h2>
+      <p className="muted mt-2 max-w-[68ch] text-[0.875rem]">
+        The SRS queue, the Anki-compatible deck, and the prompt hub. Everything runs against local state.
+      </p>
+
+      <Segmented
+        className="mt-4"
+        label="Practice sections"
+        value={tab}
+        options={[
+          { value: 'queue', label: 'Queue' },
+          { value: 'deck', label: 'Deck' },
+          { value: 'prompts', label: 'Prompts' },
+        ]}
+        onChange={(value) => setTab(value as RecallTab)}
+      />
 
       <section className="ledger mt-4" aria-label="Practice totals">
         <RecallStat label="Due today" value={due + dueList.length} tone={due + dueList.length ? 'accent' : 'neutral'} />
@@ -51,63 +53,54 @@ export function RecallView({ quick }: { quick?: number } = {}) {
       </section>
 
       {dueList.length > 0 || dueCardList.length > 0 ? (
-        <section className="card mt-4 p-3.5" aria-labelledby="due-today-heading">
+        <section className="mt-6" aria-labelledby="due-today-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="due-today-heading" className="h2 flex items-center gap-2 text-[0.9375rem]">
-              <CalendarCheck2 size={15} className="text-accent" aria-hidden />
+            <h2 id="due-today-heading" className="h2 flex items-center gap-2">
+              <CalendarCheck2 size={16} className="text-accent" aria-hidden />
               Due today
             </h2>
-            <span className="faint text-[0.75rem]">
+            <span className="footnote faint">
               {dueList.length} concept{dueList.length === 1 ? '' : 's'}, {dueCardList.length} card
               {dueCardList.length === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="muted mt-1 text-[0.75rem]">
+          <p className="muted mt-1 text-[0.875rem]">
             These came back on the schedule your own answers set. Answer honestly; the next date follows.
           </p>
 
           {dueList.length > 0 ? (
-            <div className="mt-2.5 space-y-1.5">
+            <ListGroup className="mt-3" label="Due concepts">
               {dueList.slice(0, 8).map((concept) => (
-                <div
+                <ListRow
                   key={concept.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-line bg-s1 px-2.5 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-[0.75rem] font-medium">{concept.term}</p>
-                    <p className="faint text-[0.75rem]">Week {concept.weekNumber} concept</p>
-                  </div>
-                  <Button size="sm" variant="soft" onClick={() => setOpenConcept(concept.id)}>
-                    Review
-                  </Button>
-                </div>
+                  title={concept.term}
+                  detail={`Week ${concept.weekNumber} concept`}
+                  onClick={() => setOpenConcept(concept.id)}
+                  chevron
+                />
               ))}
-            </div>
-          ) : null}
-
-          {dueCardList.length > 0 && dueList.length > 0 ? (
-            <div className="mt-3 border-t border-line pt-2">
-              <p className="meta">Cards</p>
-            </div>
+            </ListGroup>
           ) : null}
 
           {dueCardList.length > 0 ? (
-            <div className="mt-1.5 space-y-1">
-              {dueCardList.slice(0, 5).map((card) => (
-                <p key={card.id} className="truncate text-[0.75rem] text-t2">
-                  {card.front}
-                </p>
-              ))}
-              <button type="button" className="link text-[0.75rem]" onClick={() => setTab('study')}>
-                Open the card queue <ArrowRight size={11} className="inline" aria-hidden />
-              </button>
+            <div className="mt-4">
+              <p className="meta">Cards</p>
+              <ListGroup className="mt-2" label="Due cards">
+                {dueCardList.slice(0, 5).map((card) => (
+                  <ListRow key={card.id} title={card.front} value={relativeDays(card.dueAt)} />
+                ))}
+              </ListGroup>
+              <Button variant="ghost" size="sm" className="mt-2" onClick={() => setTab('queue')}>
+                Open the card queue
+                <ArrowRight size={12} aria-hidden />
+              </Button>
             </div>
           ) : null}
         </section>
       ) : null}
 
-      <div className="mt-4">
-        {tab === 'study' ? <SrsPanel /> : null}
+      <div className="mt-6">
+        {tab === 'queue' ? <SrsPanel /> : null}
         {tab === 'deck' ? <DeckPanel /> : null}
         {tab === 'prompts' ? <PromptHub /> : null}
       </div>
@@ -161,11 +154,11 @@ function QuickRecall({ count }: { count: number }) {
             The queue is clear. Open Practice to add a card or read the deck.
           </p>
         </header>
-        <section className="card mt-4 p-4">
+        <div className="group group-pad mt-4">
           <a className="link text-[0.875rem]" href="#/practice">
             Back to Practice
           </a>
-        </section>
+        </div>
       </div>
     )
   }
@@ -180,11 +173,11 @@ function QuickRecall({ count }: { count: number }) {
             You reviewed {deck.length} card{deck.length === 1 ? '' : 's'}. The next review dates are set.
           </p>
         </header>
-        <section className="card mt-4 p-4">
+        <div className="group group-pad mt-4">
           <a className="link text-[0.875rem]" href="#/practice">
             Back to Practice
           </a>
-        </section>
+        </div>
       </div>
     )
   }
@@ -204,7 +197,7 @@ function QuickRecall({ count }: { count: number }) {
           Card {index + 1} of {deck.length}. Answer from memory, then reveal.
         </p>
       </header>
-      <section className="card mt-4 p-4" aria-live="polite">
+      <section className="group group-pad mt-4" aria-live="polite">
         <p className="display text-[1.3rem] leading-snug font-medium">{card.front}</p>
         {shown ? <p className="muted mt-3 text-[1rem] leading-relaxed">{card.back}</p> : null}
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -222,7 +215,7 @@ function QuickRecall({ count }: { count: number }) {
               Show answer
             </Button>
           )}
-          <a className="link ml-auto text-[0.75rem]" href="#/practice">
+          <a className="link ml-auto text-[0.8125rem]" href="#/practice">
             Leave
           </a>
         </div>
