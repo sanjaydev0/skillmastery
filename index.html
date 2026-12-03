@@ -16,16 +16,20 @@
     <meta name="application-name" content="SkillMastery" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="description" content="SkillMastery — an offline-first control centre for a 24-week Dart, Flutter and UI/UX course, with honest estimates, proof-based mastery and spaced recall." />
-    <meta name="robots" content="index,follow" />
+    <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large" />
     <link rel="canonical" href="https://skillmastery-jay.vercel.app/" />
+    <link rel="sitemap" type="application/xml" href="./sitemap.xml" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SkillMastery" />
     <meta property="og:title" content="SkillMastery — Learning Programme" />
     <meta property="og:description" content="A self-paced 24-week Dart, Flutter and UI/UX route with honest time ranges, proof-based mastery and spaced recall. No account, no tracking." />
     <meta property="og:url" content="https://skillmastery-jay.vercel.app/" />
+    <meta property="og:image" content="https://skillmastery-jay.vercel.app/icon-512.png" />
+    <meta property="og:image:alt" content="The SkillMastery app icon" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="SkillMastery — Learning Programme" />
     <meta name="twitter:description" content="A self-paced 24-week Dart, Flutter and UI/UX route with honest time ranges, proof-based mastery and spaced recall. No account, no tracking." />
+    <meta name="twitter:image" content="https://skillmastery-jay.vercel.app/icon-512.png" />
     <title>SkillMastery — Learning Programme</title>
     <script>
       // Theme boot before paint. Mirrors the prefs kept in IndexedDB.
@@ -67,6 +71,61 @@
   <body>
     <div id="root"></div>
     <div id="boot"><div><div class="mark">S</div>Opening your programme…</div></div>
+    <noscript>
+      <style>
+        #boot { display: none; }
+        html, body { margin: 0; background: #f2f2f7; }
+        #nojs {
+          max-width: 46rem;
+          margin: 0 auto;
+          padding: 32px 20px 64px;
+          background: #f2f2f7;
+          color: #1c1c1e;
+          min-height: 100vh;
+          font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+        }
+        #nojs h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; }
+        #nojs h2 { font-size: 19px; line-height: 1.3; margin: 28px 0 8px; }
+        #nojs p, #nojs li { margin: 0 0 10px; }
+        #nojs ul { padding-left: 20px; }
+        #nojs a { color: #007aff; }
+        @media (prefers-color-scheme: dark) {
+          html, body, #nojs { background: #000000; color: #f2f2f7; }
+          #nojs a { color: #0a84ff; }
+        }
+      </style>
+      <main id="nojs">
+        <h1>SkillMastery</h1>
+        <p>
+          SkillMastery is an offline-first learning programme for adults: a self-paced 24-week course in
+          Dart, Flutter and UI/UX design, with honest time ranges, proof-based mastery and spaced recall.
+          The interactive screens need JavaScript. This overview describes what the app contains so a
+          reader or a crawler can still follow it.
+        </p>
+        <h2>The six screens</h2>
+        <ul>
+          <li><strong>Today</strong> shows the current lesson, a session that fits the time you chose, and today's evidence.</li>
+          <li><strong>Course</strong> shows the 24-week route, week pages, prerequisites and checkpoints.</li>
+          <li><strong>Review</strong> holds the concept index, closed-book proofs, spaced cards and prompt skills.</li>
+          <li><strong>Library</strong> collects curated resources and the shared reading canon.</li>
+          <li><strong>Progress</strong> reports derived marks, honest time ranges and backups.</li>
+          <li><strong>Help</strong> explains setup, offline limits and how mastery is decided.</li>
+        </ul>
+        <h2>How mastery works</h2>
+        <p>
+          Build work proves, Explore work prepares. A week is mastered only when every build task is
+          checked and four checkpoint questions are answered honestly. Estimates are ranges, never
+          tracked minutes, and only a cold closed-book answer advances a concept's review ladder.
+        </p>
+        <h2>Read more</h2>
+        <p>
+          The full course outline is published as <a href="./llms-full.md">llms-full.md</a>, with a
+          shorter summary in <a href="./llms.txt">llms.txt</a> and a machine-readable index in
+          <a href="./sitemap.xml">sitemap.xml</a>.
+        </p>
+        <p>No account, no analytics and no tracking. Progress stays on your own device.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

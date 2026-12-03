@@ -273,7 +273,7 @@ When adding a view, update the router, the shell navigation, the command palette
 14. **Local preview port.** `npm run preview` uses `4173`; the dev server uses `5173`. Do not confuse them when testing the service worker.
 15. **Two different “weeks”.** The learner's course week and the course's Week 17 release-signing lesson are not the same thing. Do not hard-code calendar dates.
 16. **The AI key is not data.** It lives in localStorage under `skillmastery:ai-key`. Never put it in `AppData`, a seed, a test fixture, a screenshot or an export; never log it in the proxy.
-17. **`/api/chat` must stay outside the SPA rewrite.** A rewrite of `/(.*)` makes the function unreachable. Keep `/((?!api/).*)` and test the 401 after every deployment.
+17. **`/api/chat` must stay outside the SPA rewrite.** A rewrite of `/(.*)` makes the function unreachable. Keep the exclusion regex in `vercel.json` (`/((?!api/|robots\.txt|sitemap\.xml|llms\.txt|llms-full\.md|assets/|.*\..*).*)`), which also keeps crawler files and static assets on the filesystem, and test the 401 after every deployment.
 18. **AnkiDroid takes TSV/CSV, not JSON.** JSON is only for re-importing generated cards into SkillMastery. Help and empty states must keep that distinction.
 19. **A Firestore rule cannot measure bytes.** `request.resource.data.size()` counts top-level fields, not payload size. The 1 MB document limit is enforced by splitting documents and by a client-side cap, never by a rule such as `size() <= 50`.
 20. **Sync merges; it never replaces.** A pulled payload goes through `migrateAppData` and `mergeAppData` before it reaches the store. Applying a remote snapshot directly can erase a check made on the other device.

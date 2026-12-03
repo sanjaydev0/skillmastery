@@ -127,35 +127,19 @@ function llmsFull(outline: CourseOutline, options: AgentFileOptions): string {
   return body.join('\n')
 }
 
+/**
+ * The root crawl policy. Two groups only: the named Google agent that controls
+ * use of this content by Gemini and Vertex, and the wildcard that covers every
+ * other search and assistant crawler. Both allow everything — there is no
+ * private path on a static host, and nothing here should be opted out of.
+ */
 function robots(): string {
   return [
-    '# SkillMastery is a public single-page app. Nothing here is private.',
-    'User-agent: *',
-    'Allow: /',
-    '',
-    '# Named agents, allowed explicitly so a policy change upstream cannot silently lock them out.',
-    'User-agent: GPTBot',
-    'Allow: /',
-    '',
-    'User-agent: OAI-SearchBot',
-    'Allow: /',
-    '',
-    'User-agent: ClaudeBot',
-    'Allow: /',
-    '',
-    'User-agent: Claude-User',
-    'Allow: /',
-    '',
-    'User-agent: PerplexityBot',
-    'Allow: /',
-    '',
     'User-agent: Google-Extended',
     'Allow: /',
     '',
-    'User-agent: Applebot-Extended',
+    'User-agent: *',
     'Allow: /',
-    '',
-    '# Markdown summary for language models: /llms.txt (full outline at /llms-full.md)',
     '',
   ].join('\n')
 }

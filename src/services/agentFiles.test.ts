@@ -57,12 +57,13 @@ describe('agent files', () => {
     expect((course!.hasPart as unknown[]).length).toBe(COURSE_OUTLINE.weeks.length)
   })
 
-  it('allows named crawlers and points at the markdown summary', () => {
+  it('allows every crawler, including Google-Extended', () => {
     const robots = file('robots.txt')
-    for (const agent of ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended']) {
-      expect(robots).toContain(agent)
-    }
-    expect(robots).toContain('/llms.txt')
+    expect(robots).toBe('User-agent: Google-Extended\nAllow: /\n\nUser-agent: *\nAllow: /\n')
+    expect(robots).not.toMatch(/Disallow|noindex|nofollow|nosnippet/i)
+
+    const entry = buildAgentFiles(COURSE_OUTLINE, options).find((file) => file.path === 'robots.txt')
+    expect(entry?.type).toBe('text/plain; charset=utf-8')
     expect(file('sitemap.xml')).toContain(`<loc>${options.origin}/</loc>`)
   })
 })
