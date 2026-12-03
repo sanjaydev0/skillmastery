@@ -100,7 +100,7 @@ Export a JSON backup before clearing browser storage or changing devices. There 
 
 ## Optional cloud sync (Firebase Spark)
 
-The app works with no account. Sync is opt-in in **Settings → Cloud sync** and uses the free Firebase Spark plan: Google sign-in plus two small Firestore document shapes. There is no server code and no billing account.
+The app works with no account. Sync is opt-in in **Settings → Cloud sync** and uses the free Firebase Spark plan: Google sign-in plus one small Firestore document per local shard, kept under the 1 MiB limit by splitting and hashing. There is no server code and no billing account.
 
 1. Create a Firebase project on the Spark plan.
 2. Enable **Authentication → Google** and add `skillmastery-jay.vercel.app` and `localhost` as authorized domains.

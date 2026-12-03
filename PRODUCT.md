@@ -97,8 +97,8 @@ copy a course written into the same local model as the learner's evidence.
 - AI generation is one request per week, on demand, with an explicit preview and
   cancel. It requires at least one Build task, never generates Week 1, and must pass
   `checkDayPlans()` before it can be saved.
-- Schema v10. Migrations preserve checks, notes, estimates, day cards, Explore
-  sessions and old checkpoint mastery.
+- Schema v14, sharded storage and sync. Migrations preserve checks, notes, estimates,
+  day cards, Explore sessions, practice loops and old checkpoint mastery.
 - No account requirement, telemetry, background daemons or runtime curriculum fetch.
   The only server-side surface is `/api/chat`. Optional cloud sync merges progress;
   signing out leaves the local app untouched.
@@ -106,9 +106,8 @@ copy a course written into the same local model as the learner's evidence.
 ## Brand Commitments
 
 - The name is SkillMastery.
-- The Learning Programme: a mineral page, near-white work surfaces, deep petrol
-  chrome and one marigold action accent. Atkinson Hyperlegible Next for interface and
-  titles; Source Serif 4 for long-form reading.
+- The Learning Programme: opaque grouped content on an iOS canvas, opaque floating
+  chrome, one system typeface and one blue accent. No glass, gradients or blurs.
 - The voice is calm, plain and specific. It speaks to one learner, uses “you”, and
   prefers a full stop to an exclamation mark.
 - No hype, no fake urgency, no streak guilt, no “journey” language, no timers and no

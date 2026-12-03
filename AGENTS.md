@@ -162,7 +162,7 @@ Rules:
 - **Documents.** One Firestore document per local shard: `users/{uid}/meta/core` (`sm:meta`), `users/{uid}/meta/trash` (`sm:trash`), `users/{uid}/tracks/{trackId}`, `users/{uid}/loops/{trackId}`, `users/{uid}/recall/{trackId}`, `users/{uid}/dayCards/{weekId}`, plus cold history in `users/{uid}/loopArchive/{trackId}-{YYYY}`. Each carries `id`, `payload` (the serialised shard), `hash`, `version`, `updatedAt` and `deviceId`. `src/services/syncShards.ts` is the only place that knows the local-to-remote mapping.
 - **Manifest.** `users/{uid}/meta/manifest` is a map of shard key to `{ version, updatedAt, hash }` and is always written with `merge`, so two devices never erase each other's entries. `legacyMigratedAt` records that the pre-v11 layout has been imported.
 - **One read decides the work.** A sync reads the manifest, compares hashes, fetches only shards whose hash differs, and pushes only shards whose hash differs. Hash equality, not timestamps: a wrong clock cannot lose a check, and two devices that already agree do nothing. A remote shard whose hash does not match its manifest entry is ignored, never merged.
-- **Size.** Firestore caps a document at 1 MiB and rules cannot measure bytes, so `SHARD_LIMIT_BYTES` (750 KB) refuses an oversized push with a plain message. Cold loop history is meant to roll into `loopArchive` once Practice Loops ship.
+- **Size.** Firestore caps a document at 1 MiB and rules cannot measure bytes, so `SHARD_LIMIT_BYTES` (750 KB) refuses the push. A loops shard over the limit rolls cold history into `loopArchive/{trackId}-{year}` inside the same batch, then trims the local copy once the commit lands.
 - **Merge, never replace.** `mergeAppData` in `src/services/syncMerge.ts` is monotonic: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps the higher review count, reading progress keeps the higher chapter, a week in `trash` is not resurrected, and a track with a newer `deleted` tombstone is not resurrected either. `trackTombstones` records delete and restore intent as `{ at, deleted }`; the newest intent wins, a tie keeps the deletion. Explore sessions merge by id, then resets apply. Device-local planner, theme, journey and prompt edits never travel.
 - **Secret boundary.** The Velona key is not in AppData, so it cannot be pushed. Firebase config is public client data; access control lives in `firestore.rules`.
 - **No server.** Sync talks to Firestore directly from the browser. Do not add a Vercel route, background sync or polling.
@@ -304,14 +304,19 @@ When adding a view, update the router, the shell navigation, the command palette
 | 4 | Authored Weeks 1–2, 24-week blueprint, Vercel-only hosting | Shipped |
 | — | Board-and-paper design pass, later replaced by The Learning Programme | Shipped (`53e8cab`) |
 | 5 | Help expansion, resource library, AI proxy + prompt runner, legibility | Shipped |
-| 6 | Self-paced course: Build/Explore mastery, session composer, day cards, generation, prerequisites, marks, trash | Built |
-| — | Record book: concept index, daily proof, four-question checkpoint, review note, Markdown record | Built |
-| — | Self-paced learning: schema v10, Build/Explore mastery, session composer, Explore sessions, scoped resets, prerequisites | Built |
-| — | The Learning Programme: mobile shell, local fonts, marigold/petrol tokens, responsive screens | Built |
+| 6 | Self-paced course: Build/Explore mastery, session composer, day cards, generation, prerequisites, marks, trash | Shipped |
+| — | Record book: concept index, daily proof, four-question checkpoint, review note, Markdown record | Shipped |
+| — | Self-paced learning: schema v10, Build/Explore mastery, session composer, Explore sessions, scoped resets, prerequisites | Shipped |
+| — | The Learning Programme: mobile shell, opaque iOS chrome, system type, responsive screens | Shipped |
+| — | Schema v11: sharded IndexedDB, real quota reporting, last-known-good recovery | Shipped |
+| — | Schema v12: sharded Firestore sync driven by a manifest and content hashes, track tombstones | Shipped |
+| — | Schema v13: Practice Loops with one-tap ratings, a 7-day rhythm and a bounded log | Shipped |
+| — | Schema v14: track lifecycle (archive, reset, delete), Add Skill in three paths, four destinations | Shipped |
 | 7 | Android/AnkiDroid companion and exact device setup | Later |
 | — | Release signing and store delivery | Course content, Week 17; not app infrastructure |
+| — | Remove the pre-v11 `state/core` and `dayPlans` Firestore rules after the migration has run on a signed-in account | Later |
 
-Phase 5 must not add a backend account, cloud sync, or background daemon. The only server-side surface is the stateless AI proxy.
+No background daemon and no background sync. The only server-side surface is the stateless AI proxy; optional cloud sync talks to Firestore directly from the browser.
 
 ---
 
