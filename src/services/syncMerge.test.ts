@@ -269,4 +269,41 @@ describe('cloud sync merge', () => {
     expect(merged.bugLog['2026-11-26']).toBe('local fix')
     expect(merged.bugLog['2026-11-25']).toBe('older fix')
   })
+
+  it('does not resurrect a track deleted on this device', () => {
+    const local = seed()
+    const remote = seed()
+    const id = local.subjects[0]!.id
+    local.subjects = []
+    local.trackTombstones = { [id]: { at: 100, deleted: true } }
+
+    const merged = mergeAppData(local, remote)
+    expect(merged.subjects.some((subject) => subject.id === id)).toBe(false)
+    expect(merged.trackTombstones[id]).toEqual({ at: 100, deleted: true })
+  })
+
+  it('does not resurrect a track deleted on the other device', () => {
+    const local = seed()
+    const remote = seed()
+    const id = local.subjects[0]!.id
+    remote.subjects = []
+    remote.trackTombstones = { [id]: { at: 100, deleted: true } }
+
+    const merged = mergeAppData(local, remote)
+    expect(merged.subjects.some((subject) => subject.id === id)).toBe(false)
+  })
+
+  it('brings a track back after a deliberate newer restore', () => {
+    const local = seed()
+    const remote = seed()
+    const id = local.subjects[0]!.id
+    remote.subjects = []
+    remote.trackTombstones = { [id]: { at: 100, deleted: true } }
+    local.trackTombstones = { [id]: { at: 200, deleted: false } }
+
+    const merged = mergeAppData(local, remote)
+    expect(merged.subjects.some((subject) => subject.id === id)).toBe(true)
+    expect(merged.trackTombstones[id]).toEqual({ at: 200, deleted: false })
+    expect(merged.activeSubjectId).toBe(id)
+  })
 })

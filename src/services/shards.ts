@@ -75,6 +75,7 @@ export function shardInputs(data: AppData): ShardInputs {
     planner: data.planner,
     promptOverrides: data.promptOverrides,
     journey: data.journey,
+    trackTombstones: data.trackTombstones,
     trackIds,
   }
 
@@ -97,6 +98,7 @@ export function shardInputs(data: AppData): ShardInputs {
         data.planner,
         data.promptOverrides,
         data.journey,
+        data.trackTombstones,
         trackIds.join('|'),
       ],
       value: () => meta,

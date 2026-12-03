@@ -22,6 +22,7 @@ import type {
   ResourceStatus,
   Subject,
   Theme,
+  TrackTombstone,
   TrashEntry,
   Week,
   Weekday,
@@ -34,6 +35,7 @@ import { addProgressReset, applyProgressResets } from '../engine/resets'
 import { nextProofStep, proofDueAt, PROOF_INTERVALS } from '../engine/proofs'
 import { gradeCard } from '../engine/srs'
 import type { Grade } from '../engine/srs'
+import { deletedTrackIds, mergeTrackTombstones } from '../engine/tombstones'
 import { recordAttempt } from '../engine/mastery'
 import { estimateForMinutes } from '../engine/estimates'
 import { seedBook } from '../data/seedHelpers'
@@ -157,6 +159,14 @@ const now = () => Date.now()
 
 function activeSubjectOf(state: AppData): Subject | undefined {
   return state.subjects.find((subject) => subject.id === state.activeSubjectId) ?? state.subjects[0]
+}
+
+/**
+ * The deletion or restoration timestamp must move forward even when two actions
+ * land in the same millisecond, or a merge would keep the older intent.
+ */
+function nextTombstone(previous: TrackTombstone | undefined, deleted: boolean): TrackTombstone {
+  return { at: Math.max(now(), (previous?.at ?? 0) + 1), deleted }
 }
 
 function patchSubject(state: AppData, updater: (subject: Subject) => Subject, timestamp: number): Partial<AppData> {
@@ -427,6 +437,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       subjects,
       activeSubjectId: state.activeSubjectId === subjectId ? subjects[0]!.id : state.activeSubjectId,
       trash: [entry, ...state.trash].slice(0, TRASH_LIMIT),
+      // The tombstone outlives the trash entry, so a sync never brings the
+      // track back and a permanent purge stays permanent.
+      trackTombstones: {
+        ...state.trackTombstones,
+        [subjectId]: nextTombstone(state.trackTombstones[subjectId], true),
+      },
       updatedAt: now(),
     })
     return { ok: true, message: `“${subject.shortName}” moved to trash.` }
@@ -487,6 +503,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       set({
         subjects: [...state.subjects, subject],
         trash: state.trash.filter((candidate) => candidate.id !== entryId),
+        // A restore is a newer intent than the deletion, so a merge keeps it.
+        trackTombstones: {
+          ...state.trackTombstones,
+          [subject.id]: nextTombstone(state.trackTombstones[subject.id], false),
+        },
         updatedAt: now(),
       })
       return { ok: true, message: `"${entry.label}" restored.` }
@@ -1090,8 +1111,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const state = get()
     if (mode === 'replace') {
       const { data: refreshed } = refreshSeedContent(incoming)
+      const tombstones = mergeTrackTombstones(state.trackTombstones, refreshed.trackTombstones)
+      const blocked = deletedTrackIds(tombstones)
       set({
         ...refreshed,
+        subjects: refreshed.subjects.filter((subject) => !blocked.has(subject.id)),
         hydrated: true,
         activeSubjectId: refreshed.subjects.some((subject) => subject.id === state.activeSubjectId)
           ? state.activeSubjectId
@@ -1099,11 +1123,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         prefs: { ...refreshed.prefs, theme: state.prefs.theme },
         // The session suggestion belongs to this device, not to the imported file.
         planner: { ...state.planner },
+        trackTombstones: tombstones,
       })
       return
     }
+    const tombstones = mergeTrackTombstones(state.trackTombstones, incoming.trackTombstones)
+    const blocked = deletedTrackIds(tombstones)
     const subjects = [...state.subjects]
     for (const incomingSubject of incoming.subjects) {
+      if (blocked.has(incomingSubject.id)) continue
       const index = subjects.findIndex((subject) => subject.id === incomingSubject.id)
       if (index >= 0) subjects[index] = incomingSubject
       else subjects.push(incomingSubject)
@@ -1133,6 +1161,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       },
       // Local prompt edits win a merge; an incoming file only fills gaps.
       promptOverrides: { ...incoming.promptOverrides, ...state.promptOverrides },
+      trackTombstones: tombstones,
       seedVersion: Math.max(state.seedVersion, incoming.seedVersion),
       updatedAt: now(),
     })
@@ -1415,6 +1444,7 @@ export function getStoredAppData(): AppData {
     journey: state.journey,
     dayPlans: state.dayPlans,
     trash: state.trash,
+    trackTombstones: state.trackTombstones,
   }
 }
 

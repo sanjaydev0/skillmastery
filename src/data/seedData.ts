@@ -37,5 +37,6 @@ export function createSeedData(): AppData {
     journey: { ...DEFAULT_JOURNEY, pauses: [] },
     dayPlans: clone(authoredDayPlans()),
     trash: [],
+    trackTombstones: {},
   }
 }

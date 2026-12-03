@@ -5,11 +5,14 @@
  */
 
 /**
- * v11 shards persistence: one document became one shard per track, recall
+ * v11 sharded persistence: one document became one shard per track, recall
  * ledger and week of day cards. The `AppData` shape did not change, so a v10
  * backup imports untouched.
+ *
+ * v12 adds `trackTombstones`, so a deleted track stays deleted across a sync
+ * and a deliberate restore is not undone by an older copy.
  */
-export const SCHEMA_VERSION = 11
+export const SCHEMA_VERSION = 12
 export const SEED_VERSION = 13
 
 /** A prompt skill is edited text, not a document. Keep it well under the AI cap. */
@@ -409,6 +412,16 @@ export interface Overrides {
   weeks: Record<string, number>
 }
 
+/**
+ * The last deletion or restoration intent for a track. The newest `at` wins, so
+ * a merge never resurrects a deleted track, and a deliberate restore is not
+ * undone by a device that still holds the tombstone.
+ */
+export interface TrackTombstone {
+  at: number
+  deleted: boolean
+}
+
 export interface AppData {
   schemaVersion: number
   seedVersion: number
@@ -432,6 +445,8 @@ export interface AppData {
   dayPlans: Record<string, DayPlan[]>
   /** Recently deleted content, restorable, newest first. */
   trash: TrashEntry[]
+  /** Delete and restore intent per track id, so a sync cannot resurrect one. */
+  trackTombstones: Record<string, TrackTombstone>
 }
 
 export interface RhythmItem {

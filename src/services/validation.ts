@@ -296,6 +296,11 @@ const overridesSchema = z.object({
   weeks: z.record(z.string(), z.number()).default({}),
 })
 
+const trackTombstoneSchema = z.object({
+  at: z.number(),
+  deleted: z.boolean(),
+})
+
 /**
  * Legacy capacity is accepted so old backups still open, then deliberately
  * dropped by `normalisePlanner()`. Only the session suggestion remains.
@@ -395,6 +400,7 @@ export const appDataSchema = z.object({
   journey: journeySchema.default(() => ({ ...DEFAULT_JOURNEY, pauses: [] })),
   dayPlans: z.record(z.string(), z.array(dayPlanSchema)).default({}),
   trash: z.array(z.union([trashEntrySchema, legacyTrashEntrySchema])).default([]),
+  trackTombstones: z.record(z.string(), trackTombstoneSchema).default({}),
 })
 
 export interface ParsedBackup {
@@ -417,7 +423,14 @@ export function parseBackupJson(raw: string): ParsedBackup {
  */
 export type MigratableAppData = Omit<
   AppData,
-  'planner' | 'promptOverrides' | 'journey' | 'dayPlans' | 'trash' | 'subjects' | 'bugLog'
+  | 'planner'
+  | 'promptOverrides'
+  | 'journey'
+  | 'dayPlans'
+  | 'trash'
+  | 'subjects'
+  | 'bugLog'
+  | 'trackTombstones'
 > & {
   /**
    * Pre-v6 payloads carry no concepts or day proofs and may still carry the v5
@@ -444,6 +457,8 @@ export type MigratableAppData = Omit<
   dayPlans?: AppData['dayPlans']
   /** v5 trash could hold a node entry; the migration drops it. */
   trash?: Array<TrashEntry | { kind: 'node' }>
+  /** v11 predates track tombstones; older payloads simply start empty. */
+  trackTombstones?: AppData['trackTombstones']
 }
 
 function sessionAllowance(value: number | undefined): SessionAllowance {
@@ -650,6 +665,9 @@ export function migrateAppData(input: MigratableAppData): AppData {
   // Schema v8: a one-line bug log, keyed by local date. Older payloads simply
   // start empty rather than being rejected.
   const bugLog = input.bugLog ?? {}
+  // Schema v12: a deleted track records its intent here, so a sync cannot
+  // resurrect it. A v11 payload starts with no tombstones.
+  const trackTombstones = input.trackTombstones ?? {}
   // The v6 concept/gate conversion must only run for pre-v6 payloads. Bumping
   // the schema version must not re-run an older step against newer data.
   const legacyV6 = input.schemaVersion < 6
@@ -681,7 +699,17 @@ export function migrateAppData(input: MigratableAppData): AppData {
     })
 
   if (input.schemaVersion >= SCHEMA_VERSION) {
-    return { ...input, subjects, planner, promptOverrides, journey, dayPlans, trash, bugLog }
+    return {
+      ...input,
+      subjects,
+      planner,
+      promptOverrides,
+      journey,
+      dayPlans,
+      trash,
+      bugLog,
+      trackTombstones,
+    }
   }
 
   return {
@@ -693,6 +721,7 @@ export function migrateAppData(input: MigratableAppData): AppData {
     dayPlans,
     trash,
     bugLog,
+    trackTombstones,
     subjects,
   }
 }

@@ -1,11 +1,25 @@
 import type { Auth, User } from 'firebase/auth'
 import type { Firestore } from 'firebase/firestore'
-import type { AppData } from '../types/schema'
+import type { AppData, DayPlan } from '../types/schema'
 import type { MigratableAppData } from './validation'
 import { getStoredAppData, useAppStore } from '../store/AppStore'
 import { useSyncStore } from '../store/syncStore'
-import { mergeAppData, splitForCloud } from './syncMerge'
-import { migrateAppData } from './validation'
+import { mergeAppData } from './syncMerge'
+import { appDataSchema, migrateAppData } from './validation'
+import {
+  assembleAppData,
+  hashShard,
+  shardInputs,
+  type ShardEntry,
+  type ShardManifest,
+} from './shards'
+import {
+  SHARD_LIMIT_BYTES,
+  byteSize,
+  diffShards,
+  isSafeShardKey,
+  remotePathForShard,
+} from './syncShards'
 
 /**
  * Optional cloud sync. The app is fully local until the learner signs in, and
@@ -24,8 +38,6 @@ const config = {
 
 const DEVICE_KEY = 'skillmastery:device-id'
 const PENDING_KEY = 'skillmastery:auth-pending'
-const CORE_LIMIT_BYTES = 900_000
-const WEEK_LIMIT_BYTES = 700_000
 const PUSH_DEBOUNCE_MS = 4_000
 
 export function cloudConfigured(): boolean {
@@ -231,25 +243,121 @@ export async function signOutOfCloud(): Promise<void> {
   await authMod.signOut(auth)
 }
 
-async function pullRemote(): Promise<AppData | null> {
-  if (!db || !uid) return null
-  const firestore = await import('firebase/firestore')
-  const coreSnap = await firestore.getDoc(firestore.doc(db, 'users', uid, 'state', 'core'))
+interface LocalShard {
+  id: string
+  payload: string
+  hash: string
+  bytes: number
+}
+
+/** Materialise every shard once, so a sync serialises each payload at most once. */
+function localShards(data: AppData): Map<string, LocalShard> {
+  const shards = new Map<string, LocalShard>()
+  for (const [id, input] of Object.entries(shardInputs(data))) {
+    if (!isSafeShardKey(id)) continue
+    const payload = JSON.stringify(input.value())
+    shards.set(id, { id, payload, hash: hashShard(payload), bytes: byteSize(payload) })
+  }
+  return shards
+}
+
+function localHashes(shards: Map<string, LocalShard>): Map<string, string> {
+  return new Map([...shards.values()].map((shard) => [shard.id, shard.hash]))
+}
+
+type FirestoreModule = typeof import('firebase/firestore')
+
+/**
+ * The pre-v11 cloud layout: one core document plus one document per week. Read
+ * once, merged like any other remote copy, then replaced by shards on the next
+ * push. The old documents are deliberately left in place for one release.
+ */
+async function pullLegacy(
+  firestore: FirestoreModule,
+  database: Firestore,
+  user: string,
+): Promise<AppData | null> {
+  const coreSnap = await firestore.getDoc(
+    firestore.doc(database, 'users', user, 'state', 'core'),
+  )
   if (!coreSnap.exists()) return null
 
   const plans: AppData['dayPlans'] = {}
   const plansSnap = await firestore.getDocs(
-    firestore.collection(db, 'users', uid, 'dayPlans'),
+    firestore.collection(database, 'users', user, 'dayPlans'),
   )
   plansSnap.forEach((entry) => {
     const value = entry.data() as { weekId?: string; days?: unknown }
     if (value.weekId && Array.isArray(value.days)) {
-      plans[value.weekId] = value.days as AppData['dayPlans'][string]
+      plans[value.weekId] = value.days as DayPlan[]
     }
   })
 
   const candidate = { ...coreSnap.data(), dayPlans: plans } as unknown as MigratableAppData
   return migrateAppData(candidate)
+}
+
+async function pullRemote(): Promise<AppData | null> {
+  if (!db || !uid) return null
+  const database = db
+  const user = uid
+  const firestore = await import('firebase/firestore')
+
+  const manifestSnap = await firestore.getDoc(
+    firestore.doc(database, 'users', user, 'meta', 'manifest'),
+  )
+  const manifest = (manifestSnap.exists()
+    ? manifestSnap.data()
+    : {}) as ShardManifest & { legacyMigratedAt?: number }
+
+  // Nothing has ever been pushed to the sharded layout on this account.
+  if (!manifestSnap.exists() || typeof manifest.legacyMigratedAt !== 'number') {
+    const legacy = await pullLegacy(firestore, database, user)
+    if (legacy) return legacy
+  }
+
+  const shards = localShards(getStoredAppData())
+  const { pull } = diffShards(localHashes(shards), manifest)
+  if (pull.length === 0) return null
+
+  // Start from the local copy: a shard whose hash matches is identical remotely,
+  // so there is no reason to fetch it.
+  const values: Record<string, unknown> = {}
+  for (const shard of shards.values()) {
+    try {
+      values[shard.id] = JSON.parse(shard.payload)
+    } catch {
+      return null
+    }
+  }
+
+  await Promise.all(
+    pull.map(async (id) => {
+      const path = remotePathForShard(id)
+      if (!path) return
+      const snap = await firestore.getDoc(
+        firestore.doc(database, 'users', user, path.collection, path.doc),
+      )
+      if (!snap.exists()) return
+      const payload = (snap.data() as { payload?: unknown }).payload
+      if (typeof payload !== 'string') return
+      // A torn or foreign write is ignored, never merged.
+      if (manifest[id]?.hash && manifest[id]!.hash !== hashShard(payload)) return
+      try {
+        values[id] = JSON.parse(payload)
+      } catch {
+        // Leave the local shard in place; the next push repairs the remote copy.
+      }
+    }),
+  )
+
+  const assembled = assembleAppData(values)
+  if (!assembled) return null
+  try {
+    return migrateAppData(appDataSchema.parse(assembled) as AppData)
+  } catch {
+    return null
+  }
 }
 
 async function pushNow(): Promise<void> {
@@ -258,36 +366,72 @@ async function pushNow(): Promise<void> {
   const user = uid
   busy = true
   try {
-    const data = getStoredAppData()
-    const { core, weeks, dayPlans } = splitForCloud(data)
-    const encoder = new TextEncoder()
-    const coreBytes = encoder.encode(JSON.stringify(core)).length
-    if (coreBytes > CORE_LIMIT_BYTES) {
-      throw new Error(
-        `Progress is ${Math.round(coreBytes / 1000)} KB, over the 900 KB cloud budget. Export a backup first.`,
-      )
+    const firestore = await import('firebase/firestore')
+    const shards = localShards(getStoredAppData())
+
+    const manifestSnap = await firestore.getDoc(
+      firestore.doc(database, 'users', user, 'meta', 'manifest'),
+    )
+    const manifest = (manifestSnap.exists()
+      ? manifestSnap.data()
+      : {}) as ShardManifest & { legacyMigratedAt?: number }
+
+    const { push } = diffShards(localHashes(shards), manifest)
+    if (push.length === 0) {
+      setStatus({ phase: 'synced', lastSyncedAt: Date.now(), error: undefined })
+      return
     }
 
-    const firestore = await import('firebase/firestore')
     const batch = firestore.writeBatch(database)
     const at = Date.now()
-    batch.set(firestore.doc(database, 'users', user, 'state', 'core'), {
-      ...core,
-      deviceId: deviceId(),
-      updatedAt: at,
-    })
-    weeks.forEach((weekId, index) => {
-      const days = dayPlans[index] ?? []
-      if (encoder.encode(JSON.stringify(days)).length > WEEK_LIMIT_BYTES) {
-        throw new Error(`Week ${weekId} is too large to sync. Export a backup first.`)
+    const device = deviceId()
+    const entries: Record<string, ShardEntry> = {}
+
+    for (const id of push) {
+      const shard = shards.get(id)
+      const path = remotePathForShard(id)
+      if (!shard || !path) continue
+      if (shard.bytes > SHARD_LIMIT_BYTES) {
+        throw new Error(
+          `“${id}” is over the 750 KB sync limit. Export a backup, then remove old history for that item.`,
+        )
       }
-      batch.set(firestore.doc(database, 'users', user, 'dayPlans', weekId), {
-        weekId,
-        days,
-        deviceId: deviceId(),
+      const entry: ShardEntry = {
+        version: (manifest[id]?.version ?? 0) + 1,
         updatedAt: at,
+        hash: shard.hash,
+      }
+      batch.set(firestore.doc(database, 'users', user, path.collection, path.doc), {
+        id,
+        payload: shard.payload,
+        hash: shard.hash,
+        bytes: shard.bytes,
+        version: entry.version,
+        updatedAt: at,
+        deviceId: device,
       })
-    })
+      entries[id] = entry
+    }
+
+    if (Object.keys(entries).length === 0) {
+      setStatus({ phase: 'synced', lastSyncedAt: at, error: undefined })
+      return
+    }
+
+    // The manifest is merged, never replaced: two devices must not erase each
+    // other's entries. Shard keys contain colons, which Firestore accepts.
+    batch.set(
+      firestore.doc(database, 'users', user, 'meta', 'manifest'),
+      {
+        ...entries,
+        deviceId: device,
+        updatedAt: at,
+        legacyMigratedAt:
+          typeof manifest.legacyMigratedAt === 'number' ? manifest.legacyMigratedAt : at,
+      },
+      { merge: true },
+    )
+
     await batch.commit()
     setStatus({ phase: 'synced', lastSyncedAt: at, error: undefined })
   } catch (error) {

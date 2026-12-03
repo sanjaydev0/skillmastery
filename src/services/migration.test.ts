@@ -476,6 +476,23 @@ describe('schema v10 guided learning', () => {
     expect(subject.progressResets).toEqual([])
   })
 
+  it('starts a v11 payload with no track tombstones', () => {
+    const payload = createSeedData() as unknown as Record<string, unknown>
+    payload.schemaVersion = 11
+    delete payload.trackTombstones
+
+    const migrated = migrateAppData(payload as unknown as MigratableAppData)
+    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION)
+    expect(migrated.trackTombstones).toEqual({})
+  })
+
+  it('keeps existing track tombstones through an import', () => {
+    const data = createSeedData()
+    data.trackTombstones = { 'track-gone': { at: 500, deleted: true } }
+    const migrated = migrateAppData(data)
+    expect(migrated.trackTombstones).toEqual({ 'track-gone': { at: 500, deleted: true } })
+  })
+
   it('grandfathers a passed week whose migrated Build work is incomplete', () => {
     const payload = v9Payload()
     const week = payload.subjects[0]!.weeks[0]!

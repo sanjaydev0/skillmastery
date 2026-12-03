@@ -6,8 +6,78 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    // Whole-progress document. Size is capped on the client; Firestore rules
-    // cannot measure bytes, so the shape is validated here and nothing else.
+    // Every synced document carries the shape below. Rules cannot measure
+    // bytes, so the 1 MiB limit is enforced by a 750 KB client guard in
+    // src/services/syncShards.ts plus the shard split itself.
+    function isShard(data) {
+      return data.id is string
+        && data.payload is string
+        && data.hash is string
+        && data.version is int
+        && data.updatedAt is int
+        && data.deviceId is string;
+    }
+
+    match /users/{uid} {
+      // No document at the user root: everything lives in a named collection.
+      allow read, write: if false;
+
+      // The manifest is a map of shard key -> { version, updatedAt, hash }.
+      // It is always written with merge, so one device cannot erase another
+      // device's entries.
+      match /meta/manifest {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.updatedAt is int
+          && request.resource.data.deviceId is string;
+      }
+
+      // Sharded programme state: meta/core, meta/trash.
+      match /meta/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isShard(request.resource.data);
+      }
+
+      match /tracks/{trackId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isShard(request.resource.data)
+          && request.resource.data.id == 'sm:track:' + trackId;
+      }
+
+      match /loops/{trackId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isShard(request.resource.data)
+          && request.resource.data.id == 'sm:loops:' + trackId;
+      }
+
+      match /recall/{trackId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isShard(request.resource.data)
+          && request.resource.data.id == 'sm:recall:' + trackId;
+      }
+
+      match /dayCards/{weekId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isShard(request.resource.data)
+          && request.resource.data.id == 'sm:dayCards:' + weekId;
+      }
+
+      // Cold practice history, written when a loops shard outgrows the limit.
+      match /loopArchive/{archiveId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.payload is string
+          && request.resource.data.updatedAt is int
+          && request.resource.data.deviceId is string;
+      }
+    }
+
+    // Pre-v11 layout. Kept readable until the one-time migration has shipped
+    // everywhere, then removed in a follow-up change.
     match /users/{uid}/state/core {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
@@ -16,7 +86,6 @@ service cloud.firestore {
         && request.resource.data.deviceId is string;
     }
 
-    // One document per week of editorial day cards, under the 1 MB limit.
     match /users/{uid}/dayPlans/{weekId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)

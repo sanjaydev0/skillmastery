@@ -122,6 +122,29 @@ describe('trash round trip', () => {
     expect(back.cards).toEqual([])
   })
 
+  it('records a track tombstone on delete and clears it on restore', () => {
+    const created = useAppStore.getState().addSubject({
+      name: 'Sketch',
+      shortName: 'SK',
+      tagline: 'Draw what you can see',
+      accent: 'violet',
+    })
+    expect(created.ok).toBe(true)
+    const id = useAppStore.getState().activeSubjectId
+    expect(useAppStore.getState().trackTombstones[id]).toBeUndefined()
+
+    expect(useAppStore.getState().deleteSubject(id).ok).toBe(true)
+    const deleted = useAppStore.getState().trackTombstones[id]!
+    expect(deleted.deleted).toBe(true)
+
+    const entry = useAppStore.getState().trash[0]!
+    expect(useAppStore.getState().restoreTrash(entry.id).ok).toBe(true)
+    const restored = useAppStore.getState().trackTombstones[id]!
+    expect(restored.deleted).toBe(false)
+    // The newer intent must beat the older one even in the same millisecond.
+    expect(restored.at).toBeGreaterThan(deleted.at)
+  })
+
   it('moves day cards to trash and puts them back once', () => {
     const subject = flutter()
     const target = week(1)

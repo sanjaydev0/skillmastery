@@ -3,7 +3,6 @@ import type {
   Book,
   ChecklistItem,
   Concept,
-  DayPlan,
   DayProof,
   ExploreSession,
   Flashcard,
@@ -14,6 +13,7 @@ import type {
 } from '../types/schema'
 import { TRASH_LIMIT } from '../types/schema'
 import { applyProgressResets, mergeProgressResets } from '../engine/resets'
+import { deletedTrackIds, mergeTrackTombstones } from '../engine/tombstones'
 
 /**
  * Cloud sync merge: monotonic in the only direction that matters.
@@ -222,9 +222,16 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
       .map((entry) => (entry.payload as Week).id),
   )
 
+  // A deleted track must not come back through the other device's copy.
+  const trackTombstones = mergeTrackTombstones(
+    local.trackTombstones ?? {},
+    remote.trackTombstones ?? {},
+  )
+  const blockedTracks = deletedTrackIds(trackTombstones)
+
   const subjects = unionById(local.subjects, remote.subjects, (a, b) =>
     mergeSubject(a, b, deletedWeeks),
-  )
+  ).filter((subject) => !blockedTracks.has(subject.id))
 
   const dailyLog: AppData['dailyLog'] = { ...remote.dailyLog, ...local.dailyLog }
   for (const [key, value] of Object.entries(remote.dailyLog)) {
@@ -249,20 +256,10 @@ export function mergeAppData(local: AppData, remote: AppData): AppData {
     promptOverrides: { ...remote.promptOverrides, ...local.promptOverrides },
     dayPlans: mergeDayPlans(local.dayPlans, remote.dayPlans),
     trash: mergeTrash(local.trash, remote.trash),
+    trackTombstones,
     schemaVersion: Math.max(local.schemaVersion, remote.schemaVersion),
     seedVersion: Math.max(local.seedVersion, remote.seedVersion),
     createdAt: Math.min(local.createdAt, remote.createdAt),
     updatedAt: Date.now(),
   }
-}
-
-/** The two documents a push writes, kept small enough for the 1 MB limit. */
-export function splitForCloud(data: AppData): {
-  core: Omit<AppData, 'dayPlans'>
-  dayPlans: DayPlan[][]
-  weeks: string[]
-} {
-  const { dayPlans, ...core } = data
-  const weeks = Object.keys(dayPlans)
-  return { core, dayPlans: weeks.map((weekId) => dayPlans[weekId]!), weeks }
 }

@@ -112,10 +112,10 @@ VITE_FIREBASE_APP_ID=...
 
 These are public client identifiers, not secrets. Access is controlled by the rules, which allow a signed-in user to read and write only their own `users/{uid}` documents.
 
-**What syncs:** checks, proofs, checkpoint answers, cards, day proofs, books, day cards, Explore sessions, reset watermarks, bug notes and prompt-skill edits.
-**What stays local:** the usual session suggestion, reading size, theme, undo history, legacy journey dates and the Velona AI key. The AI key is never written to Firestore or a backup.
+**What syncs:** checks, proofs, checkpoint answers, cards, day proofs, books, day cards, Explore sessions, reset watermarks, bug notes, prompt-skill edits, the Recently deleted list, and track delete or restore state.
+**What stays local:** the usual session suggestion, reading size, theme, undo history, legacy journey dates, the last-known-good recovery copy and the Velona AI key. The AI key is never written to Firestore or a backup.
 
-A pull is merged, never applied wholesale: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps its review count, Explore sessions merge by id, and a deleted week is not resurrected. The core document is capped at 900 KB and each week's day cards at 700 KB before a push is refused.
+A pull is merged, never applied wholesale: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps its review count, Explore sessions merge by id, a deleted week is not resurrected, and a deleted track stays deleted until you restore it. Sync reads one manifest, then fetches and pushes only the shards whose content hash differs. Each shard is refused above 750 KB, well inside Firestore's 1 MiB document limit.
 
 ## Install as an Android app
 

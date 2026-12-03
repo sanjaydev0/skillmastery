@@ -156,14 +156,19 @@ Rules:
 ### Optional cloud sync
 
 - **Opt-in only.** `src/services/cloudSync.ts` starts inert unless the four public `VITE_FIREBASE_*` values exist. Signing out leaves the local app untouched.
-- **Documents.** `users/{uid}/state/core` holds AppData without `dayPlans`; `users/{uid}/dayPlans/{weekId}` holds one week's seven cards. Both carry `deviceId` and `updatedAt`. A push is refused above 900 KB for the core document and 700 KB for one week.
-- **Merge, never replace.** `mergeAppData` in `src/services/syncMerge.ts` is monotonic: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps the higher review count, reading progress keeps the higher chapter, and a week in `trash` is not resurrected. Explore sessions merge by id, then resets apply. Device-local planner, theme, journey and prompt edits never travel.
+- **Documents.** One Firestore document per local shard: `users/{uid}/meta/core` (`sm:meta`), `users/{uid}/meta/trash` (`sm:trash`), `users/{uid}/tracks/{trackId}`, `users/{uid}/loops/{trackId}`, `users/{uid}/recall/{trackId}`, `users/{uid}/dayCards/{weekId}`, plus cold history in `users/{uid}/loopArchive/{trackId}-{YYYY}`. Each carries `id`, `payload` (the serialised shard), `hash`, `version`, `updatedAt` and `deviceId`. `src/services/syncShards.ts` is the only place that knows the local-to-remote mapping.
+- **Manifest.** `users/{uid}/meta/manifest` is a map of shard key to `{ version, updatedAt, hash }` and is always written with `merge`, so two devices never erase each other's entries. `legacyMigratedAt` records that the pre-v11 layout has been imported.
+- **One read decides the work.** A sync reads the manifest, compares hashes, fetches only shards whose hash differs, and pushes only shards whose hash differs. Hash equality, not timestamps: a wrong clock cannot lose a check, and two devices that already agree do nothing. A remote shard whose hash does not match its manifest entry is ignored, never merged.
+- **Size.** Firestore caps a document at 1 MiB and rules cannot measure bytes, so `SHARD_LIMIT_BYTES` (750 KB) refuses an oversized push with a plain message. Cold loop history is meant to roll into `loopArchive` once Practice Loops ship.
+- **Merge, never replace.** `mergeAppData` in `src/services/syncMerge.ts` is monotonic: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps the higher review count, reading progress keeps the higher chapter, a week in `trash` is not resurrected, and a track with a newer `deleted` tombstone is not resurrected either. `trackTombstones` records delete and restore intent as `{ at, deleted }`; the newest intent wins, a tie keeps the deletion. Explore sessions merge by id, then resets apply. Device-local planner, theme, journey and prompt edits never travel.
 - **Secret boundary.** The Velona key is not in AppData, so it cannot be pushed. Firebase config is public client data; access control lives in `firestore.rules`.
 - **No server.** Sync talks to Firestore directly from the browser. Do not add a Vercel route, background sync or polling.
 
 ### Migrations
 
 - Schema change → bump `SCHEMA_VERSION`, add a `migrateAppData` step, keep a raw pre-migration backup, add tests, and verify an old export still imports.
+- Schema v12 adds `trackTombstones`, the delete and restore intent per track id. A v11 payload starts with `{}`, so nothing is hidden by the upgrade.
+- Schema v11 shards persistence into `sm:meta`, `sm:trash`, `sm:track:{id}`, `sm:recall:{id}` and `sm:dayCards:{weekId}`. The `AppData` shape did not change, and `AppPrefs.localStorageThresholdMB` was removed with the mirror it configured.
 - Schema v10 maps `ChecklistItem.context` `active → build` and `passive → explore`; adds `Subject.exploreSessions`, `Subject.progressResets`, video/example resources and optional resource estimates; records pre-v10 mastery as `Week.legacyMasteryAt`; maps `planner.sessionMinutes` to the nearest allowed choice and drops legacy capacity fields; and adds `AppPrefs.textScale`.
 - Schema v9 adds `ChecklistItem.touchedAt`, so a sync merge can let a later uncheck win over an earlier check; a v8 payload opens with the field absent and the old monotonic rule.
 - Schema v8 adds `bugLog`, one line per local date.
@@ -213,7 +218,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **390 tests / 58 files** (December 2026).
+- Baseline: **411 tests / 60 files** (December 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;
