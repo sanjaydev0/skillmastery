@@ -9,7 +9,7 @@ import {
   parseWeekGeneration,
   type WeekBrief,
 } from '../engine/generation'
-import { AI_MODEL, AiError, runAi } from './ai'
+import { AiError, aiModelName, runAi } from './ai'
 
 /**
  * One week, one request.
@@ -89,13 +89,13 @@ export async function generateWeekFor(brief: WeekBrief): Promise<GenerateWeekRes
       signal: controller.signal,
     })
     const generatedAt = Date.now()
-    const plans = parseWeekGeneration(content, { model: AI_MODEL, generatedAt })
+    const plans = parseWeekGeneration(content, { model: aiModelName(), generatedAt })
     return {
       plans,
       issues: checkDayPlans(plans, brief.week.terms),
       flags: driftFlags(brief, plans),
       gaps: coverageGaps(brief, plans),
-      model: AI_MODEL,
+      model: aiModelName(),
       generatedAt,
     }
   } finally {

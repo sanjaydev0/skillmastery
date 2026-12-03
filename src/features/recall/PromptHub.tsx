@@ -15,7 +15,7 @@ import { useUiStore } from '../../store/uiStore'
 import {
   AI_DEFAULT_OUTPUT_TOKENS,
   AI_MAX_PROMPT_CHARS,
-  AI_MODEL_LABEL,
+  aiModelName,
   AiError,
   runAi,
 } from '../../services/ai'
@@ -47,6 +47,7 @@ export function PromptHub() {
   const openSettings = useUiStore((state) => state.openSettings)
   const promptOverrides = useAppStore((state) => state.promptOverrides)
   const aiKey = useAiKey()
+  const modelLabel = aiModelName()
 
   const [weekId, setWeekId] = useState(activeWeek?.id ?? subject.weeks[0]?.id ?? '')
   const [promptId, setPromptId] = useState(PROMPTS[0]?.id ?? '')
@@ -307,7 +308,7 @@ export function PromptHub() {
                 }
               >
                 <p>
-                  Optional. Add a Velona key in Settings → AI helper to run this prompt against {AI_MODEL_LABEL}.
+                  Optional. Connect an AI provider in Settings, AI connection, to run this prompt against {modelLabel}.
                   Copying always works without a key.
                 </p>
               </Alert>
@@ -318,7 +319,7 @@ export function PromptHub() {
                     <span className="grid h-7 w-7 place-items-center rounded-lg border border-accent/25 bg-accent-soft text-accent">
                       <Sparkles size={14} aria-hidden />
                     </span>
-                    <p className="text-[0.75rem] font-semibold">Run with {AI_MODEL_LABEL}</p>
+                    <p className="text-[0.75rem] font-semibold">Run with {modelLabel}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <select
@@ -352,8 +353,8 @@ export function PromptHub() {
                   </div>
                 </div>
                 <p className="faint mt-1.5 text-[0.75rem] leading-relaxed">
-                  Sends this rendered prompt to Velona through <code className="font-mono">/api/chat</code>. The key
-                  is stored in this browser and sent to Velona only when you run. One request at a time, no automatic
+                  Sends this rendered prompt to your provider through <code className="font-mono">/api/chat</code>. The key
+                  is stored in this browser and sent to your provider only when you run. One request at a time, no automatic
                   retries.
                 </p>
                 {tooLong ? (
@@ -369,7 +370,7 @@ export function PromptHub() {
           {running ? (
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-s2 px-3 py-2.5" role="status">
               <Spinner size={14} />
-              <p className="muted text-[0.75rem]">Waiting for Velona. You can cancel; nothing is stored.</p>
+              <p className="muted text-[0.75rem]">Waiting for the model. You can cancel; nothing is stored.</p>
             </div>
           ) : null}
 

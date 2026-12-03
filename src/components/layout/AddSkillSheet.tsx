@@ -347,7 +347,7 @@ export function AddSkillSheet({ onClose }: { onClose: () => void }) {
           </p>
           {!aiKey ? (
             <p className="text-[0.8125rem] leading-relaxed text-t2">
-              No Velona key on this device. Use <strong>Paste</strong> instead: copy the architect prompt, ask any
+              No AI provider connected on this device. Use <strong>Paste</strong> instead: copy the architect prompt, ask any
               assistant, then paste the JSON back here.
             </p>
           ) : null}

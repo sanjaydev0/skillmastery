@@ -29,8 +29,7 @@ import { LOOPS_PREFIX } from './shards'
  * Optional cloud sync. The app is fully local until the learner signs in, and
  * every remote payload is migrated and merged before it reaches the store.
  *
- * The Firebase config is public client data (`VITE_FIREBASE_*`). The Velona AI
- * key is never part of AppData, so it can never reach Firestore.
+ * The Firebase config is public client data (`VITE_FIREBASE_*`). The AI key is never part of AppData, so it can never reach Firestore.
  */
 
 const config = {
@@ -153,9 +152,50 @@ async function onUser(user: User | null): Promise<void> {
     return
   }
   setStatus({ phase: 'syncing', email: user.email ?? undefined, error: undefined })
+  const blocked = await probeAccess()
+  if (blocked) {
+    setStatus({ phase: 'error', email: user.email ?? undefined, error: blocked })
+    return
+  }
   await syncNow()
   watchLocalChanges()
   watchRemoteChanges()
+}
+
+/**
+ * A signed-in read of the manifest tells us whether the deployed Firestore rules
+ * allow this account. Without it, a rules mismatch surfaces as a vague failure
+ * on the first write.
+ */
+async function probeAccess(): Promise<string | null> {
+  if (!db || !uid) return null
+  const firestore = await import('firebase/firestore')
+  try {
+    await firestore.getDoc(firestore.doc(db, 'users', uid, 'meta', 'manifest'))
+    return null
+  } catch (error) {
+    const code = (error as { code?: string }).code ?? ''
+    if (code.includes('permission-denied')) {
+      return 'Firestore is refusing this account. Publish the current firestore.rules in the Firebase console (Firestore, Rules), then press sync again.'
+    }
+    if (code.includes('failed-precondition') || code.includes('not-found')) {
+      return 'Firestore is not ready for this project. Create the database in the Firebase console, then press sync again.'
+    }
+    return null
+  }
+}
+
+function authMessage(code: string, fallback: string): string {
+  if (code.includes('unauthorized-domain')) {
+    return 'This site is not authorised for Google sign-in. Add it in Firebase, Authentication, Settings, Authorized domains.'
+  }
+  if (code.includes('operation-not-allowed')) {
+    return 'Google sign-in is disabled for this project. Enable it in Firebase, Authentication, Sign-in method.'
+  }
+  if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) {
+    return 'Sign-in was cancelled.'
+  }
+  return fallback
 }
 
 function watchLocalChanges(): void {
@@ -237,7 +277,7 @@ export async function signInWithGoogle(): Promise<void> {
       await authMod.signInWithRedirect(auth, provider)
       return
     }
-    setStatus({ phase: 'error', error: `${message(error)}${code ? ` (${code})` : ''}` })
+    setStatus({ phase: 'error', error: authMessage(code, `${message(error)}${code ? ` (${code})` : ''}`) })
   }
 }
 

@@ -43,7 +43,7 @@ The programme is self-paced and mastery-based. Each week has seven lesson slots 
 - **Authored weeks are protected.** Do not replace Weeks 1–2 or any reviewed module with generated copy. Weeks 3–24 may be generated only through the blueprint brief, must pass `checkDayPlans`, and must be reviewed before they are canonical.
 - **Zed + Flutter CLI + physical phone.** Do not reintroduce Android Studio, an emulator, or an IDE-specific workflow into the course or Help.
 - **Plain first, depth on demand.** Write for an adult beginner who has never programmed. Define every term the first time it appears. Runtime, compiler and architecture detail belongs behind “Go deeper”, never in the first paragraph.
-- **Never commit secrets.** The Velona API key is device-local. It must never appear in `AppData`, an export, a fixture, a screenshot, a log, or `vercel.json`.
+- **Never commit secrets.** The AI provider key is device-local. It must never appear in `AppData`, an export, a fixture, a screenshot, a log, or `vercel.json`.
 - **Do not delete user data to fix a bug.** Backups and storage migrations must be additive or explicitly confirmed by the user.
 
 ---
@@ -75,7 +75,7 @@ npx tsc -b && npm test && npm run lint && npm run build
 ## 4. Architecture map
 
 ```
-api/chat.ts              Stateless Velona proxy (not in the app tsconfig)
+api/chat.ts              Stateless AI proxy, any provider (not in the app tsconfig)
 firestore.rules          Owner-only rules for the optional cloud sync
 src/
   App.tsx                Route switch, hydration gate, global sheets
@@ -134,7 +134,7 @@ Rules:
 6. **Proof is earned, never guessed.** A concept carries only its `checks` and a review date; a day carries one `DayProof` (`cold`, `warm`, `failed`). Only `cold` advances the proof ladder (`1, 3, 7, 14, 30, 60` days). There is no 1–5 score, no manual mastery button and no second ledger.
 7. **Cards** use the fixed ladder `1 / 3 / 6 / 10 / 7 days` (`SRS_INTERVALS`). `scheduleStep` indexes it; `dueAt` is epoch ms. Review grades map through `gradeCard`.
 8. **Explore sessions and resources.** A done `ExploreSession` records an intention and typed activity references, never elapsed time. Ready and cleared sessions are not evidence. Resources are `docs | curriculum | article | video | example`, with an optional estimate; books are separate. Unknown-length resources are not auto-fitted.
-9. **Prompt skills** are authored in `src/data/prompts.ts`; learner edits live in `AppData.promptOverrides` and win a backup merge. The Velona key is not AppData: it lives only under `skillmastery:ai-key` in localStorage and never enters a backup or export.
+9. **Prompt skills** are authored in `src/data/prompts.ts`; learner edits live in `AppData.promptOverrides` and win a backup merge. The AI key is not AppData: it lives only under `skillmastery:ai-key` in localStorage, next to the endpoint and model under `skillmastery:ai-config` and never enters a backup or export.
 10. **Day cards are stored, rollups are derived.** `dayPlans[weekId]` holds the editorial layer; `summariseWeek`/`summariseSubject` derive Build and Explore ranges. Never store a computed total.
 11. **Resets are scoped watermarks.** `ProgressReset` records a week or a week-and-lesson reset. The pure reset path clears only that scope, marks matching Explore sessions cleared, and is applied after sync merge. Evidence written after the watermark survives. Undo covers the local action.
 12. **Marks are derived, never stored.** `milestonesFor()` reads checked tasks, passed checkpoints and proved concepts. A mark never counts days, sessions or streaks.
@@ -164,7 +164,7 @@ Rules:
 - **One read decides the work.** A sync reads the manifest, compares hashes, fetches only shards whose hash differs, and pushes only shards whose hash differs. Hash equality, not timestamps: a wrong clock cannot lose a check, and two devices that already agree do nothing. A remote shard whose hash does not match its manifest entry is ignored, never merged.
 - **Size.** Firestore caps a document at 1 MiB and rules cannot measure bytes, so `SHARD_LIMIT_BYTES` (750 KB) refuses the push. A loops shard over the limit rolls cold history into `loopArchive/{trackId}-{year}` inside the same batch, then trims the local copy once the commit lands.
 - **Merge, never replace.** `mergeAppData` in `src/services/syncMerge.ts` is monotonic: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps the higher review count, reading progress keeps the higher chapter, a week in `trash` is not resurrected, and a track with a newer `deleted` tombstone is not resurrected either. `trackTombstones` records delete and restore intent as `{ at, deleted }`; the newest intent wins, a tie keeps the deletion. Explore sessions merge by id, then resets apply. Device-local planner, theme, journey and prompt edits never travel.
-- **Secret boundary.** The Velona key is not in AppData, so it cannot be pushed. Firebase config is public client data; access control lives in `firestore.rules`.
+- **Secret boundary.** The AI key is not in AppData, so it cannot be pushed. Firebase config is public client data; access control lives in `firestore.rules`.
 - **No server.** Sync talks to Firestore directly from the browser. Do not add a Vercel route, background sync or polling.
 
 ### Migrations
@@ -223,7 +223,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **467 tests / 64 files** (December 2026).
+- Baseline: **482 tests / 66 files** (December 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;
@@ -249,16 +249,16 @@ When adding a view, update the router, the shell navigation, the command palette
 - `vercel.json` sets the SPA rewrite and no-cache headers for the shell, service worker and manifest. Fingerprinted assets are immutable.
 - The build publishes four machine-readable files for outside agents, generated from `src/data/curriculum/outline.ts` by `src/services/agentFiles.ts` through the `agentFilesPlugin` in `vite.config.ts`: `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.md`, plus a JSON-LD `WebApplication`/`Course` graph injected into `index.html`. They describe the bundled course only — never a learner, a check, a timestamp, the AI key or Firebase config — and a new week must appear in them with no prose edit. `src/services/agentFiles.test.ts` enforces both.
 - The build uses the relative base `./`; do not change it to `/` without testing a subpath deploy.
-- There are no server secrets or environment variables except the four public `VITE_FIREBASE_*` client identifiers for optional sync. The Velona key must never become a server env var: the browser sends the device-local key to `/api/chat` per request, and the function forwards it without logging or storing it.
+- There are no server secrets or environment variables except the four public `VITE_FIREBASE_*` client identifiers for optional sync. The AI key must never become a server env var: the browser sends the device-local key to `/api/chat` per request, and the function forwards it without logging or storing it.
 - Do not add GitHub Pages back. Do not add a second hosting provider.
 
 ### The AI proxy contract
 
 - `api/chat.ts` is a stateless Vercel Node function. Exclude `/api/` from the SPA rewrite in `vercel.json` or the browser receives `index.html` instead of JSON. Verify a keyless `POST /api/chat` returns `401` after deployment.
-- Fixed upstream `https://velona.in/v1/chat/completions`; fixed model `deepseek/deepseek-v4.1-flash-1017`. The browser cannot choose either. Changing either means changing `api/chat.ts`, `src/services/ai.ts` and the Help copy together.
+- Provider-neutral. The browser sends `endpoint`, `model` and `format` (`openai` or `anthropic`); the proxy validates them and forwards one request. The endpoint must be HTTPS and public: loopback, private and link-local hosts are refused so the function cannot relay into a private network. There is no fixed upstream and no fixed model.
 - Validate the body: 1–20 non-empty messages, total prompt ≤ 120,000 characters, `max_tokens` ≤ 8,000, temperature within 0–1. Upstream timeout is 280s under `maxDuration = 300` (Hobby with Fluid compute allows it). The two request shapes share one proxy: a prompt skill is still capped at 24,000 characters and 1,200 tokens by the client, and the week writer at 120,000 and 8,000.
 - Read the key from `Authorization: Bearer`, never a query string. Do not log it, echo it in an error, or include it in a response. Return normalized errors: `401` invalid key, `429` rate limited, `502` upstream unavailable, `504` timeout.
-- The client stores the key under `skillmastery:ai-key` only. It is never exported, merged or backed up, and Settings has a visible **Forget key** action.
+- The client stores the key under `skillmastery:ai-key` and the connection under `skillmastery:ai-config` (`{ endpoint, model, format, preset }`). Neither is exported, merged or backed up, and Settings has a visible **Forget key** action.
 - Prompt skills are editable in `AppData.promptOverrides` (template cap 20,000 characters). The PromptHub shows the exact rendered prompt, character count and output cap; Run is disabled past 24,000 rendered characters. `runAi` takes `maxPromptChars` only for week generation; do not raise the prompt-skill ceiling without changing Help.
 - Week generation is one call per week: `buildWeekBrief` → `buildGenerationPrompt` → `runAi` → `parseWeekGeneration` → `checkDayPlans` → explicit Save. `src/services/generateWeek.ts` owns the single in-flight request and the `AbortController`. A draft never enters the store on its own, Week 1 is never generated, a week with no Build task is refused, and `driftFlags`/`coverageGaps` are advisory while `checkDayPlans` issues block Save. The brief carries Build/Explore ranges and the device-local session suggestion as advice, never a capacity quota.
 - One in-flight request per tab, an explicit Cancel via `AbortController`, and no automatic retries that can multiply spend. Answers are not stored.
@@ -291,6 +291,8 @@ When adding a view, update the router, the shell navigation, the command palette
 21. **Build is evidence; Explore is not.** Only checked Build tasks count toward week mastery and checkpoint eligibility. A done Explore session is immersion evidence, never a practical unlock.
 22. **The current lesson is derived, not dated.** `currentLearningPosition()` selects the first available week with unfinished Build work. Journey dates, pauses and calendar drift must never choose a lesson.
 23. **A reset is a watermark, not a deletion.** Sync applies progress resets after merge; evidence written after the reset timestamp must survive. Do not remove the scoped reset path or replace it with a boolean.
+24. **The main JS chunk is ~925 kB.** Rolldown warns once it passes 900 kB. It is a known cost, not a new regression: the next performance work is code-splitting Help, Settings and the prompt runner behind dynamic imports. Do not raise the warning limit to silence it.
+25. **The AI proxy trusts the caller's endpoint, within limits.** It accepts any public HTTPS URL, so the endpoint validator in `api/chat.ts` is a security boundary: keep the private, loopback and link-local refusals, and keep a test for them. Removing that check turns the function into an open relay.
 
 ---
 

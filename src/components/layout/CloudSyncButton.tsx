@@ -1,15 +1,20 @@
-import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
+import { Cloud, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
 import { IconButton } from '../ui/primitives'
 import { useSyncStore } from '../../store/syncStore'
 import { useUiStore } from '../../store/uiStore'
 import { signInWithGoogle, syncNow } from '../../services/cloudSync'
+import { cn } from '../../lib/utils'
 
 /**
- * The smallest possible sync affordance: one quiet icon beside the theme
- * toggle. It only appears when this build has Firebase config.
+ * Sync sits beside Settings, on the phone and on the rail. Signed out, it is the
+ * one accented utility: signing in is the only way to reach the feature. Signed
+ * in, it is quiet. A failure turns it amber and says what to fix.
  */
 export function CloudSyncButton() {
-  const { phase, configured, email } = useSyncStore()
+  const phase = useSyncStore((state) => state.phase)
+  const configured = useSyncStore((state) => state.configured)
+  const email = useSyncStore((state) => state.email)
+  const error = useSyncStore((state) => state.error)
   const openSettings = useUiStore((state) => state.openSettings)
 
   if (!configured) return null
@@ -17,14 +22,15 @@ export function CloudSyncButton() {
   const syncing = phase === 'syncing'
   const failed = phase === 'error'
   const signedIn = Boolean(email) && phase !== 'signed-out'
+  const signedOut = !signedIn && !failed
 
   const label = syncing
     ? 'Syncing progress'
     : failed
-      ? 'Cloud sync error. Open settings'
+      ? `Cloud sync needs attention. ${error ?? 'Open Settings for details.'}`
       : signedIn
-        ? 'Sync progress now'
-        : 'Sign in to sync progress'
+        ? `Synced as ${email}. Sync now.`
+        : 'Sign in to sync progress across devices'
 
   const onClick = () => {
     if (syncing) return
@@ -44,14 +50,19 @@ export function CloudSyncButton() {
       label={label}
       title={label}
       onClick={onClick}
-      className={failed ? 'text-warn' : undefined}
+      className={cn(
+        signedOut && 'border-accent/30 bg-accent-soft text-accent',
+        failed && 'border-warn/40 bg-warn-soft text-warn',
+      )}
     >
       {syncing ? (
-        <RefreshCw size={16} className="animate-spin motion-reduce:animate-none" />
-      ) : signedIn || failed ? (
-        <Cloud size={16} />
+        <RefreshCw size={17} className="animate-spin motion-reduce:animate-none" />
+      ) : failed ? (
+        <TriangleAlert size={17} />
+      ) : signedIn ? (
+        <Cloud size={17} />
       ) : (
-        <CloudOff size={16} />
+        <CloudOff size={17} />
       )}
     </IconButton>
   )

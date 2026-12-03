@@ -1,22 +1,26 @@
 /**
- * Stateless Velona proxy.
+ * Stateless AI proxy.
  *
- * The browser sends its device-local key in the Authorization header. This
- * function forwards it to Velona for one request and never stores, logs or
- * echoes it. The upstream URL and model are fixed here, not chosen by the
- * browser, so a crafted request cannot redirect the key or change the spend
- * ceiling.
+ * The browser sends its device-local API key in the Authorization header, plus
+ * the endpoint, model and wire format it wants. This function forwards one
+ * request and never stores, logs or echoes the key.
+ *
+ * Any OpenAI-compatible chat endpoint works, and Anthropic's Messages API is
+ * translated. The endpoint must be HTTPS and public: loopback, private and
+ * link-local hosts are refused so this function cannot be used as a relay into
+ * a private network. The key is the caller's own, so no shared secret is at risk.
  */
 
 export const maxDuration = 300
 
-const UPSTREAM = 'https://velona.in/v1/chat/completions'
-const MODEL = 'deepseek/deepseek-v4.1-flash-1017'
 const MAX_PROMPT_CHARS = 120_000
 const MAX_OUTPUT_TOKENS = 8_000
 const REQUEST_TIMEOUT_MS = 280_000
+const MAX_ENDPOINT_CHARS = 300
+const MAX_MODEL_CHARS = 120
 
 type Role = 'system' | 'user' | 'assistant'
+type Format = 'openai' | 'anthropic'
 
 interface Message {
   role: Role
@@ -94,6 +98,37 @@ function numberInRange(
   return next >= min && next <= max ? next : null
 }
 
+const BLOCKED_HOST =
+  /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|::1$|\[::1\]$)|\.(local|internal|localhost)$/i
+
+function privateHostname(hostname: string): boolean {
+  if (BLOCKED_HOST.test(hostname)) return true
+  const match = /^172\.(\d{1,3})\./.exec(hostname)
+  if (match) {
+    const second = Number(match[1])
+    if (second >= 16 && second <= 31) return true
+  }
+  return false
+}
+
+/**
+ * Accept only a plain public HTTPS endpoint. No credentials in the URL, no
+ * private network, no non-HTTPS transport.
+ */
+export function validEndpoint(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length === 0 || value.length > MAX_ENDPOINT_CHARS) return null
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:') return null
+  if (url.username || url.password) return null
+  if (privateHostname(url.hostname)) return null
+  return url.toString()
+}
+
 function upstreamStatus(status: number): number {
   if (status === 401 || status === 403) return 401
   if (status === 429) return 429
@@ -110,12 +145,12 @@ export default async function handler(request: ApiRequest, response: ApiResponse
 
   const authorization = header(request, 'authorization')
   if (!authorization.startsWith('Bearer ')) {
-    fail(response, 401, 'missing-key', 'Add your Velona key in Settings → AI helper.')
+    fail(response, 401, 'missing-key', 'Add your AI key in Settings, AI connection.')
     return
   }
   const key = authorization.slice(7).trim()
   if (!key || key.length > 240) {
-    fail(response, 401, 'missing-key', 'Add your Velona key in Settings → AI helper.')
+    fail(response, 401, 'missing-key', 'Add your AI key in Settings, AI connection.')
     return
   }
 
@@ -124,6 +159,25 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     fail(response, 400, 'bad-request', 'Expected a JSON request body.')
     return
   }
+
+  const endpoint = validEndpoint(body.endpoint)
+  if (!endpoint) {
+    fail(
+      response,
+      400,
+      'bad-endpoint',
+      'Send a public HTTPS endpoint, for example https://api.openai.com/v1/chat/completions.',
+    )
+    return
+  }
+
+  const model = typeof body.model === 'string' ? body.model.trim() : ''
+  if (!model || model.length > MAX_MODEL_CHARS) {
+    fail(response, 400, 'bad-model', 'Send the model name your provider expects.')
+    return
+  }
+
+  const format: Format = body.format === 'anthropic' ? 'anthropic' : 'openai'
 
   const messages = parseMessages(body.messages)
   if (!messages) {
@@ -144,20 +198,43 @@ export default async function handler(request: ApiRequest, response: ApiResponse
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  let payloadBody: Record<string, unknown>
+
+  if (format === 'anthropic') {
+    // Anthropic takes the system prompt separately and has no nested system role.
+    const system = messages
+      .filter((message) => message.role === 'system')
+      .map((message) => message.content)
+      .join('\n\n')
+    headers['x-api-key'] = key
+    headers['anthropic-version'] = '2023-06-01'
+    payloadBody = {
+      model,
+      max_tokens: maxTokens,
+      temperature,
+      messages: messages
+        .filter((message) => message.role !== 'system')
+        .map((message) => ({ role: message.role, content: message.content })),
+      ...(system ? { system } : {}),
+    }
+  } else {
+    headers.Authorization = `Bearer ${key}`
+    payloadBody = {
+      model,
+      messages,
+      max_tokens: maxTokens,
+      temperature,
+      stream: false,
+    }
+  }
+
   try {
-    const upstream = await fetch(UPSTREAM, {
+    const upstream = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages,
-        max_tokens: maxTokens,
-        temperature,
-        stream: false,
-      }),
+      headers,
+      body: JSON.stringify(payloadBody),
       signal: controller.signal,
     })
 
@@ -173,22 +250,28 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       const status = upstreamStatus(upstream.status)
       const message =
         status === 401
-          ? 'The Velona key was rejected. Check it in Settings → AI helper.'
+          ? 'The AI key was rejected. Check it in Settings, AI connection.'
           : status === 429
-            ? 'Velona is rate limiting requests. Wait a moment, then try once more.'
+            ? 'The provider is rate limiting requests. Wait a moment, then try once more.'
             : status === 502
-              ? 'Velona is unavailable right now. Your prompt was not saved.'
-              : 'The AI request was rejected. Check the prompt and try again.'
-      fail(response, status, status === 401 ? 'unauthorized' : status === 429 ? 'rate-limited' : 'upstream', message)
+              ? 'The provider is unavailable right now. Your prompt was not saved.'
+              : 'The AI request was rejected. Check the model name and the prompt, then try again.'
+      fail(
+        response,
+        status,
+        status === 401 ? 'unauthorized' : status === 429 ? 'rate-limited' : 'upstream',
+        message,
+      )
       return
     }
 
     const content =
-      payload && typeof payload === 'object' && 'choices' in payload
-        ? (payload as { choices?: Array<{ message?: { content?: unknown } }> }).choices?.[0]?.message?.content
-        : undefined
-    if (typeof content !== 'string' || !content.trim()) {
-      fail(response, 502, 'empty-response', 'Velona returned an empty answer. Try once more with a shorter prompt.')
+      format === 'anthropic'
+        ? anthropicText(payload)
+        : openaiText(payload)
+
+    if (!content) {
+      fail(response, 502, 'empty-response', 'The provider returned an empty answer. Try a shorter prompt.')
       return
     }
 
@@ -196,14 +279,32 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       payload && typeof payload === 'object' && 'usage' in payload
         ? (payload as { usage?: unknown }).usage
         : undefined
-    send(response, 200, { content, ...(usage ? { usage } : {}), model: MODEL })
+    send(response, 200, { content, ...(usage ? { usage } : {}), model })
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       fail(response, 504, 'timeout', 'The AI request took too long. Try a shorter prompt.')
       return
     }
-    fail(response, 502, 'upstream', 'Could not reach Velona. Check your connection and try again.')
+    fail(response, 502, 'upstream', 'Could not reach the provider. Check the endpoint and your connection.')
   } finally {
     clearTimeout(timer)
   }
+}
+
+function openaiText(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object' || !('choices' in payload)) return null
+  const content = (payload as { choices?: Array<{ message?: { content?: unknown } }> }).choices?.[0]
+    ?.message?.content
+  return typeof content === 'string' && content.trim() ? content : null
+}
+
+function anthropicText(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object' || !('content' in payload)) return null
+  const blocks = (payload as { content?: Array<{ type?: string; text?: unknown }> }).content
+  if (!Array.isArray(blocks)) return null
+  const text = blocks
+    .filter((block) => block?.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text as string)
+    .join('\n')
+  return text.trim() ? text : null
 }

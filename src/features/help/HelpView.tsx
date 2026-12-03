@@ -478,27 +478,23 @@ const TOPICS: HelpTopic[] = [
     id: 'ai',
     group: 'Tools',
     title: 'How does the AI helper work?',
-    summary: 'Optional, keyed by Velona, stored in this browser only.',
-    keywords: 'ai velona key model prompt run api chat privacy forget key',
+    summary: 'Optional, any provider, stored in this browser only.',
+    keywords: 'ai provider key model prompt run api chat privacy forget key openai anthropic',
     icon: <Bot size={16} aria-hidden />,
     content: (
       <>
         <p>
-          The AI helper is optional and off until you add a Velona key. It runs the prompt you are looking at against
-          a fixed model, {`deepseek/deepseek-v4.1-flash-1017`}, through this app&apos;s same-origin <Code>/api/chat</Code>{' '}
-          function.
+          The AI helper is optional and off until you connect a provider. It runs the prompt you are looking at
+          against the endpoint and model you chose, through this app&apos;s same-origin <Code>/api/chat</Code>{' '}
+          function. Any OpenAI-compatible endpoint works, and Anthropic&apos;s Messages API is translated.
         </p>
         <ol className="mt-2 list-decimal space-y-1.5 pl-4">
           <li>
-            Create a key at{' '}
-            <a className="link" href="https://velona.in" target="_blank" rel="noreferrer">
-              velona.in
-            </a>
-            . Usage is billed by Velona, not by this app.
+            Get a key from your provider. Usage is billed by that provider, not by this app.
           </li>
           <li>
-            Open <strong>Settings → AI helper</strong>, paste the key and press <strong>Save key</strong>. The badge
-            changes to <em>Key saved</em>.
+            Open <strong>Settings → AI connection</strong>, pick a provider or type any endpoint, set the model,
+            paste the key and press <strong>Save key</strong>. The badge changes to <em>Ready</em>.
           </li>
           <li>
             Open <strong>Review → Practice → Prompts</strong>, pick a skill, choose the week to inject and press{' '}
@@ -513,7 +509,7 @@ const TOPICS: HelpTopic[] = [
         </p>
         <p className="mt-2">
           The key lives in this browser&apos;s localStorage. Pressing <strong>Run</strong> sends it to this app&apos;s
-          own <Code>/api/chat</Code> proxy, which forwards it to Velona for that one request. It is never written into
+          own <Code>/api/chat</Code> proxy, which forwards it to your provider for that one request. It is never written into
           AppData, JSON backups, Obsidian exports or logs. Use <strong>Forget key</strong> to remove it. A rejected
           key shows an error; check the key in Settings.
         </p>
@@ -623,7 +619,7 @@ const TOPICS: HelpTopic[] = [
         </p>
         <p className="mt-2">
           The backup includes your prompt-skill edits, resources, cards and progress. It explicitly excludes the
-          Velona key — that belongs to the device, not the data file. Export first if a browser reset is coming.
+          AI key — that belongs to the device, not the data file. Export first if a browser reset is coming.
         </p>
       </>
     ),
@@ -725,7 +721,7 @@ const TOPICS: HelpTopic[] = [
     group: 'Your data and machine',
     title: 'What leaves this device?',
     summary: 'Nothing by default; sync and the AI helper are opt-in.',
-    keywords: 'privacy sync firebase google velona leaves device telemetry',
+    keywords: 'privacy sync firebase google ai provider leaves device telemetry',
     icon: <ShieldCheck size={16} aria-hidden />,
     content: (
       <>
@@ -740,13 +736,13 @@ const TOPICS: HelpTopic[] = [
         </p>
         <p className="mt-2">
           There is one optional AI action: pressing <strong>Run prompt</strong> or{' '}
-          <strong>Write the seven cards</strong> sends that prompt to Velona through this app&apos;s{' '}
+          <strong>Write the seven cards</strong> sends that prompt to your AI provider through this app&apos;s{' '}
           <Code>/api/chat</Code> function. The function forwards the request with your key and returns the answer; it
           does not write the prompt or key to app storage and does not log them. Vercel processes the request in
           transit like any HTTPS host.
         </p>
         <p className="mt-2">
-          Your Velona key is held in this browser only. It is not in AppData, JSON backups, Obsidian exports, the
+          Your AI key is held in this browser only. It is not in AppData, JSON backups, Obsidian exports, the
           service worker cache or this page&apos;s markup. Copying a prompt and importing a backup never touch the
           network.
         </p>

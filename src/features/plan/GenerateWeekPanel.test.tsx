@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { weekOneDayPlans } from '../../data/dayPlans/week1'
 import { useAppStore } from '../../store/AppStore'
-import { AI_MODEL, setAiKey } from '../../services/ai'
+import { setAiKey } from '../../services/ai'
 import type { GenerateWeekResult } from '../../services/generateWeek'
 import { PlanWeekPage } from './PlanWeekPage'
 
@@ -22,7 +22,7 @@ function draft(overrides: Partial<GenerateWeekResult> = {}): GenerateWeekResult 
     issues: [],
     flags: [],
     gaps: [],
-    model: AI_MODEL,
+    model: 'test-model',
     generatedAt: 1_700_000_000_000,
     ...overrides,
   }

@@ -37,20 +37,20 @@ export function StartView() {
   const saveKey = () => {
     const key = keyDraft.trim()
     if (key.length < 8) {
-      setKeyError('Paste the full Velona key. It is usually longer than eight characters.')
+      setKeyError('Paste the full key from your provider. It is usually longer than eight characters.')
       return
     }
     setAiKey(key)
     setKeyDraft('')
     setKeyError('')
-    toast('Velona key saved in this browser only. It is not part of your backups.', 'success', 6000)
+    toast('AI key saved in this browser only. It is not part of your backups.', 'success', 6000)
   }
 
   const forgetKey = () => {
     clearAiKey()
     setKeyDraft('')
     setKeyError('')
-    toast('Velona key removed from this browser.', 'info', 4500)
+    toast('AI key removed from this browser.', 'info', 4500)
   }
 
   return (
@@ -134,7 +134,7 @@ export function StartView() {
               blueprint. You read every draft before it is saved.
             </p>
             <label className="label mt-4" htmlFor="start-ai-key">
-              Velona API key
+              AI key
             </label>
             <input
               id="start-ai-key"
@@ -145,7 +145,7 @@ export function StartView() {
                 setKeyDraft(event.target.value)
                 setKeyError('')
               }}
-              placeholder={aiKey ? 'Saved key — paste a new one to replace it' : 'Paste your key from velona.in'}
+              placeholder={aiKey ? 'Saved key — paste a new one to replace it' : 'Paste the key from your provider'}
               autoComplete="off"
               spellCheck={false}
             />
@@ -159,9 +159,6 @@ export function StartView() {
                   Forget key
                 </Button>
               ) : null}
-              <a className="link text-[0.875rem]" href="https://velona.in" target="_blank" rel="noreferrer">
-                Get a Velona key
-              </a>
             </div>
             <p className="footnote faint mt-3 max-w-[62ch]">
               The key lives only in this browser, under skillmastery:ai-key. It never enters a backup, an export or

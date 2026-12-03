@@ -292,7 +292,6 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
                   <Redo2 size={16} />
                 </IconButton>
                 <SavedIndicator />
-                <CloudSyncButton />
                 <IconButton
                   label={`Switch to ${nextTheme} theme`}
                   onClick={() => setTheme(nextTheme)}
@@ -301,6 +300,7 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
                   {prefs.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
                 </IconButton>
               </span>
+              <CloudSyncButton />
               <IconButton label="Search" onClick={openPalette}>
                 <Search size={18} />
               </IconButton>

@@ -122,7 +122,7 @@ export function CloudSyncSection() {
         )}
 
         <p className="faint mt-3 border-t border-line pt-2.5 text-[0.75rem] leading-relaxed">
-          Only progress and day cards are uploaded. The Velona AI key never leaves this device.
+          Only progress and day cards are uploaded. The AI key never leaves this device.
           Deleting a week is honoured by the merge; a permanent purge is final.
         </p>
       </div>

@@ -1,44 +1,61 @@
 import { useState, useSyncExternalStore } from 'react'
-import { KeyRound, Smartphone, Sparkles, Trash2 } from 'lucide-react'
+import { KeyRound, Plug, Smartphone, Trash2 } from 'lucide-react'
 import { useUiStore } from '../../../store/uiStore'
 import { useAiKey } from '../../../hooks/useAiKey'
 import {
   AI_MAX_OUTPUT_TOKENS,
   AI_MAX_PROMPT_CHARS,
-  AI_MODEL_LABEL,
+  AI_PRESETS,
+  chooseAiPreset,
   clearAiKey,
+  getAiConnection,
+  setAiConnection,
   setAiKey,
 } from '../../../services/ai'
 import { getInstallState, promptInstall, subscribeInstall } from '../../../services/install'
-import { Badge, Button, InlineError, SectionHead } from '../../ui/primitives'
+import { Badge, Button, Field, InlineError, SectionHead } from '../../ui/primitives'
 import { CloudSyncSection } from '../CloudSyncSection'
 
-/** Optional integrations: the AI key, cloud sync and the install prompt. */
+/**
+ * Optional integrations: the AI connection, cloud sync and the install prompt.
+ *
+ * The AI box is provider-neutral: pick a known endpoint or type any other
+ * OpenAI-compatible (or Anthropic) URL. Nothing here is branded.
+ */
 export function ConnectionsSection() {
   const toast = useUiStore((state) => state.toast)
   const aiKey = useAiKey()
   const install = useSyncExternalStore(subscribeInstall, getInstallState)
+  const [connection, setConnection] = useState(() => getAiConnection())
   const [aiDraft, setAiDraft] = useState('')
   const [aiError, setAiError] = useState('')
   const [installing, setInstalling] = useState(false)
 
+  const preset = AI_PRESETS.find((entry) => entry.id === connection.preset) ?? AI_PRESETS[0]!
+  const ready = Boolean(aiKey && connection.endpoint && connection.model)
+
+  const update = (patch: Parameters<typeof setAiConnection>[0]) => {
+    setAiConnection(patch)
+    setConnection(getAiConnection())
+  }
+
   const saveAiKey = () => {
     const key = aiDraft.trim()
     if (key.length < 8) {
-      setAiError('Paste the full Velona key. It is usually longer than eight characters.')
+      setAiError('Paste the full key from your provider. It is usually longer than eight characters.')
       return
     }
     setAiKey(key)
     setAiDraft('')
     setAiError('')
-    toast('Velona key saved in this browser only. It is not part of your backups.', 'success', 6000)
+    toast('AI key saved in this browser only. It is not part of your backups.', 'success', 6000)
   }
 
   const forgetAiKey = () => {
     clearAiKey()
     setAiDraft('')
     setAiError('')
-    toast('Velona key removed from this browser.', 'info', 4500)
+    toast('AI key removed from this browser.', 'info', 4500)
   }
 
   const runInstall = async () => {
@@ -58,14 +75,14 @@ export function ConnectionsSection() {
     <>
       <section>
         <SectionHead
-          title="AI helper"
-          meta="Velona, optional"
-          action={<Badge tone={aiKey ? 'good' : 'neutral'}>{aiKey ? 'Key saved' : 'Not configured'}</Badge>}
+          title="AI connection"
+          meta="Optional, any provider"
+          action={<Badge tone={ready ? 'good' : 'neutral'}>{ready ? 'Ready' : 'Not configured'}</Badge>}
         />
         <div className="rounded-[var(--radius-item)] bg-s2 p-3">
           <div className="flex items-start gap-2.5">
             <span className="grid h-9 w-9 flex-none place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
-              <Sparkles size={17} aria-hidden />
+              <Plug size={17} aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -73,12 +90,55 @@ export function ConnectionsSection() {
                 <p className="text-[0.75rem] font-semibold">Prompt runner and skill blueprints</p>
               </div>
               <p className="muted mt-1 text-[0.75rem] leading-relaxed">
-                Optional. Run a rendered prompt against {AI_MODEL_LABEL} from the Practice, Prompts tab, or write a
-                small skill blueprint when you add a track. The key is stored in this browser and sent to Velona only
-                when you press Run.
+                Any OpenAI-compatible endpoint, or Anthropic. Used by the prompt runner and by the week writer. The
+                key stays in this browser and reaches your provider only when you press Run.
               </p>
+
+              <Field label="Provider" className="mt-2.5">
+                <select
+                  className="input"
+                  value={connection.preset}
+                  onChange={(event) => {
+                    chooseAiPreset(event.target.value)
+                    setConnection(getAiConnection())
+                  }}
+                >
+                  {AI_PRESETS.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <div className="mt-2.5 grid gap-2.5">
+                <Field
+                  label="Endpoint"
+                  hint="The full URL. OpenAI-compatible by default; Anthropic uses its Messages API."
+                >
+                  <input
+                    className="input font-mono text-[0.8125rem]"
+                    value={connection.endpoint}
+                    onChange={(event) => update({ endpoint: event.target.value, preset: 'custom' })}
+                    placeholder="https://api.example.com/v1/chat/completions"
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </Field>
+                <Field label="Model" hint={`For example ${preset.modelHint}.`}>
+                  <input
+                    className="input font-mono text-[0.8125rem]"
+                    value={connection.model}
+                    onChange={(event) => update({ model: event.target.value })}
+                    placeholder={preset.modelHint}
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </Field>
+              </div>
+
               <label className="label mt-2.5" htmlFor="ai-key">
-                Velona API key
+                API key
               </label>
               <input
                 id="ai-key"
@@ -89,11 +149,12 @@ export function ConnectionsSection() {
                   setAiDraft(event.target.value)
                   setAiError('')
                 }}
-                placeholder={aiKey ? 'Saved key, paste a new one to replace it' : 'Paste your key from velona.in'}
+                placeholder={aiKey ? 'Saved key, paste a new one to replace it' : 'Paste the key from your provider'}
                 autoComplete="off"
                 spellCheck={false}
               />
               {aiError ? <InlineError>{aiError}</InlineError> : null}
+
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="primary" onClick={saveAiKey} disabled={!aiDraft.trim()}>
                   Save key
@@ -103,10 +164,8 @@ export function ConnectionsSection() {
                     Forget key
                   </Button>
                 ) : null}
-                <a className="link text-[0.75rem]" href="https://velona.in" target="_blank" rel="noreferrer">
-                  Get a Velona key
-                </a>
               </div>
+
               <p className="faint mt-1.5 text-[0.75rem] leading-relaxed">
                 Prompt cap {AI_MAX_PROMPT_CHARS.toLocaleString()} characters, output cap{' '}
                 {AI_MAX_OUTPUT_TOKENS.toLocaleString()} tokens. The same-origin proxy forwards the key per request

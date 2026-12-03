@@ -222,7 +222,7 @@ export function GenerateWeekPanel({
           ) : null}
           {!aiKey && phase !== 'review' ? (
             <p className="faint mt-1.5 text-[0.75rem]">
-              Add a Velona key in Settings to write a week. The key stays on this device.
+              Connect an AI provider in Settings to write a week. The key stays on this device.
             </p>
           ) : null}
 

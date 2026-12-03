@@ -26,6 +26,7 @@ One 24-week track is bundled — **Flutter, Dart & High-Craft UI/UX** — and yo
 - **Command palette** — `Cmd/Ctrl+K` searches weeks, concepts, cards, resources and books across every track, and carries the actions: add a skill, manage this track, open practice loops, jump to a view.
 - **Installable PWA** — offline app shell, cached routes, maskable icons and explicit Android install steps.
 - **Optional cloud sync** — sign in with Google to merge progress across your laptop and phone. Off by default, and the app stays fully usable with no account.
+- **Optional AI** — the prompt runner and the week writer use any provider you connect: OpenAI, Anthropic, OpenRouter, Groq, DeepSeek, Mistral or any other OpenAI-compatible endpoint. The key and the endpoint stay on the device.
 
 ### Self-paced rules, not timers
 
@@ -89,7 +90,7 @@ Open this project in OpenCode and run `/generate-week 2`, or simply ask for "wee
 - localStorage holds device-local settings only (theme, the optional AI key, the install identity). It never holds a copy of your progress.
 - Storage health comes from the browser's own quota report. Past 80% you get a reminder to export a backup; nothing is deleted to meet a limit, and there is no budget to adjust.
 - On boot a complete shard set wins, then the last good copy, then a pre-v11 file. Invalid data is quarantined and a fresh seed opens with an explicit warning.
-- JSON backups are schema-validated before import and can replace all data or merge by id. They include prompt-skill edits and Explore sessions; they never include the Velona key or device-local defaults.
+- JSON backups are schema-validated before import and can replace all data or merge by id. They include prompt-skill edits and Explore sessions; they never include the AI key, the AI connection choice or device-local defaults.
 - A seed-version upgrade refreshes authored curriculum text, day plans and new resources without wiping checks, checkpoint history, Explore sessions, reset markers, notes, reading status or user-added weeks and links.
 - Upgrading from a pre-v10 payload maps active/passive tasks to Build/Explore, preserves historical evidence, and drops obsolete capacity fields. Legacy journey dates remain import-only.
 - Obsidian export writes Markdown frontmatter, phases, weeks, Build/Explore ranges, concept proofs, recall cards, Explore sessions, canon progress and resources. The record export focuses on practical evidence.
@@ -117,7 +118,7 @@ VITE_FIREBASE_APP_ID=...
 These are public client identifiers, not secrets. Access is controlled by the rules, which allow a signed-in user to read and write only their own `users/{uid}` documents.
 
 **What syncs:** checks, proofs, checkpoint answers, cards, day proofs, books, day cards, Explore sessions, reset watermarks, bug notes, prompt-skill edits, the Recently deleted list, and track delete or restore state.
-**What stays local:** the usual session suggestion, reading size, theme, undo history, legacy journey dates, the last-known-good recovery copy and the Velona AI key. The AI key is never written to Firestore or a backup.
+**What stays local:** the usual session suggestion, reading size, theme, undo history, legacy journey dates, the last-known-good recovery copy, the AI key and the AI endpoint choice. The AI key is never written to Firestore or a backup.
 
 A pull is merged, never applied wholesale: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps its review count, Explore sessions merge by id, a deleted week is not resurrected, and a deleted track stays deleted until you restore it. Sync reads one manifest, then fetches and pushes only the shards whose content hash differs. Each shard is refused above 750 KB, well inside Firestore's 1 MiB document limit.
 
@@ -131,7 +132,7 @@ A pull is merged, never applied wholesale: the newest task touch wins, a passed 
 
 Vercel builds `main` on every push (`npm run build`, output `dist`). `vercel.json` also states the build settings, the SPA rewrite (excluding `/api/`), and no-cache headers for `sw.js`, `registerSW.js`, `manifest.webmanifest` and `index.html`; fingerprinted assets are immutable.
 
-`npm test`, `npm run lint` and `npm run build` must pass before a push. The only environment values are four public Firebase client identifiers for optional sync. The browser sends its device-local Velona key to `/api/chat` per request.
+`npm test`, `npm run lint` and `npm run build` must pass before a push. The only environment values are four public Firebase client identifiers for optional sync. The browser sends its device-local AI key, endpoint and model to `/api/chat` per request; the proxy forwards them without storing anything.
 
 ### Machine-readable
 
@@ -141,7 +142,7 @@ The build also emits `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.md`,
 
 ```text
 api/
-  chat.ts           stateless Velona proxy for the optional prompt runner
+  chat.ts           provider-neutral AI proxy for the optional prompt runner
 src/
   components/       layout, sheets, primitives
   data/             seed track, authored weeks, 24-week blueprint, books, prompts
