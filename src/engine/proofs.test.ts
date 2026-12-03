@@ -21,6 +21,7 @@ function subjectWithProofs(): Subject {
     shortName: 'S',
     tagline: '',
     accent: 'sky',
+    status: 'active',
     phases: [],
     weeks: [],
     concepts: [],

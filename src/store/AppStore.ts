@@ -25,6 +25,7 @@ import type {
   ResourceStatus,
   Subject,
   Theme,
+  TrackStatus,
   TrackTombstone,
   TrashEntry,
   Week,
@@ -40,6 +41,11 @@ import { gradeCard } from '../engine/srs'
 import type { Grade } from '../engine/srs'
 import { deletedTrackIds, mergeTrackTombstones } from '../engine/tombstones'
 import { logLoop as recordLoop } from '../engine/loops'
+import {
+  buildTrackFromBlueprint,
+  checkBlueprint,
+  type ApplyBlueprintInput,
+} from '../services/skillBlueprint'
 import { recordAttempt } from '../engine/mastery'
 import { estimateForMinutes } from '../engine/estimates'
 import { seedBook } from '../data/seedHelpers'
@@ -161,6 +167,12 @@ interface AppStore extends AppData {
   resetChecklistItem: (weekId: string, itemId: string) => void
   resetDayProgress: (weekId: string, day: DaySlot) => ActionResult
   resetProgress: (scope: ResetScope, id?: string) => ActionResult
+  /** The same reset, aimed at a track that is not the active one. */
+  resetTrackProgress: (trackId: string) => ActionResult
+  /** Attention, not access. Every status still opens the track. */
+  setSubjectStatus: (trackId: string, status: TrackStatus) => void
+  /** Append a track built from a Quick Start or a validated AI blueprint. */
+  applySkillBlueprint: (input: ApplyBlueprintInput) => ActionResult
   undo: () => boolean
   redo: () => boolean
   markExported: () => void
@@ -287,6 +299,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       shortName: input.shortName.trim() || input.name.trim().split(/\s+/)[0] || 'Track',
       tagline: input.tagline.trim(),
       accent: input.accent,
+      status: 'active',
       phases,
       weeks: [week],
       concepts: [],
@@ -1454,25 +1467,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (scope === 'subject') {
       const subject = activeSubjectOf(state)
       if (!subject) return { ok: false, message: 'No active subject.' }
-      const weekIds = new Set(subject.weeks.map((week) => week.id))
-      set({
-        ...patchSubject(state, (current) => {
-          let next: Subject = {
-            ...current,
-            loopResetAt: at,
-            resources: current.resources.map((resource) => ({ ...resource, status: 'toRead' })),
-          }
-          for (const week of current.weeks) {
-            next = addProgressReset(next, { scope: 'week', weekId: week.id, at })
-          }
-          return applyLoopReset(applyProgressResets(next))
-        }, at),
-        overrides: pruneOverrides(state.overrides, weekIds),
-      })
-      return {
-        ok: true,
-        message: `${subject.shortName} progress cleared. Content is untouched, and Undo restores it.`,
-      }
+      return get().resetTrackProgress(subject.id)
     }
 
     const seed = createSeedData()
@@ -1490,6 +1485,60 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     return {
       ok: true,
       message: 'Everything reset to the seed plan. Undo restores the previous state; export a backup first for a permanent copy.',
+    }
+  },
+
+  resetTrackProgress: (trackId) => {
+    const state = get()
+    const subject = state.subjects.find((entry) => entry.id === trackId)
+    if (!subject) return { ok: false, message: 'That track no longer exists.' }
+    const at = now()
+    const weekIds = new Set(subject.weeks.map((week) => week.id))
+    set({
+      subjects: state.subjects.map((entry) => {
+        if (entry.id !== trackId) return entry
+        let next: Subject = {
+          ...entry,
+          loopResetAt: at,
+          resources: entry.resources.map((resource) => ({ ...resource, status: 'toRead' })),
+        }
+        for (const week of entry.weeks) {
+          next = addProgressReset(next, { scope: 'week', weekId: week.id, at })
+        }
+        return applyLoopReset(applyProgressResets(next))
+      }),
+      overrides: pruneOverrides(state.overrides, weekIds),
+      updatedAt: at,
+    })
+    return {
+      ok: true,
+      message: `${subject.shortName} progress cleared. Content is untouched, and Undo restores it.`,
+    }
+  },
+
+  setSubjectStatus: (trackId, status) =>
+    set((state) => ({
+      subjects: state.subjects.map((subject) =>
+        subject.id === trackId ? { ...subject, status } : subject,
+      ),
+      updatedAt: now(),
+    })),
+
+  applySkillBlueprint: (input) => {
+    const state = get()
+    const issues = checkBlueprint(input)
+    if (issues.errors.length) return { ok: false, message: issues.errors[0]! }
+    const track = buildTrackFromBlueprint(input)
+    set({
+      subjects: [...state.subjects, track],
+      activeSubjectId: track.id,
+      updatedAt: now(),
+    })
+    return {
+      ok: true,
+      message: `${track.shortName} created with ${track.loops.length} loop${
+        track.loops.length === 1 ? '' : 's'
+      } and ${track.weeks.length} week${track.weeks.length === 1 ? '' : 's'}.`,
     }
   },
 
@@ -1653,6 +1702,9 @@ const UNDOABLE_ACTIONS: Record<string, string> = {
   saveDayPlans: 'Save day cards',
   deleteDayPlans: 'Delete day cards',
   deleteSubject: 'Delete track',
+  setSubjectStatus: 'Change track status',
+  applySkillBlueprint: 'Create track',
+  resetTrackProgress: 'Reset track progress',
   restoreTrash: 'Restore from trash',
   toggleChecklist: 'Toggle task',
   saveGate: 'Save checkpoint',

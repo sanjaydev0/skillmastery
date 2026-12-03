@@ -476,6 +476,16 @@ describe('schema v10 guided learning', () => {
     expect(subject.progressResets).toEqual([])
   })
 
+  it('starts a v13 payload with active track status', () => {
+    const payload = createSeedData() as unknown as Record<string, unknown>
+    payload.schemaVersion = 13
+    for (const subject of payload.subjects as Array<Record<string, unknown>>) delete subject.status
+
+    const migrated = migrateAppData(payload as unknown as MigratableAppData)
+    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION)
+    expect(migrated.subjects.every((subject) => subject.status === 'active')).toBe(true)
+  })
+
   it('starts a v11 payload with no track tombstones', () => {
     const payload = createSeedData() as unknown as Record<string, unknown>
     payload.schemaVersion = 11

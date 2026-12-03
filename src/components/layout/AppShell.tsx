@@ -33,7 +33,7 @@ import { useRedoDepth, useUndoDepth } from '../../hooks/useHistoryDepth'
 import { TrackSwitcher } from './TrackSwitcher'
 import { SavedIndicator } from './SavedIndicator'
 import { CloudSyncButton } from './CloudSyncButton'
-import { SubjectCreateSheet } from './SubjectCreateSheet'
+import { AddSkillSheet } from './AddSkillSheet'
 import { IconButton } from '../ui/primitives'
 
 const NAV_ICONS: Record<ViewName, typeof LayoutDashboard> = {
@@ -328,7 +328,7 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
         })}
       </nav>
 
-      {subjectSheetOpen ? <SubjectCreateSheet onClose={closeSubjectSheet} /> : null}
+      {subjectSheetOpen ? <AddSkillSheet onClose={closeSubjectSheet} /> : null}
     </div>
   )
 }

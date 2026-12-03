@@ -10,6 +10,7 @@ import { CommandPalette } from './components/layout/CommandPalette'
 import { SettingsSheet } from './components/layout/SettingsSheet'
 import { TrashSheet } from './components/layout/TrashSheet'
 import { LoopsPanel } from './features/loops/LoopsPanel'
+import { TrackActionsSheet } from './components/layout/TrackActionsSheet'
 import { Toaster } from './components/ui/Toaster'
 import { StartView } from './features/start/StartView'
 import { TodayView } from './features/today/TodayView'
@@ -39,6 +40,7 @@ export default function App() {
   const settingsOpen = useUiStore((state) => state.settingsOpen)
   const trashOpen = useUiStore((state) => state.trashOpen)
   const loopsOpen = useUiStore((state) => state.loopsOpen)
+  const trackActionsFor = useUiStore((state) => state.trackActionsFor)
   const toast = useUiStore((state) => state.toast)
   const bootToastShown = useRef(false)
 
@@ -153,6 +155,12 @@ export default function App() {
       {settingsOpen ? <SettingsSheet onClose={() => useUiStore.getState().closeSettings()} /> : null}
       {trashOpen ? <TrashSheet onClose={() => useUiStore.getState().closeTrash()} /> : null}
       {loopsOpen ? <LoopsPanel /> : null}
+      {trackActionsFor ? (
+        <TrackActionsSheet
+          trackId={trackActionsFor}
+          onClose={() => useUiStore.getState().closeTrackActions()}
+        />
+      ) : null}
       <Toaster />
     </>
   )

@@ -28,6 +28,7 @@ The programme is self-paced and mastery-based. Each week has seven lesson slots 
 - Local-first foundation, honest estimates, the Learning Programme shell, the command palette and the mobile PWA.
 - Authored Weeks 1–6, the 24-week blueprint, Help, the resource library and the optional AI prompt runner.
 - Self-paced course: short setup, the vertical/horizontal session composer, Build/Explore recommendations, Practice Loops with one-tap ratings and a 7-day rhythm, the day-card layer, a reviewed draft flow for AI week generation, the three-thread syllabus, prerequisites, derived marks, scoped reset watermarks and a restorable trash.
+- Track lifecycle and zero-burden creation: archive, reset progress and delete on one sheet, and three ways to add a skill (Quick Start, a validated AI blueprint topped up by the per-week writer, or a pasted blueprint from any assistant).
 - The record book: a derived concept index, the daily proof, the four-question weekly checkpoint, the review queue, estimate-aware Obsidian/record exports and optional sync.
 - **Not built:** a native Android companion and a second language track. Do not assume either exists.
 
@@ -140,6 +141,7 @@ Rules:
 13. **The game layer is derived and optional.** `gameStatsFor()` pays 10 XP per checked task, one 15 XP Build-day bonus per calendar day, 40 XP per cold day proof, 120 XP per cleared checkpoint and 200 XP per finished week. It never pays a second time and is off in Today by default.
 14. **Consistency and journey history are not progression.** A ratio of days with Build or Explore evidence may be shown, but no streak, elapsed day count or pause state gates a lesson. Migrated journey dates remain import-only.
 15. **Practice Loops are horizontal, like Explore.** A loop is a repeatable drill with an estimate range, a cadence and a one-tap rating. Loops never advance a week, never count toward a checkpoint and never gate a lesson. A loop log records a date and a rating, never a duration; a loop is due by cadence, not by a deadline. `Subject.loopResetAt` clears history while keeping the definition. Each loop keeps at most 730 log entries, and a loops shard over 750 KB rolls cold history into `loopArchive`.
+16. **Track status is attention, never access.** `Subject.status` is `active`, `backlog` or `archived`; every status still opens and still gates by the same rules. More than three active tracks shows a calm hint, never a block. The lifecycle has exactly three verbs beyond switching: archive, reset progress, delete. Reset uses the watermark path and keeps content; delete writes a tombstone and lands in `trash`. The last track cannot be deleted.
 
 ### Persistence
 
@@ -168,6 +170,7 @@ Rules:
 ### Migrations
 
 - Schema change → bump `SCHEMA_VERSION`, add a `migrateAppData` step, keep a raw pre-migration backup, add tests, and verify an old export still imports.
+- Schema v14 adds `Subject.status` (`active | backlog | archived`). A v13 payload starts active, so nothing disappears from the switcher.
 - Schema v13 adds `Subject.loops`, `Subject.loopResetAt` and the seeded starter drills. A v12 payload starts with no loops and is otherwise untouched.
 - Schema v12 adds `trackTombstones`, the delete and restore intent per track id. A v11 payload starts with `{}`, so nothing is hidden by the upgrade.
 - Schema v11 shards persistence into `sm:meta`, `sm:trash`, `sm:track:{id}`, `sm:recall:{id}` and `sm:dayCards:{weekId}`. The `AppData` shape did not change, and `AppPrefs.localStorageThresholdMB` was removed with the mirror it configured.
@@ -220,7 +223,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **447 tests / 62 files** (December 2026).
+- Baseline: **465 tests / 64 files** (December 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;

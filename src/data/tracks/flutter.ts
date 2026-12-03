@@ -107,6 +107,7 @@ export const flutterSubject: Subject = {
   tagline:
     'A 24-week mastery track: Dart primitives, design systems, three-tree fluency, reactive architecture, offline sync, and production delivery.',
   accent: 'cobalt',
+  status: 'active',
   phases: FLUTTER_PHASES.map((phase) => ({ ...phase })),
   // Each week module can replace a generic checklist with authored tasks.
   weeks: baseWeeks.map((week) => applyWeekContent(week, contentForWeek(week.weekNumber))),

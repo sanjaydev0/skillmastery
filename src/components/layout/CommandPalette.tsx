@@ -88,6 +88,8 @@ export function CommandPalette() {
   const openTrash = useUiStore((state) => state.openTrash)
   const openSettings = useUiStore((state) => state.openSettings)
   const openSubjectSheet = useUiStore((state) => state.openSubjectSheet)
+  const openLoops = useUiStore((state) => state.openLoops)
+  const openTrackActions = useUiStore((state) => state.openTrackActions)
   const toast = useUiStore((state) => state.toast)
 
   const [query, setQuery] = useState('')
@@ -109,13 +111,37 @@ export function CommandPalette() {
       {
         id: 'action-new-track',
         group: 'Actions',
-        label: 'Create a new subject track',
-        subtitle: 'Four phases and a starter week',
+        label: 'Add a skill',
+        subtitle: 'Quick start, a goal, or a pasted blueprint',
         icon: <Plus size={15} />,
-        keywords: 'new add subject track curriculum',
+        keywords: 'new add subject track skill curriculum blueprint',
         run: () => {
           closePalette()
           openSubjectSheet()
+        },
+      },
+      {
+        id: 'action-track-actions',
+        group: 'Actions',
+        label: 'Manage this track',
+        subtitle: 'Archive, reset progress, or delete',
+        icon: <Settings size={15} />,
+        keywords: 'track archive reset delete manage skill',
+        run: () => {
+          closePalette()
+          openTrackActions(activeSubjectId)
+        },
+      },
+      {
+        id: 'action-loops',
+        group: 'Actions',
+        label: 'Open practice loops',
+        subtitle: 'Repeatable drills and their history',
+        icon: <BrainCircuit size={15} />,
+        keywords: 'practice loop drill repetition log',
+        run: () => {
+          closePalette()
+          openLoops()
         },
       },
       {
@@ -181,7 +207,18 @@ export function CommandPalette() {
         },
       },
     ]
-  }, [prefs.theme, closePalette, openSettings, openSubjectSheet, openTrash, setTheme, toast])
+  }, [
+    prefs.theme,
+    closePalette,
+    openSettings,
+    openSubjectSheet,
+    openTrash,
+    setTheme,
+    toast,
+    openLoops,
+    openTrackActions,
+    activeSubjectId,
+  ])
 
   const goEntries: PaletteEntry[] = useMemo(
     () =>

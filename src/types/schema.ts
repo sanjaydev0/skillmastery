@@ -12,7 +12,7 @@
  * v12 adds `trackTombstones`, so a deleted track stays deleted across a sync
  * and a deliberate restore is not undone by an older copy.
  */
-export const SCHEMA_VERSION = 13
+export const SCHEMA_VERSION = 14
 export const SEED_VERSION = 14
 
 /** A prompt skill is edited text, not a document. Keep it well under the AI cap. */
@@ -21,6 +21,12 @@ export const PROMPT_TEMPLATE_MAX_CHARS = 20_000
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 export type SubjectAccent = 'cobalt' | 'sky' | 'emerald' | 'violet' | 'amber'
+
+/**
+ * A track's place in the learner's attention, never a gate.
+ * `backlog` means "not now"; `archived` means "out of the switcher".
+ */
+export type TrackStatus = 'active' | 'backlog' | 'archived'
 
 export type WeekStatus = 'locked' | 'ready' | 'in-progress' | 'mastered'
 
@@ -382,6 +388,8 @@ export interface Subject {
   shortName: string
   tagline: string
   accent: SubjectAccent
+  /** Attention, not access: every status still opens. */
+  status: TrackStatus
   phases: Phase[]
   weeks: Week[]
   /** The concept index, derived from the authored route. */

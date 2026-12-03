@@ -290,6 +290,7 @@ const subjectSchema = z.object({
   shortName: z.string().min(1),
   tagline: z.string(),
   accent: z.enum(['cobalt', 'sky', 'emerald', 'violet', 'amber']),
+  status: z.enum(['active', 'backlog', 'archived']).default('active'),
   phases: z.array(phaseSchema).min(1),
   weeks: z.array(weekSchema),
   concepts: z.array(conceptSchema).default([]),
@@ -588,6 +589,7 @@ function normaliseWeek(week: Week, fillMissingDays: boolean, legacyV10: boolean)
 function normaliseSubjects(subjects: Subject[], fillMissingDays: boolean, legacyV10: boolean): Subject[] {
   return subjects.map((subject) => ({
     ...subject,
+    status: subject.status ?? 'active',
     loops: subject.loops ?? [],
     loopResetAt: subject.loopResetAt ?? 0,
     exploreSessions: subject.exploreSessions ?? [],

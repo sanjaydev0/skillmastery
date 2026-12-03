@@ -1,17 +1,26 @@
-import { useState } from 'react'
-import { Check, ChevronDown, Layers, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { Check, ChevronDown, Layers, MoreHorizontal, Plus } from 'lucide-react'
+import type { Subject, TrackStatus } from '../../types/schema'
 import { useAppStore } from '../../store/AppStore'
 import { useUiStore } from '../../store/uiStore'
 import { useHashRoute, navigate } from '../../lib/router'
 import { cn } from '../../lib/utils'
-import { Sheet } from '../ui/Sheet'
-import { Button, ProgressBar } from '../ui/primitives'
+import { Sheet } from '../../components/ui/Sheet'
+import { Button, IconButton, ProgressBar } from '../ui/primitives'
+
+const STATUS_COPY: Record<TrackStatus, string> = {
+  active: 'Active',
+  backlog: 'Later',
+  archived: 'Archived',
+}
 
 export function TrackSwitcher({ compact = false, dense = false, shell = false }: { compact?: boolean; dense?: boolean; shell?: boolean }) {
   const subjects = useAppStore((state) => state.subjects)
   const activeId = useAppStore((state) => state.activeSubjectId)
   const setActiveSubject = useAppStore((state) => state.setActiveSubject)
   const openSubjectSheet = useUiStore((state) => state.openSubjectSheet)
+  const openTrackActions = useUiStore((state) => state.openTrackActions)
   const [open, setOpen] = useState(false)
   const route = useHashRoute()
   const active = subjects.find((subject) => subject.id === activeId) ?? subjects[0]
@@ -23,6 +32,25 @@ export function TrackSwitcher({ compact = false, dense = false, shell = false }:
     setOpen(false)
     if (route.detail) navigate(`#/${route.view}`)
   }
+
+  const manage = (id: string) => {
+    setOpen(false)
+    openTrackActions(id)
+  }
+
+  const sheet = (
+    <SwitchSheet
+      open={open}
+      onClose={() => setOpen(false)}
+      onSwitch={switchTo}
+      onManage={manage}
+      onCreate={() => {
+        setOpen(false)
+        openSubjectSheet()
+      }}
+    />
+  )
+
 
   if (compact) {
     return (
@@ -36,17 +64,7 @@ export function TrackSwitcher({ compact = false, dense = false, shell = false }:
         >
           <Layers size={17} />
         </button>
-        <SwitchSheet
-          open={open}
-          onClose={() => setOpen(false)}
-          subjects={subjects}
-          activeId={active.id}
-          onSwitch={switchTo}
-          onCreate={() => {
-            setOpen(false)
-            openSubjectSheet()
-          }}
-        />
+        {sheet}
       </>
     )
   }
@@ -87,102 +105,190 @@ export function TrackSwitcher({ compact = false, dense = false, shell = false }:
         </span>
         <ChevronDown size={14} className={cn('flex-none', shell ? 'text-shell-muted' : 'text-t3')} aria-hidden />
       </button>
-      <SwitchSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        subjects={subjects}
-        activeId={active.id}
-        onSwitch={switchTo}
-        onCreate={() => {
-          setOpen(false)
-          openSubjectSheet()
-        }}
-      />
+      {sheet}
     </>
+  )
+}
+
+const LONG_PRESS_MS = 500
+
+/**
+ * A row switches the track on tap and opens its actions on a long press. The
+ * visible button beside it does the same thing, so the long press is only ever
+ * an accelerant: keyboard and desktop never need it.
+ */
+function TrackRow({
+  subject,
+  isActive,
+  onSwitch,
+  onManage,
+}: {
+  subject: Subject
+  isActive: boolean
+  onSwitch: () => void
+  onManage: () => void
+}) {
+  const timer = useRef<number | undefined>(undefined)
+  const fired = useRef(false)
+
+  const start = () => {
+    fired.current = false
+    timer.current = window.setTimeout(() => {
+      fired.current = true
+      onManage()
+    }, LONG_PRESS_MS)
+  }
+  const cancel = () => {
+    if (timer.current !== undefined) window.clearTimeout(timer.current)
+    timer.current = undefined
+  }
+
+  const proved = subject.concepts.filter(
+    (concept) => concept.checks[concept.checks.length - 1]?.outcome === 'cold',
+  ).length
+  const gates = subject.weeks.filter((week) => week.gate.passedAt).length
+
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-1.5 rounded-xl border p-1.5',
+        isActive ? 'border-accent/40 bg-accent-soft' : 'border-line bg-s1',
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          if (fired.current) {
+            fired.current = false
+            return
+          }
+          onSwitch()
+        }}
+        onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
+          if (event.pointerType === 'mouse' && event.button !== 0) return
+          start()
+        }}
+        onPointerUp={cancel}
+        onPointerLeave={cancel}
+        onPointerCancel={cancel}
+        onContextMenu={(event) => event.preventDefault()}
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left"
+        aria-label={`Switch to ${subject.name}`}
+      >
+        <span
+          className="grid h-8 w-8 flex-none place-items-center rounded-lg text-[0.75rem] font-bold"
+          style={{
+            background: isActive ? 'var(--accent)' : 'var(--surface-3)',
+            color: isActive ? 'var(--accent-contrast)' : 'var(--text-2)',
+          }}
+          aria-hidden
+        >
+          {subject.shortName.slice(0, 2).toUpperCase()}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate text-[0.875rem] font-semibold">{subject.name}</span>
+            {isActive ? <Check size={14} className="flex-none text-accent" aria-label="Active" /> : null}
+          </span>
+          <span className="faint mt-0.5 block text-[0.75rem]">
+            {gates}/{subject.weeks.length} weeks cleared, {proved} concepts proved
+          </span>
+          <ProgressBar
+            value={subject.concepts.length ? proved / subject.concepts.length : 0}
+            className="mt-2 !h-1.5"
+            label={`${subject.name} concepts proved`}
+          />
+        </span>
+      </button>
+      <IconButton label={`Manage ${subject.name}`} onClick={() => onManage()}>
+        <MoreHorizontal size={17} />
+      </IconButton>
+    </div>
   )
 }
 
 function SwitchSheet({
   open,
   onClose,
-  subjects,
-  activeId,
   onSwitch,
+  onManage,
   onCreate,
 }: {
   open: boolean
   onClose: () => void
-  subjects: ReturnType<typeof useAppStore.getState>['subjects']
-  activeId: string
   onSwitch: (id: string) => void
+  onManage: (id: string) => void
   onCreate: () => void
 }) {
+  const subjects = useAppStore((state) => state.subjects)
+  const activeId = useAppStore((state) => state.activeSubjectId)
+  const openLoops = useUiStore((state) => state.openLoops)
+
   if (!open) return null
+
+  const groups = (
+    [
+      { status: 'active' as const, rows: subjects.filter((subject) => subject.status === 'active') },
+      { status: 'backlog' as const, rows: subjects.filter((subject) => subject.status === 'backlog') },
+      { status: 'archived' as const, rows: subjects.filter((subject) => subject.status === 'archived') },
+    ] satisfies { status: TrackStatus; rows: Subject[] }[]
+  ).filter((group) => group.rows.length > 0)
+
+  const activeCount = subjects.filter((subject) => subject.status === 'active').length
+
   return (
     <Sheet
       title="Switch learning track"
-      meta="Two contexts, one canon"
+      meta="One canon, separate routes"
       onClose={onClose}
       footer={
-        <Button variant="soft" icon={<Plus size={14} />} onClick={onCreate} className="w-full">
-          Create new subject track
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button
+            variant="soft"
+            icon={<Plus size={14} />}
+            onClick={onCreate}
+            className="w-full"
+          >
+            Add a skill
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onClose()
+              openLoops()
+            }}
+            className="w-full"
+          >
+            Open practice loops
+          </Button>
+        </div>
       }
     >
       <p className="muted mb-4 text-[0.875rem]">
-        Each track keeps its own weeks, concepts and deck. The 30-minute passive canon is shared because
+        Each track keeps its own weeks, concepts, loops and deck. The 30-minute canon is shared because
         reading progress belongs to you, not to a technology.
+        {activeCount > 3
+          ? ' Three or more tracks are active at once. Moving one to Later keeps the daily plan calm.'
+          : ''}
       </p>
-      <div className="space-y-2">
-        {subjects.map((subject) => {
-          const proved = subject.concepts.filter(
-            (concept) => concept.checks[concept.checks.length - 1]?.outcome === 'cold',
-          ).length
-          const gates = subject.weeks.filter((week) => week.gate.passedAt).length
-          const isActive = subject.id === activeId
-          return (
-            <button
-              key={subject.id}
-              type="button"
-              onClick={() => onSwitch(subject.id)}
-              className={cn(
-                'w-full rounded-xl border p-3 text-left transition',
-                isActive ? 'border-accent/40 bg-accent-soft' : 'border-line bg-s1 hover:bg-s2',
-              )}
-            >
-              <div className="flex items-start gap-2.5">
-                <span
-                  className="mt-0.5 grid h-8 w-8 flex-none place-items-center rounded-lg text-[0.75rem] font-bold"
-                  style={{
-                    background: isActive ? 'var(--accent)' : 'var(--surface-3)',
-                    color: isActive ? 'var(--accent-contrast)' : 'var(--text-2)',
-                  }}
-                  aria-hidden
-                >
-                  {subject.shortName.slice(0, 2).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-[0.875rem] font-semibold">{subject.name}</p>
-                    {isActive ? <Check size={14} className="flex-none text-accent" aria-label="Active" /> : null}
-                  </div>
-                  <p className="faint mt-0.5 text-[0.75rem]">
-                    {gates}/{subject.weeks.length} weeks cleared, {proved} concepts proved
-                  </p>
-                  <ProgressBar
-                    value={subject.concepts.length ? proved / subject.concepts.length : 0}
-                    className="mt-2 !h-1.5"
-                    label={`${subject.name} concepts proved`}
-                  />
-                </div>
-              </div>
-            </button>
-          )
-        })}
-      </div>
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-s2 px-3 py-2.5">
-        <span className="faint text-[0.75rem]">Track storage</span>
-        <span className="text-[0.75rem] font-semibold">IndexedDB, offline</span>
+
+      <div className="space-y-4">
+        {groups.map((group) => (
+          <div key={group.status}>
+            <p className="list-group-header footnote">{STATUS_COPY[group.status]}</p>
+            <div className="space-y-2">
+              {group.rows.map((subject) => (
+                <TrackRow
+                  key={subject.id}
+                  subject={subject}
+                  isActive={subject.id === activeId}
+                  onSwitch={() => onSwitch(subject.id)}
+                  onManage={() => onManage(subject.id)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </Sheet>
   )
