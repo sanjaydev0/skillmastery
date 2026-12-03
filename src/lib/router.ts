@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 
 export type ViewName =
   | 'today'
+  | 'tracks'
   | 'plan'
   | 'map'
   | 'practice'
@@ -27,7 +28,7 @@ export const START_VIEW = { id: 'start', label: 'Day 0', hash: '#/start' } as co
 
 export const VIEWS: { id: ViewName; label: string; hash: string }[] = [
   { id: 'today', label: 'Today', hash: '#/today' },
-  { id: 'plan', label: 'Course', hash: '#/plan' },
+  { id: 'tracks', label: 'Tracks', hash: '#/tracks' },
   { id: 'map', label: 'Review', hash: '#/map' },
   { id: 'practice', label: 'Practice', hash: '#/practice' },
   { id: 'library', label: 'Library', hash: '#/library' },
@@ -36,10 +37,27 @@ export const VIEWS: { id: ViewName; label: string; hash: string }[] = [
   { id: 'more', label: 'More', hash: '#/more' },
 ]
 
+/**
+ * The four things the shell offers. Everything else is a utility slot, so the
+ * phone tab bar never grows a fifth item.
+ */
+export const DESTINATIONS: { id: ViewName; label: string; hash: string }[] = [
+  { id: 'today', label: 'Today', hash: '#/today' },
+  { id: 'tracks', label: 'Tracks', hash: '#/tracks' },
+  { id: 'map', label: 'Review', hash: '#/map' },
+  { id: 'progress', label: 'Progress', hash: '#/progress' },
+]
+
+/** Labels for routes that are not destinations, such as week detail. */
+export const VIEW_LABELS: Partial<Record<ViewName, string>> = {
+  plan: 'Week',
+  start: 'Day 0',
+}
+
 /** Old links keep working after the information architecture change. */
 const LEGACY_VIEWS: Record<string, ViewName> = {
   overview: 'today',
-  curriculum: 'plan',
+  curriculum: 'tracks',
   nodes: 'map',
   recall: 'practice',
   vault: 'library',
@@ -59,6 +77,8 @@ export function parseHash(hash: string): Route {
   const path = rawPath ?? ''
   const [head, id] = path.split('/')
   if ((head === 'week' || head === 'plan') && id) return { view: 'plan', detail: { kind: 'week', id } }
+  // The old list route now opens Tracks, which absorbed the course list.
+  if (head === 'plan') return { view: 'tracks' }
   // `#/node/<id>` is the v5 link shape; concept ids match the old node ids,
   // so a saved link still opens the right record.
   if ((head === 'concept' || head === 'node') && id) return { view: 'map', detail: { kind: 'concept', id } }

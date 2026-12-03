@@ -86,8 +86,8 @@ export function HelpView() {
           detail="See the current lesson and a programme that fits your time."
           chevron
         />
-        <ListRow href="#/plan" title="Do the next Build task" detail="Practise or make something, then check it when it is real." chevron />
-        <ListRow href="#/plan" title="Clear the checkpoint" detail="Finish every Build task, then prove the work without notes." chevron />
+        <ListRow href="#/tracks" title="Do the next Build task" detail="Practise or make something, then check it when it is real." chevron />
+        <ListRow href="#/tracks" title="Clear the checkpoint" detail="Finish every Build task, then prove the work without notes." chevron />
         <ListRow title="Back up" detail="Export a JSON copy from Settings. Data lives only on this device." onClick={openSettings} chevron />
       </ListGroup>
 
@@ -538,7 +538,7 @@ const TOPICS: HelpTopic[] = [
           They are not generated, and the app does not offer to replace them.
         </p>
         <p className="mt-2">
-          For a later week, open <strong>Course</strong>, then the week. Press <strong>Write the seven cards</strong>.
+          For a later week, open <strong>Tracks</strong>, then the week. Press <strong>Write the seven cards</strong>.
           The writer reads this week&apos;s blueprint, your earlier checkpoints and the failure modes you already met,
           so the week continues your course instead of starting a new one.
         </p>

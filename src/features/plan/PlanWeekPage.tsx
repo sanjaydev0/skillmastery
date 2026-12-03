@@ -91,7 +91,7 @@ export function PlanWeekPage({ weekId }: { weekId: string }) {
 
   return (
     <div>
-      <a href="#/plan" className="link inline-flex items-center gap-1 text-[0.8125rem]" aria-label="Back to all weeks">
+      <a href="#/tracks" className="link inline-flex items-center gap-1 text-[0.8125rem]" aria-label="Back to all weeks">
         <ArrowLeft size={12} aria-hidden /> All weeks
       </a>
 

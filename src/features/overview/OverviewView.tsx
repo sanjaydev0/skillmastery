@@ -131,7 +131,7 @@ export function OverviewView() {
           >
             Command palette
           </Button>
-          <Button variant="primary" size="sm" icon={<CalendarCheck2 size={14} />} onClick={() => navigate('#/plan')}>
+          <Button variant="primary" size="sm" icon={<CalendarCheck2 size={14} />} onClick={() => navigate('#/tracks')}>
             Open the plan
           </Button>
         </div>
@@ -251,7 +251,7 @@ export function OverviewView() {
               icon={<CalendarCheck2 size={18} />}
               title="No weeks in this track yet"
               description="Add Week 1 with outcomes, checks and a blind gate to start the engine."
-              action={<Button variant="primary" onClick={() => navigate('#/plan')}>Open the plan</Button>}
+              action={<Button variant="primary" onClick={() => navigate('#/tracks')}>Open the plan</Button>}
             />
           )}
         </section>
@@ -328,7 +328,7 @@ export function OverviewView() {
             meta={`${subject.weeks.length - stats.gates} weeks remaining`}
             icon={<Lock size={14} />}
             tone="good"
-            onClick={() => navigate('#/plan')}
+            onClick={() => navigate('#/tracks')}
           />
         </div>
         <div className="col-span-1 lg:col-span-3">
@@ -369,7 +369,7 @@ export function OverviewView() {
               icon={<Orbit size={16} />}
               title="No concepts recorded yet"
               description="Concepts come from the route. Generate a week and it adds its own."
-              action={<Button size="sm" variant="soft" onClick={() => navigate('#/plan')}>Open the plan</Button>}
+              action={<Button size="sm" variant="soft" onClick={() => navigate('#/tracks')}>Open the plan</Button>}
             />
           ) : (
             <>

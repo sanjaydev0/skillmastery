@@ -96,7 +96,7 @@ export function ProgressView() {
         title="Progress"
         meta="Evidence, not vibes"
         actions={
-          <Button variant="soft" size="sm" icon={<Target size={14} />} onClick={() => navigate('#/plan')}>
+          <Button variant="soft" size="sm" icon={<Target size={14} />} onClick={() => navigate('#/tracks')}>
             Open the course
           </Button>
         }
@@ -131,7 +131,7 @@ export function ProgressView() {
           </p>
           <span className="footnote faint num">{percent(estimateRatio)}%</span>
         </div>
-        <ProgressBar value={estimateRatio} className="mt-2 !h-2" label="Course Build estimate completed" />
+        <ProgressBar value={estimateRatio} className="mt-2 !h-2" label="Build estimate completed" />
         <p className="footnote faint mt-2">
           {formatTotal(course.remaining)} of estimated Build work remains. Checking credits a range; no time is
           measured.

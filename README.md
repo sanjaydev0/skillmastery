@@ -9,7 +9,7 @@ One 24-week track is bundled — **Flutter, Dart & High-Craft UI/UX** — and yo
 ## What it does
 
 - **Today** — the current week and lesson, one Up next group (Build/Explore choice, a 20/45/60/120-minute allowance, the recommendation with reasons and one primary action), the practice loops due today with one-tap ratings, the day's unfinished drills, the week's credited range, the daily proof and a closed “How Today decides” note.
-- **Course** — one roadmap: a grouped list per stage, one row per week with its honest range and a status word (Mastered, In progress, Open, Locked). A week page leads with its title, the one idea, “You build”, the git habit, Before you begin and a 2×2 totals block, then seven lesson cards with the four callouts and a sticky checkpoint bar.
+- **Tracks** — one roadmap: the active track's weeks in a grouped list per stage, one row per week with its honest range and a status word (Mastered, In progress, Open, Locked), plus the track sheet, practice loops and the per-track library. A week page leads with its title, the one idea, “You build”, the git habit, Before you begin and a 2×2 totals block, then seven lesson cards with the four callouts and a sticky checkpoint bar.
 - **Review** — one screen with one segmented switch: Concepts (ledger, search, filters, one grouped concept list) and Practice (a Queue / Deck / Prompts sub-switch for the SRS queue, Anki-compatible deck and editable prompt skills).
 - **Library** — a segmented Resources / Books screen: resources as rows with kind, estimate and reading status; books as rows with chapter progress. Kind and text filters stay.
 - **Progress** — a summary strip, the marks the evidence already earned, a consistency ratio and the Obsidian, record and JSON backup exports — all grouped lists. Explore sessions and optional game-layer reading stay separate.
@@ -23,7 +23,7 @@ One 24-week track is bundled — **Flutter, Dart & High-Craft UI/UX** — and yo
 - **Recently deleted** — every week or track you delete waits in a 20-item trash. Restore brings back its concepts, cards and day cards; removal there is permanent.
 - **The record** — Settings and Progress export `skillmastery-record.md` with each week's Build/Explore ranges, proofs, concepts, checkpoint and review note. It is readable, not importable.
 - **Help** — searchable grouped topics, each opening a sheet with a truthful answer for the actual setup: Zed, Flutter CLI, a physical phone, GitHub, backups, offline limits, reset scope, AnkiDroid TSV import and the optional AI helper.
-- **Command palette** — `Cmd/Ctrl+K` searches weeks, concepts, cards, resources and books across every track.
+- **Command palette** — `Cmd/Ctrl+K` searches weeks, concepts, cards, resources and books across every track, and carries the actions: add a skill, manage this track, open practice loops, jump to a view.
 - **Installable PWA** — offline app shell, cached routes, maskable icons and explicit Android install steps.
 - **Optional cloud sync** — sign in with Google to merge progress across your laptop and phone. Off by default, and the app stays fully usable with no account.
 

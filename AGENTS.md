@@ -103,7 +103,7 @@ public/                  Icons, manifest assets
 docs/source/             Long-form course source (not shipped)
 ```
 
-**Routing** is hash-based in `src/lib/router.ts`. The canonical views are `today`, `plan` (Course), `map` (Review concepts), `practice` (Review practice), `library`, `progress`, `help`, `more` and the short `start` setup. Desktop navigation is Today/Course/Review/Library/Progress; the phone has Today/Course/Review/More. Legacy hashes (`overview`, `curriculum`, `nodes`, `recall`, `vault`) must keep working. Week detail is `#/plan/<weekId>`; concept detail is `#/concept/<id>`, and the old `#/node/<id>` hash still opens the same record.
+**Routing** is hash-based in `src/lib/router.ts`. The four destinations are `today`, `tracks`, `map` (Review) and `progress`; `practice`, `library`, `help`, `more` and the short `start` setup are real routes reached from utility slots. Tracks absorbed the old course list, the practice loops and the per-track library, so `#/plan` (the list) resolves to `tracks` while `#/plan/<weekId>` still opens week detail. Legacy hashes (`overview`, `curriculum`, `nodes`, `recall`, `vault`) must keep working; `curriculum` now lands on Tracks. Concept detail is `#/concept/<id>`, and the old `#/node/<id>` hash still opens the same record.
 
 **State** is one Zustand store (`AppStore`) plus a small UI store for sheets, palette and toasts. Engine functions are pure and independently tested. Do not put derived totals into storage.
 
@@ -214,7 +214,7 @@ Rules:
 - Touch targets `44px` minimum, `48px` on phone; visible focus ring; icon-only buttons need `aria-label`; hover styles only inside `@media (hover: hover) and (pointer: fine)`; never `transition: all`.
 - Use tokens from `src/index.css`; never hard-code a hex in a component (the contract test fails one). `src/lib/theme.ts` is the only other literal, because the boot screen and `theme-color` exist before CSS.
 - Use `cn()` for conditional classes, `percent()` for ratios, `formatEstimate`/`formatTotal` for time.
-- The phone shell is Today/Course/Review/More; desktop adds Library and Progress to the rail. Settings and Help stay quiet utility actions.
+- The phone shell is Today/Tracks/Review/Progress; the desktop rail shows the same four. The track switcher, search, Settings, Help and the More hub are utility slots, never tabs. Settings and Help stay quiet utility actions.
 
 When adding a view, update the router, the shell navigation, the command palette, and the More screen together. A view that exists only at a hash is not shipped.
 
@@ -223,7 +223,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **465 tests / 64 files** (December 2026).
+- Baseline: **467 tests / 64 files** (December 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;

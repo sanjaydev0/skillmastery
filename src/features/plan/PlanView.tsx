@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { ChevronRight, ChevronDown, Lock } from 'lucide-react'
-import type { Phase, Week } from '../../types/schema'
+import type { Phase, TrackStatus, Week } from '../../types/schema'
 import { useActiveSubject, useActiveWeek, useAppStore } from '../../store/AppStore'
+import { useUiStore } from '../../store/uiStore'
 import { weekStatus } from '../../engine/gating'
 import { formatTotal, summariseSubject, summariseWeek } from '../../engine/estimates'
 import { blueprintFor } from '../../data/curriculum/blueprint'
@@ -21,6 +22,8 @@ export function PlanView() {
   const active = useActiveWeek()
   const overrides = useAppStore((state) => state.overrides)
   const startWeekday = useAppStore((state) => state.journey.startWeekday)
+  const openTrackActions = useUiStore((state) => state.openTrackActions)
+  const openLoops = useUiStore((state) => state.openLoops)
 
   const orderedWeeks = useMemo(
     () => [...subject.weeks].sort((a, b) => a.weekNumber - b.weekNumber),
@@ -36,7 +39,7 @@ export function PlanView() {
   return (
     <div>
       <PageHeader
-        title="Course"
+        title="Tracks"
         meta={`${cleared} of ${orderedWeeks.length} weeks mastered, ${course.doneItems} of ${course.items} Build tasks checked`}
         actions={
           active ? (
@@ -49,6 +52,32 @@ export function PlanView() {
       <p className="muted max-w-[68ch] text-[0.875rem]">
         A linear route through practical work. Explore supports each week; Build tasks and the checkpoint master it.
       </p>
+
+      <div className="mt-4">
+        <ListGroup header="This track" label="This track">
+          <ListRow
+            title={subject.name}
+            detail={`${STATUS_LABEL[subject.status]}, ${subject.loops.length} loops, ${subject.cards.length} recall cards`}
+            trailing={
+              <Button size="sm" variant="ghost" onClick={() => openTrackActions(subject.id)}>
+                Manage
+              </Button>
+            }
+          />
+          <ListRow
+            title="Practice loops"
+            detail="Repeatable drills and their history"
+            onClick={() => openLoops()}
+            chevron
+          />
+          <ListRow
+            title="Library"
+            detail="Resources and books for this track"
+            href="#/library"
+            chevron
+          />
+        </ListGroup>
+      </div>
 
       <Syllabus subject={subject} />
 
@@ -86,6 +115,12 @@ export function PlanView() {
       )}
     </div>
   )
+}
+
+const STATUS_LABEL: Record<TrackStatus, string> = {
+  active: 'Active',
+  backlog: 'Later',
+  archived: 'Archived',
 }
 
 function weekStageName(phase: Phase): string {
@@ -137,7 +172,7 @@ function Syllabus({ subject }: { subject: ReturnType<typeof useActiveSubject> })
     <details className="group mt-5">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
         <div>
-          <h2 className="h2">Course syllabus</h2>
+          <h2 className="h2">Syllabus</h2>
           <p className="meta mt-1">Every week across Dart, Flutter and design</p>
         </div>
         <ChevronDown size={18} className="flex-none text-t3" aria-hidden />

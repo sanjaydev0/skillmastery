@@ -15,10 +15,22 @@ describe('hash routes', () => {
 
   it('resolves every legacy hash to a real screen', () => {
     expect(parseHash('#/overview').view).toBe('today')
-    expect(parseHash('#/curriculum').view).toBe('plan')
+    expect(parseHash('#/curriculum').view).toBe('tracks')
     expect(parseHash('#/nodes').view).toBe('map')
     expect(parseHash('#/recall').view).toBe('practice')
     expect(parseHash('#/vault').view).toBe('library')
+  })
+
+  it('serves the four destinations', () => {
+    expect(parseHash('#/today').view).toBe('today')
+    expect(parseHash('#/tracks').view).toBe('tracks')
+    expect(parseHash('#/map').view).toBe('map')
+    expect(parseHash('#/progress').view).toBe('progress')
+  })
+
+  it('sends the old course list to Tracks but keeps week detail', () => {
+    expect(parseHash('#/plan').view).toBe('tracks')
+    expect(parseHash('#/plan/fl-w1')).toEqual({ view: 'plan', detail: { kind: 'week', id: 'fl-w1' } })
   })
 
   it('keeps week and concept detail links working', () => {

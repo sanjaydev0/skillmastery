@@ -123,9 +123,9 @@ describe('application smoke tests', () => {
     expect(await screen.findByText(/Undid: Toggle task/)).toBeInTheDocument()
   })
 
-  it('reaches Help from the More screen', async () => {
+  it('reaches Help from the overflow screen', async () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('link', { name: 'More' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'More options' })[0]!)
     expect(await screen.findByRole('heading', { name: 'More' })).toBeInTheDocument()
 
     const main = screen.getByRole('main')
@@ -141,7 +141,7 @@ describe('application smoke tests', () => {
 
     const cases: [string, RegExp][] = [
       ['#/overview', /^Today$/],
-      ['#/curriculum', /^Course$/],
+      ['#/curriculum', /^Tracks$/],
       ['#/nodes', /^Review$/],
       ['#/recall', /^Review$/],
       ['#/vault', /^Library$/],

@@ -1262,9 +1262,18 @@ a {
   display: none;
 }
 
+/* The rail already carries More, so the top bar drops it on a wide screen. */
+.chrome-mobile {
+  display: contents;
+}
+
 @media (min-width: 1024px) {
   .chrome-desktop {
     display: flex;
+  }
+
+  .chrome-mobile {
+    display: none;
   }
 }
 

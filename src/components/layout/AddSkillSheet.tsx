@@ -103,7 +103,7 @@ export function AddSkillSheet({ onClose }: { onClose: () => void }) {
     }
     toast(result.message, 'success', 6000)
     onClose()
-    navigate('#/plan')
+    navigate('#/tracks')
   }
 
   const submitQuick = (event: FormEvent) => {
@@ -343,7 +343,7 @@ export function AddSkillSheet({ onClose }: { onClose: () => void }) {
           </Field>
           <p className="faint text-[0.75rem] leading-relaxed">
             One request returns a name, a goal, one to three practice loops, one or two weeks with real Build
-            tasks, and a few seed recall cards. Later weeks use the week writer on the Course screen.
+            tasks, and a few seed recall cards. Later weeks use the week writer on the Tracks screen.
           </p>
           {!aiKey ? (
             <p className="text-[0.8125rem] leading-relaxed text-t2">

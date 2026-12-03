@@ -128,12 +128,9 @@ export default function App() {
       <AppShell route={route}>
         {route.view === 'today' ? ready ? <TodayView /> : <StartView /> : null}
         {route.view === 'start' ? <StartView /> : null}
-        {route.view === 'plan' ? (
-          route.detail?.kind === 'week' ? (
-            <PlanWeekPage key={route.detail.id} weekId={route.detail.id} />
-          ) : (
-            <PlanView />
-          )
+        {route.view === 'tracks' ? <PlanView /> : null}
+        {route.view === 'plan' && route.detail?.kind === 'week' ? (
+          <PlanWeekPage key={route.detail.id} weekId={route.detail.id} />
         ) : null}
         {route.view === 'map' ? <ReviewView initial="concepts" /> : null}
         {route.view === 'practice' ? <ReviewView initial="practice" quick={route.quick} /> : null}

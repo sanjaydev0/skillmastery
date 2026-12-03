@@ -20,7 +20,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import type { ViewName } from '../../lib/router'
-import { VIEWS, START_VIEW, navigate, useHashRoute } from '../../lib/router'
+import { DESTINATIONS, VIEWS, VIEW_LABELS, START_VIEW, navigate, useHashRoute } from '../../lib/router'
 import { useActiveSubject, useActiveWeek, useAppStore } from '../../store/AppStore'
 import { useUiStore } from '../../store/uiStore'
 import { cn } from '../../lib/utils'
@@ -38,6 +38,7 @@ import { IconButton } from '../ui/primitives'
 
 const NAV_ICONS: Record<ViewName, typeof LayoutDashboard> = {
   today: LayoutDashboard,
+  tracks: CalendarRange,
   plan: CalendarRange,
   map: BrainCircuit,
   practice: BrainCircuit,
@@ -50,7 +51,8 @@ const NAV_ICONS: Record<ViewName, typeof LayoutDashboard> = {
 
 const MOBILE_LABELS: Record<ViewName, string> = {
   today: 'Today',
-  plan: 'Course',
+  tracks: 'Tracks',
+  plan: 'Week',
   map: 'Review',
   practice: 'Review',
   library: 'Library',
@@ -60,16 +62,16 @@ const MOBILE_LABELS: Record<ViewName, string> = {
   start: 'Setup',
 }
 
-const MOBILE_TABS: ViewName[] = ['today', 'plan', 'map', 'more']
-const PRIMARY_NAV: ViewName[] = ['today', 'plan', 'map', 'library', 'progress']
-
 function viewLabel(view: ViewName): string {
+  const destination = DESTINATIONS.find((entry) => entry.id === view)
+  if (destination) return destination.label
   if (view === 'start') return START_VIEW.label
   if (view === 'practice') return 'Review'
-  return VIEWS.find((entry) => entry.id === view)?.label ?? 'Today'
+  return VIEW_LABELS[view] ?? VIEWS.find((entry) => entry.id === view)?.label ?? 'Today'
 }
 
 function isNavActive(route: ReturnType<typeof useHashRoute>, id: ViewName): boolean {
+  if (id === 'tracks') return route.view === 'tracks' || route.view === 'plan'
   return route.view === id || (id === 'map' && route.view === 'practice')
 }
 
@@ -168,7 +170,7 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
 
         <nav className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pt-2" aria-label="Views">
           <ul className="space-y-1.5">
-            {PRIMARY_NAV.map((id) => VIEWS.find((entry) => entry.id === id)!).map((entry) => {
+            {DESTINATIONS.map((entry) => {
               const Icon = NAV_ICONS[entry.id]
               const active = isNavActive(route, entry.id)
               return (
@@ -229,7 +231,7 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
             ) : (
               <button
                 type="button"
-                onClick={() => navigate('#/plan')}
+                onClick={() => navigate('#/tracks')}
                 className="w-full rounded-xl border border-dashed border-shell-line p-3 text-left text-[0.75rem] text-shell-muted hover:bg-shell-raised"
               >
                 Add this track&apos;s first week
@@ -257,6 +259,9 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
           <a className="icon-btn" href="#/help" aria-label="Help" title="Help">
             <HelpCircle size={17} />
           </a>
+          <IconButton label="More options" onClick={() => navigate('#/more')}>
+            <MoreHorizontal size={17} />
+          </IconButton>
           <IconButton label="Open settings" onClick={openSettings}>
             <Settings size={17} />
           </IconButton>
@@ -299,6 +304,11 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
               <IconButton label="Search" onClick={openPalette}>
                 <Search size={18} />
               </IconButton>
+              <span className="chrome-mobile">
+                <IconButton label="More options" onClick={() => navigate('#/more')}>
+                  <MoreHorizontal size={18} />
+                </IconButton>
+              </span>
               <IconButton label="Open settings" onClick={openSettings}>
                 <Settings size={18} />
               </IconButton>
@@ -310,19 +320,18 @@ export function AppShell({ children, route }: { children: ReactNode; route: Retu
       </div>
 
       <nav className="chrome-tabbar no-print" aria-label="Mobile views" data-chrome="tabbar">
-        {MOBILE_TABS.map((id) => {
-          const entry = VIEWS.find((view) => view.id === id)!
-          const Icon = NAV_ICONS[id]
-          const active = isNavActive(route, id)
+        {DESTINATIONS.map((entry) => {
+          const Icon = NAV_ICONS[entry.id]
+          const active = isNavActive(route, entry.id)
           return (
             <a
-              key={id}
+              key={entry.id}
               href={entry.hash}
               aria-current={active ? 'page' : undefined}
               className="chrome-tab"
             >
               <Icon size={22} strokeWidth={active ? 2.3 : 1.9} aria-hidden />
-              <span>{MOBILE_LABELS[id]}</span>
+              <span>{MOBILE_LABELS[entry.id]}</span>
             </a>
           )
         })}

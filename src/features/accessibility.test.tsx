@@ -40,14 +40,15 @@ describe('Learning Programme accessibility and state', () => {
     expect(mobile).toHaveAttribute('data-chrome', 'tabbar')
     expect(within(mobile).getAllByRole('link')).toHaveLength(4)
     expect(within(mobile).getByRole('link', { name: 'Today' })).toBeInTheDocument()
-    expect(within(mobile).getByRole('link', { name: 'Course' })).toBeInTheDocument()
+    expect(within(mobile).getByRole('link', { name: 'Tracks' })).toBeInTheDocument()
     expect(within(mobile).getByRole('link', { name: 'Review' })).toBeInTheDocument()
-    expect(within(mobile).getByRole('link', { name: 'More' })).toHaveAttribute('href', '#/more')
+    expect(within(mobile).getByRole('link', { name: 'Progress' })).toBeInTheDocument()
 
     const desktop = screen.getByRole('navigation', { name: 'Views' })
-    for (const label of ['Today', 'Course', 'Review', 'Library', 'Progress']) {
+    for (const label of ['Today', 'Tracks', 'Review', 'Progress']) {
       expect(within(desktop).getByRole('link', { name: label })).toBeInTheDocument()
     }
+    expect(within(desktop).getAllByRole('link')).toHaveLength(4)
     expect(within(desktop).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
   })
 

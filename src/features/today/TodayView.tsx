@@ -143,7 +143,7 @@ export function TodayView() {
 
         <ListGroup header="This week">
           <ListRow
-            href="#/plan"
+            href="#/tracks"
             title={`Week ${week.weekNumber}: ${week.title}`}
             detail={`${formatTotal(summary.done)} credited of ${formatTotal(summary.planned)}`}
             value={`${tasksDone} of ${week.checklist.length} tasks`}
