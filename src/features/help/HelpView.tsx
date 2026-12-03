@@ -746,6 +746,13 @@ const TOPICS: HelpTopic[] = [
           service worker cache or this page&apos;s markup. Copying a prompt and importing a backup never touch the
           network.
         </p>
+        <p className="mt-2">
+          If sync stops working, open <strong>Settings → Cloud sync</strong> and press{' '}
+          <strong>Test connection</strong>. It reports the project, the signed-in account and whether the Firestore
+          rules allow a read, then names which of the four setup steps is missing. <strong>Copy details</strong>
+          gives you a plain block to paste when asking for help. The repository&apos;s{' '}
+          <Code>docs/SYNC-SETUP.md</Code> lists the same four steps.
+        </p>
       </>
     ),
   },

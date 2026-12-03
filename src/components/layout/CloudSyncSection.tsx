@@ -1,8 +1,37 @@
 import { useState } from 'react'
-import { Cloud, LogOut, RefreshCw } from 'lucide-react'
+import { Activity, Cloud, Copy, LogOut, RefreshCw } from 'lucide-react'
 import { Badge, Button, SectionHead } from '../ui/primitives'
+import type { Tone } from '../ui/primitives'
 import { useSyncStore } from '../../store/syncStore'
-import { signInWithGoogle, signOutOfCloud, syncNow } from '../../services/cloudSync'
+import { useUiStore } from '../../store/uiStore'
+import {
+  signInWithGoogle,
+  signOutOfCloud,
+  syncNow,
+  testSyncAccess,
+  type SyncTestResult,
+} from '../../services/cloudSync'
+import { diagnosisReport, type SyncVerdict } from '../../services/syncDiagnostics'
+
+const VERDICT_TONE: Record<SyncVerdict, Tone> = {
+  'not-configured': 'warn',
+  'signed-out': 'neutral',
+  'read-ok': 'good',
+  'rules-denied': 'bad',
+  'database-missing': 'bad',
+  network: 'warn',
+  unknown: 'warn',
+}
+
+const VERDICT_LABEL: Record<SyncVerdict, string> = {
+  'not-configured': 'Not configured',
+  'signed-out': 'Signed out',
+  'read-ok': 'Connection good',
+  'rules-denied': 'Rules blocked',
+  'database-missing': 'No database',
+  network: 'Unreachable',
+  unknown: 'Needs a look',
+}
 
 function timeLabel(at?: number): string {
   if (!at) return 'not yet'
@@ -11,7 +40,10 @@ function timeLabel(at?: number): string {
 
 export function CloudSyncSection() {
   const { phase, configured, email, lastSyncedAt, error } = useSyncStore()
+  const toast = useUiStore((state) => state.toast)
   const [busy, setBusy] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const [test, setTest] = useState<SyncTestResult | null>(null)
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -19,6 +51,34 @@ export function CloudSyncSection() {
       await action()
     } finally {
       setBusy(false)
+    }
+  }
+
+  const runTest = async () => {
+    setTesting(true)
+    try {
+      setTest(await testSyncAccess())
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const copyReport = async () => {
+    if (!test) return
+    const text = diagnosisReport({
+      projectId: test.projectId,
+      email: test.email,
+      uid: test.uid,
+      verdict: test.verdict,
+      message: test.message,
+      code: test.code,
+      lastSyncedAt,
+    })
+    try {
+      await navigator.clipboard.writeText(text)
+      toast('Connection details copied.', 'success', 3200)
+    } catch {
+      toast('Could not copy automatically. Select the details by hand.', 'error', 4200)
     }
   }
 
@@ -120,6 +180,38 @@ export function CloudSyncSection() {
             </Button>
           </>
         )}
+
+        <div className="mt-3 border-t border-line pt-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              icon={<Activity size={13} />}
+              loading={testing}
+              onClick={() => void runTest()}
+            >
+              Test connection
+            </Button>
+            {test ? <Badge tone={VERDICT_TONE[test.verdict]}>{VERDICT_LABEL[test.verdict]}</Badge> : null}
+          </div>
+          {test ? (
+            <>
+              <p className="mt-2 text-[0.75rem] leading-relaxed text-t1">{test.message}</p>
+              <p className="faint mt-1 text-[0.75rem]">
+                Project {test.projectId || 'not configured'}, {test.email ?? 'signed out'}
+                {test.code ? `, ${test.code}` : ''}.
+              </p>
+              <Button size="sm" variant="ghost" icon={<Copy size={13} />} className="mt-1" onClick={() => void copyReport()}>
+                Copy details
+              </Button>
+            </>
+          ) : (
+            <p className="faint mt-1.5 text-[0.75rem] leading-relaxed">
+              Checks the configuration, the signed-in account and the Firestore rules in one read. Sign in first for a
+              full result.
+            </p>
+          )}
+        </div>
 
         <p className="faint mt-3 border-t border-line pt-2.5 text-[0.75rem] leading-relaxed">
           Only progress and day cards are uploaded. The AI key never leaves this device.

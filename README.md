@@ -104,9 +104,9 @@ Export a JSON backup before clearing browser storage or changing devices. There 
 The app works with no account. Sync is opt-in in **Settings → Cloud sync** and uses the free Firebase Spark plan: Google sign-in plus one small Firestore document per local shard, kept under the 1 MiB limit by splitting and hashing. There is no server code and no billing account.
 
 1. Create a Firebase project on the Spark plan.
-2. Enable **Authentication → Google** and add `skillmastery-jay.vercel.app` and `localhost` as authorized domains.
-3. Create **Cloud Firestore** in production mode and publish [`firestore.rules`](firestore.rules).
-4. Add the web app config as Vercel environment variables (and `.env.local` for development):
+2. Enable **Authentication → Google** and add `skillmastery-jay.vercel.app`, the two team aliases and `localhost` as authorised domains.
+3. Create **Cloud Firestore** in production mode and publish [`firestore.rules`](firestore.rules) with `npm run rules:deploy` after `npx firebase login`.
+4. Add the web app config as Vercel environment variables (and `.env.local` for development). A change here needs a new deployment; editing an environment variable does not rebuild the running one.
 
 ```bash
 VITE_FIREBASE_API_KEY=...
@@ -121,6 +121,8 @@ These are public client identifiers, not secrets. Access is controlled by the ru
 **What stays local:** the usual session suggestion, reading size, theme, undo history, legacy journey dates, the last-known-good recovery copy, the AI key and the AI endpoint choice. The AI key is never written to Firestore or a backup.
 
 A pull is merged, never applied wholesale: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps its review count, Explore sessions merge by id, a deleted week is not resurrected, and a deleted track stays deleted until you restore it. Sync reads one manifest, then fetches and pushes only the shards whose content hash differs. Each shard is refused above 750 KB, well inside Firestore's 1 MiB document limit.
+
+When sync misbehaves, **Settings → Cloud sync → Test connection** reports the project, the account and whether the Firestore rules allow a read, and **Copy details** produces a block you can paste. The four setup gates and what each failure means are in [`docs/SYNC-SETUP.md`](docs/SYNC-SETUP.md).
 
 ## Install as an Android app
 

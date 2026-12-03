@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "content:brief": "vite-node scripts/content-brief.ts",
-    "content:check": "vitest run src/data/weeks/weeks.test.ts"
+    "content:check": "vitest run src/data/weeks/weeks.test.ts",
+    "rules:deploy": "npx -y firebase-tools@latest deploy --only firestore:rules"
   },
   "dependencies": {
     "firebase": "^13.4.0",

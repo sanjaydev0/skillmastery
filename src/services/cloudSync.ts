@@ -6,6 +6,7 @@ import { getStoredAppData, useAppStore } from '../store/AppStore'
 import { useSyncStore } from '../store/syncStore'
 import { mergeAppData } from './syncMerge'
 import { appDataSchema, migrateAppData } from './validation'
+import { explainSyncCode, type SyncVerdict } from './syncDiagnostics'
 import {
   assembleAppData,
   hashShard,
@@ -38,6 +39,9 @@ const config = {
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
+
+/** Public project id, shown in the connection test so a mismatch is visible. */
+const PROJECT_ID = String(config.projectId ?? '')
 
 const DEVICE_KEY = 'skillmastery:device-id'
 const PENDING_KEY = 'skillmastery:auth-pending'
@@ -168,34 +172,60 @@ async function onUser(user: User | null): Promise<void> {
  * on the first write.
  */
 async function probeAccess(): Promise<string | null> {
-  if (!db || !uid) return null
+  const result = await testSyncAccess()
+  if (result.verdict === 'read-ok' || result.verdict === 'signed-out') return null
+  return result.message
+}
+
+export interface SyncTestResult {
+  projectId: string
+  signedIn: boolean
+  email?: string
+  uid?: string
+  verdict: SyncVerdict
+  message: string
+  code?: string
+}
+
+/** One button's worth of diagnosis: configuration, account, then the rules. */
+export async function testSyncAccess(): Promise<SyncTestResult> {
+  const base = {
+    projectId: PROJECT_ID,
+    signedIn: Boolean(uid),
+    email: useSyncStore.getState().email,
+    uid: uid ?? undefined,
+  }
+  if (!cloudConfigured()) {
+    return {
+      ...base,
+      signedIn: false,
+      verdict: 'not-configured',
+      message: 'This build has no Firebase values. Add the four VITE_FIREBASE_* variables in Vercel, then redeploy.',
+    }
+  }
+  if (!uid || !db) {
+    return { ...base, verdict: 'signed-out', message: 'Sign in with Google to test the connection.' }
+  }
+  const database = db
   const firestore = await import('firebase/firestore')
   try {
-    await firestore.getDoc(firestore.doc(db, 'users', uid, 'meta', 'manifest'))
-    return null
+    await firestore.getDoc(firestore.doc(database, 'users', uid, 'meta', 'manifest'))
+    return {
+      ...base,
+      verdict: 'read-ok',
+      message: 'Signed in, and allowed to read and write this account.',
+    }
   } catch (error) {
-    const code = (error as { code?: string }).code ?? ''
-    if (code.includes('permission-denied')) {
-      return 'Firestore is refusing this account. Publish the current firestore.rules in the Firebase console (Firestore, Rules), then press sync again.'
-    }
-    if (code.includes('failed-precondition') || code.includes('not-found')) {
-      return 'Firestore is not ready for this project. Create the database in the Firebase console, then press sync again.'
-    }
-    return null
+    const code = (error as { code?: string }).code
+    return { ...base, ...explainSyncCode(code, message(error)), code }
   }
 }
 
 function authMessage(code: string, fallback: string): string {
-  if (code.includes('unauthorized-domain')) {
-    return 'This site is not authorised for Google sign-in. Add it in Firebase, Authentication, Settings, Authorized domains.'
-  }
-  if (code.includes('operation-not-allowed')) {
-    return 'Google sign-in is disabled for this project. Enable it in Firebase, Authentication, Sign-in method.'
-  }
   if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) {
     return 'Sign-in was cancelled.'
   }
-  return fallback
+  return explainSyncCode(code, fallback).message
 }
 
 function watchLocalChanges(): void {

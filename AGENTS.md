@@ -166,6 +166,8 @@ Rules:
 - **Merge, never replace.** `mergeAppData` in `src/services/syncMerge.ts` is monotonic: the newest task touch wins, a passed gate stays passed unless a newer reset watermark clears it, a card keeps the higher review count, reading progress keeps the higher chapter, a week in `trash` is not resurrected, and a track with a newer `deleted` tombstone is not resurrected either. `trackTombstones` records delete and restore intent as `{ at, deleted }`; the newest intent wins, a tie keeps the deletion. Explore sessions merge by id, then resets apply. Device-local planner, theme, journey and prompt edits never travel.
 - **Secret boundary.** The AI key is not in AppData, so it cannot be pushed. Firebase config is public client data; access control lives in `firestore.rules`.
 - **No server.** Sync talks to Firestore directly from the browser. Do not add a Vercel route, background sync or polling.
+- **Diagnosis.** `src/services/syncDiagnostics.ts` turns a Firebase code into the one screen that fixes it: rules, database, authorised domain or sign-in method. `testSyncAccess()` in `cloudSync.ts` is the same probe that gates the first sync, exposed as **Settings → Cloud sync → Test connection**. Keep the two paths on the same translator, and keep the copyable report free of keys.
+- **Rules deployment.** `firebase.json` and `.firebaserc` pin the project and the rules path, so `npm run rules:deploy` publishes `firestore.rules` after one `npx firebase login`. The setup checklist is `docs/SYNC-SETUP.md`; keep it in step with this section.
 
 ### Migrations
 
@@ -223,7 +225,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **482 tests / 66 files** (December 2026).
+- Baseline: **490 tests / 67 files** (December 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;
