@@ -26,8 +26,7 @@ import { useActiveSubject, useAppStore } from '../../store/AppStore'
 import { useUiStore } from '../../store/uiStore'
 import { migrateAppData, parseBackupJson } from '../../services/validation'
 import {
-  isLocalStorageMirrorEnabled,
-  isOverStorageGuard,
+  isStorageTight,
   requestPersistentStorage,
   storageEstimate,
   type StorageEstimate,
@@ -94,7 +93,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [online, setOnline] = useState(() => navigator.onLine)
-  const [mirrorEnabled, setMirrorEnabled] = useState(true)
   const [aiDraft, setAiDraft] = useState('')
   const [aiError, setAiError] = useState('')
   const aiKey = useAiKey()
@@ -106,10 +104,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       if (!alive) return
       setEstimate(value)
       setEstimateLoading(false)
-    })
-    void isLocalStorageMirrorEnabled().then((enabled) => {
-      if (!alive) return
-      setMirrorEnabled(enabled)
     })
     const onOnline = () => setOnline(true)
     const onOffline = () => setOnline(false)
@@ -123,7 +117,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   }, [])
 
   const backupStale = !prefs.lastExportAt || Date.now() - prefs.lastExportAt > WEEK_MS
-  const overGuard = isOverStorageGuard(estimate?.usage ?? 0)
+  const tight = isStorageTight(estimate?.usage ?? 0, estimate?.quota ?? 0)
 
   const runBackup = () => {
     const result = exportBackupJson()
@@ -508,7 +502,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                         ) : null}
                       </p>
                       <p className="faint text-[0.75rem]">
-                        IndexedDB primary, localStorage mirror, versioned JSON
+                        Sharded IndexedDB, versioned JSON backups
                       </p>
                     </div>
                   </div>
@@ -540,22 +534,16 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                   </span>
                 </div>
                 <p className="faint mt-3 border-t border-line pt-2.5 text-[0.75rem] leading-relaxed">
-                  This app keeps a 4 MB budget on this device. Saved data above it shows a reminder to export a
-                  backup. The budget is fixed, not a setting: IndexedDB stays the source of truth and nothing is
-                  deleted to meet it.
+                  Progress is saved in shards: one per track, one per recall ledger, one per week of day cards. The
+                  browser reports how much of its own quota these use. Above 80% you get a reminder to export a
+                  backup. Nothing is deleted to meet a limit.
                 </p>
-                {overGuard ? (
+                {tight ? (
                   <p className="mt-2 rounded-lg border border-warn/30 bg-warn-soft px-2 py-1.5 text-[0.75rem] text-t1">
-                    Saved data is past the 4 MB budget. Export a JSON backup, then delete a track or a week you no
-                    longer need.
+                    This device is close to its browser storage quota. Export a JSON backup, then delete a track or
+                    a week you no longer need.
                   </p>
                 ) : null}
-                {!mirrorEnabled && (
-                  <p className="mt-2.5 text-[0.75rem] text-t3">
-                    localStorage mirror off, saved data is past the 4 MB mirror limit, IndexedDB remains the source
-                    of truth
-                  </p>
-                )}
               </>
             )}
           </div>

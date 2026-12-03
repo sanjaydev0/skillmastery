@@ -40,7 +40,7 @@ import { seedBook } from '../data/seedHelpers'
 import { uniqueId } from '../lib/utils'
 import { isPaused, startOfLocalDay } from '../lib/courseClock'
 import { dateKey } from '../lib/dates'
-import { savePersisted, mirrorNow } from '../services/storage'
+import { flushPersisted, savePersisted } from '../services/storage'
 import { refreshSeedContent } from '../services/seedUpgrade'
 import { setSaveState } from '../services/saveStatus'
 import {
@@ -58,7 +58,8 @@ export interface ActionResult {
 
 interface AppStore extends AppData {
   hydrated: boolean
-  bootIssue?: 'corrupt' | null
+  /** `recovered` means a shard was missing and the last good copy was opened. */
+  bootIssue?: 'corrupt' | 'recovered' | null
   setActiveSubject: (id: string) => void
   addSubject: (input: {
     name: string
@@ -1441,31 +1442,33 @@ async function flush(): Promise<void> {
   }
 }
 
+/** Sharded writes are cheap, so the debounce can be short enough to feel instant. */
+const AUTOSAVE_DEBOUNCE_MS = 150
+
 function scheduleSave(): void {
   pending = true
   setSaveState('saving')
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
     void flush()
-  }, 500)
+  }, AUTOSAVE_DEBOUNCE_MS)
 }
 
 export function startAutosave(): void {
   if (autosaveStarted) return
   autosaveStarted = true
   useAppStore.subscribe(() => scheduleSave())
-  window.addEventListener('pagehide', () => {
-    mirrorNow(getStoredAppData())
-  })
+  const flushNow = () => {
+    if (saveTimer) clearTimeout(saveTimer)
+    void flushPersisted(getStoredAppData()).catch(() => undefined)
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      mirrorNow(getStoredAppData())
-      void flush()
-    }
+    if (document.visibilityState === 'hidden') flushNow()
   })
+  window.addEventListener('pagehide', flushNow)
 }
 
-export function applyHydratedData(data: AppData, issue: 'corrupt' | null): void {
+export function applyHydratedData(data: AppData, issue: 'corrupt' | 'recovered' | null): void {
   const { data: refreshed } = refreshSeedContent(data)
   useAppStore.setState({
     ...refreshed,

@@ -30,7 +30,6 @@ export function createSeedData(): AppData {
       theme: 'dark',
       mode: 'active',
       sidebarCollapsed: false,
-      localStorageThresholdMB: 4,
       textScale: 100,
     },
     planner: { ...DEFAULT_PLANNER },

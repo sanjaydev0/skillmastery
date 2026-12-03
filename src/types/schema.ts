@@ -4,7 +4,12 @@
  * against the user's local timezone at read time, never stored as dates.
  */
 
-export const SCHEMA_VERSION = 10
+/**
+ * v11 shards persistence: one document became one shard per track, recall
+ * ledger and week of day cards. The `AppData` shape did not change, so a v10
+ * backup imports untouched.
+ */
+export const SCHEMA_VERSION = 11
 export const SEED_VERSION = 13
 
 /** A prompt skill is edited text, not a document. Keep it well under the AI cap. */
@@ -396,8 +401,6 @@ export interface AppPrefs {
   sidebarCollapsed: boolean
   lastExportAt?: number
   lastBackupReminderAt?: number
-  /** localStorage mirror threshold in MB (1-5, default 4). IndexedDB is always primary. */
-  localStorageThresholdMB?: number
   /** Device-local reading size. Never imported or synced over another device's choice. */
   textScale: TextScale
 }

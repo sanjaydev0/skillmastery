@@ -333,7 +333,7 @@ describe('schema v6: the record book', () => {
       books: [],
       dailyLog: {},
       overrides: { weeks: {} },
-      prefs: { theme: 'dark', mode: 'active', sidebarCollapsed: false, localStorageThresholdMB: 4, textScale: 100 },
+      prefs: { theme: 'dark', mode: 'active', sidebarCollapsed: false, textScale: 100 },
       promptOverrides: {},
       journey: { startedAt: null, startWeekday: 1, pauses: [], gameLayer: false, onboardedAt: null },
       dayPlans: {},
@@ -460,7 +460,7 @@ describe('schema v10 guided learning', () => {
     const subject = migrated.subjects[0]!
     const after = subject.weeks[0]!.checklist.find((item) => item.id === before.id)!
 
-    expect(migrated.schemaVersion).toBe(10)
+    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION)
     expect(after).toMatchObject({
       id: before.id,
       context: 'build',

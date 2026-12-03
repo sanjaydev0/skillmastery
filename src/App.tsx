@@ -41,12 +41,14 @@ export default function App() {
   const bootToastShown = useRef(false)
 
   useEffect(() => {
-    if (bootIssue !== 'corrupt' || bootToastShown.current) return
+    if (!bootIssue || bootToastShown.current) return
     bootToastShown.current = true
     toast(
-      'The previous local data could not be validated. A fresh seed was opened; the unreadable copy was quarantined.',
-      'error',
-      9000,
+      bootIssue === 'corrupt'
+        ? 'The previous local data could not be validated. A fresh seed was opened; the unreadable copy was quarantined.'
+        : 'A saved part of this programme was missing, so the last complete copy was restored. Export a backup if anything looks older than expected.',
+      bootIssue === 'corrupt' ? 'error' : 'info',
+      bootIssue === 'corrupt' ? 9000 : 8000,
     )
   }, [bootIssue, toast])
 

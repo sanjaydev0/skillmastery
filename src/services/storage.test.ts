@@ -1,31 +1,45 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createStore, get, set } from 'idb-keyval'
+import { createStore, del, get, set } from 'idb-keyval'
 import { createSeedData } from '../data/seedData'
 import type { AppData, Subject } from '../types/schema'
 import { SCHEMA_VERSION } from '../types/schema'
 import {
-  DEFAULT_STORAGE_GUARD_MB,
   LOCAL_DATA_KEY,
-  LOCAL_MIRROR_CAP_MB,
   LOCAL_THEME_KEY,
   MIGRATION_BACKUP_KEY,
   MIGRATION_BACKUP_META_KEY,
+  STORAGE_WARN_RATIO,
   clearPersisted,
-  isOverStorageGuard,
+  flushPersisted,
+  isStorageTight,
   loadPersisted,
   readThemePreference,
   savePersisted,
 } from './storage'
+import {
+  MANIFEST_KEY,
+  META_KEY,
+  RECALL_PREFIX,
+  RECOVERY_KEY,
+  TRACK_PREFIX,
+  type ShardManifest,
+} from './shards'
 
-const DATA_KEY = 'app-data-v1'
+const LEGACY_KEY = 'app-data-v1'
 const NEW_STORE = createStore('skillmastery', 'state')
 const LEGACY_STORE = createStore('masteryharness', 'state')
 
-function fixture(name: string, updatedAt: number): AppData {
+function fixture(name: string, updatedAt: number, schemaVersion = 10): AppData {
   const data = createSeedData()
   data.subjects[0]!.name = name
   data.updatedAt = updatedAt
+  data.schemaVersion = schemaVersion
   return data
+}
+
+async function readMeta(): Promise<Record<string, unknown>> {
+  const raw = await get<string>(META_KEY, NEW_STORE)
+  return JSON.parse(raw!) as Record<string, unknown>
 }
 
 beforeEach(async () => {
@@ -33,48 +47,73 @@ beforeEach(async () => {
   localStorage.clear()
 })
 
-describe('SkillMastery storage namespace', () => {
-  it('migrates a legacy IndexedDB copy into the canonical namespace', async () => {
-    const legacy = fixture('Legacy Flutter', 101)
-    await set(DATA_KEY, JSON.stringify(legacy), LEGACY_STORE)
+describe('sharded storage', () => {
+  it('writes shards and reads the programme back', async () => {
+    const data = createSeedData()
+    const subject = data.subjects[0]!
+    const week = subject.weeks.find((entry) => entry.checklist.length > 0)!
+    week.checklist[0]!.done = true
+
+    await savePersisted(data)
+
+    expect(await get<ShardManifest>(MANIFEST_KEY, NEW_STORE)).toBeTruthy()
+    expect(await get<string>(TRACK_PREFIX + subject.id, NEW_STORE)).toContain(subject.name)
+    expect(await get<string>(RECALL_PREFIX + subject.id, NEW_STORE)).toContain('"concepts"')
+    expect(await get<string>(RECOVERY_KEY, NEW_STORE)).toBeTruthy()
+
+    const result = await loadPersisted()
+    expect(result.source).toBe('indexeddb')
+    expect(result.issue).toBeUndefined()
+    const restoredWeek = result.data!.subjects[0]!.weeks.find((entry) => entry.id === week.id)!
+    expect(restoredWeek.checklist[0]!.done).toBe(true)
+  })
+
+  it('no longer mirrors the whole payload into localStorage', async () => {
+    await savePersisted(createSeedData())
+    expect(localStorage.getItem(LOCAL_DATA_KEY)).toBeNull()
+    expect(localStorage.getItem(LEGACY_KEY)).toBeNull()
+  })
+
+  it('migrates a pre-v11 single document into shards and removes it', async () => {
+    await set(LEGACY_KEY, JSON.stringify(fixture('Legacy Flutter', 101)), NEW_STORE)
 
     const result = await loadPersisted()
     expect(result.data?.subjects[0]?.name).toBe('Legacy Flutter')
     expect(result.source).toBe('indexeddb')
-    expect(JSON.parse((await get(DATA_KEY, NEW_STORE)) as string).subjects[0].name).toBe('Legacy Flutter')
-    expect(localStorage.getItem(LOCAL_DATA_KEY)).not.toBeNull()
-    expect(await get(DATA_KEY, LEGACY_STORE)).toBeUndefined()
+    expect(await get(LEGACY_KEY, NEW_STORE)).toBeUndefined()
+    expect(await get<ShardManifest>(MANIFEST_KEY, NEW_STORE)).toBeTruthy()
+    expect((await readMeta()).schemaVersion).toBe(SCHEMA_VERSION)
   })
 
-  it('migrates the legacy localStorage data key', async () => {
-    localStorage.setItem('mh:data', JSON.stringify(fixture('Legacy Local', 102)))
+  it('migrates the legacy MasteryHarness namespace', async () => {
+    await set(LEGACY_KEY, JSON.stringify(fixture('Legacy Store', 102)), LEGACY_STORE)
+
+    const result = await loadPersisted()
+    expect(result.data?.subjects[0]?.name).toBe('Legacy Store')
+    expect(await get(LEGACY_KEY, LEGACY_STORE)).toBeUndefined()
+    expect(result.data?.subjects[0]?.weeks.length).toBeGreaterThan(0)
+  })
+
+  it('migrates the pre-v11 localStorage mirror once', async () => {
+    localStorage.setItem('mh:data', JSON.stringify(fixture('Legacy Local', 103)))
+
     const result = await loadPersisted()
     expect(result.data?.subjects[0]?.name).toBe('Legacy Local')
     expect(result.source).toBe('localstorage')
     expect(localStorage.getItem('mh:data')).toBeNull()
-    expect(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY) as string).subjects[0].name).toBe('Legacy Local')
+    expect(await get<ShardManifest>(MANIFEST_KEY, NEW_STORE)).toBeTruthy()
   })
 
-  it('chooses the newest valid copy across both namespaces', async () => {
-    localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(fixture('Canonical', 200)))
-    await set(DATA_KEY, JSON.stringify(fixture('Legacy Newer', 300)), LEGACY_STORE)
+  it('chooses the newest valid copy before migrating it', async () => {
+    localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(fixture('Older mirror', 200)))
+    await set(LEGACY_KEY, JSON.stringify(fixture('Newer document', 300)), NEW_STORE)
 
     const result = await loadPersisted()
-    expect(result.data?.subjects[0]?.name).toBe('Legacy Newer')
-    expect(JSON.parse((await get(DATA_KEY, NEW_STORE)) as string).subjects[0].name).toBe('Legacy Newer')
+    expect(result.data?.subjects[0]?.name).toBe('Newer document')
+    expect(localStorage.getItem(LOCAL_DATA_KEY)).toBeNull()
   })
 
-  it('removes a stale legacy copy when the canonical copy is newer', async () => {
-    localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(fixture('Canonical Newer', 400)))
-    await set(DATA_KEY, JSON.stringify(fixture('Legacy Older', 100)), LEGACY_STORE)
-
-    const result = await loadPersisted()
-    expect(result.data?.subjects[0]?.name).toBe('Canonical Newer')
-    expect(await get(DATA_KEY, LEGACY_STORE)).toBeUndefined()
-    expect(localStorage.getItem('mh:data')).toBeNull()
-  })
-
-  it('quarantines a corrupt canonical copy instead of opening it', async () => {
+  it('quarantines a corrupt copy instead of opening it', async () => {
     localStorage.setItem(LOCAL_DATA_KEY, '{not-json')
     const result = await loadPersisted()
     expect(result.issue).toBe('corrupt')
@@ -82,7 +121,7 @@ describe('SkillMastery storage namespace', () => {
     expect(Object.keys(localStorage).some((key) => key.startsWith('skillmastery:corrupt:'))).toBe(true)
   })
 
-  it('backs up a schema v1 copy before migrating it and persists v2', async () => {
+  it('backs up a v1 copy before migrating it and persists v11', async () => {
     const legacy = fixture('V1 copy', 600) as unknown as Record<string, unknown>
     legacy.schemaVersion = 1
     delete legacy.planner
@@ -101,7 +140,78 @@ describe('SkillMastery storage namespace', () => {
     expect(localStorage.getItem(MIGRATION_BACKUP_KEY)).not.toBeNull()
     const meta = JSON.parse(localStorage.getItem(MIGRATION_BACKUP_META_KEY)!) as { fromVersion: number }
     expect(meta.fromVersion).toBe(1)
-    expect(JSON.parse(localStorage.getItem(LOCAL_DATA_KEY)!).schemaVersion).toBe(SCHEMA_VERSION)
+    expect((await readMeta()).schemaVersion).toBe(SCHEMA_VERSION)
+  })
+
+  it('rewrites only the shard that changed', async () => {
+    const data = createSeedData()
+    const subject = data.subjects[0]!
+    await savePersisted(data)
+    const before = (await get<ShardManifest>(MANIFEST_KEY, NEW_STORE))!
+
+    const next: AppData = {
+      ...data,
+      updatedAt: data.updatedAt + 1,
+      subjects: [{ ...subject, name: 'Renamed' }, ...data.subjects.slice(1)],
+    }
+    await savePersisted(next)
+    const after = (await get<ShardManifest>(MANIFEST_KEY, NEW_STORE))!
+
+    expect(after[TRACK_PREFIX + subject.id]!.version).toBe(
+      before[TRACK_PREFIX + subject.id]!.version + 1,
+    )
+    expect(after[META_KEY]!.version).toBe(before[META_KEY]!.version + 1)
+    expect(after[RECALL_PREFIX + subject.id]!.version).toBe(
+      before[RECALL_PREFIX + subject.id]!.version,
+    )
+  })
+
+  it('drops the shards of a deleted track', async () => {
+    const data = createSeedData()
+    const clone: Subject = { ...data.subjects[0]!, id: 'track-second', name: 'Second', shortName: 'SEC' }
+    const two: AppData = { ...data, subjects: [...data.subjects, clone] }
+    await savePersisted(two)
+    expect(await get(TRACK_PREFIX + 'track-second', NEW_STORE)).toBeTruthy()
+    expect(await get(RECALL_PREFIX + 'track-second', NEW_STORE)).toBeTruthy()
+
+    await savePersisted({ ...two, updatedAt: two.updatedAt + 1, subjects: data.subjects })
+    expect(await get(TRACK_PREFIX + 'track-second', NEW_STORE)).toBeUndefined()
+    expect(await get(RECALL_PREFIX + 'track-second', NEW_STORE)).toBeUndefined()
+  })
+
+  it('recovers from the last good copy when a shard is missing', async () => {
+    const data = createSeedData()
+    const subject = data.subjects[0]!
+    await savePersisted(data)
+    await del(TRACK_PREFIX + subject.id, NEW_STORE)
+
+    const result = await loadPersisted()
+    expect(result.issue).toBe('recovered')
+    expect(result.data?.subjects[0]?.id).toBe(subject.id)
+  })
+
+  it('recovers when a shard was written by something else', async () => {
+    const data = createSeedData()
+    const subject = data.subjects[0]!
+    await savePersisted(data)
+    await set(TRACK_PREFIX + subject.id, '{"tampered":true}', NEW_STORE)
+
+    const result = await loadPersisted()
+    expect(result.issue).toBe('recovered')
+    expect(result.data?.subjects[0]?.weeks.length).toBeGreaterThan(0)
+  })
+
+  it('flushes immediately and refreshes the recovery copy', async () => {
+    const data = createSeedData()
+    await flushPersisted(data)
+    expect(await get(TRACK_PREFIX + data.subjects[0]!.id, NEW_STORE)).toBeTruthy()
+    expect(await get<string>(RECOVERY_KEY, NEW_STORE)).toContain(data.subjects[0]!.name)
+  })
+
+  it('returns an empty result when nothing was ever saved', async () => {
+    const result = await loadPersisted()
+    expect(result.data).toBeNull()
+    expect(result.issue).toBe('empty')
   })
 
   it('migrates the legacy theme key without losing the preference', () => {
@@ -112,24 +222,20 @@ describe('SkillMastery storage namespace', () => {
   })
 })
 
-describe('storage guard', () => {
-  it('uses a fixed 4 MB budget and is not a stored preference', () => {
-    expect(DEFAULT_STORAGE_GUARD_MB).toBe(4)
-    expect(isOverStorageGuard(3_900_000)).toBe(false)
-    expect(isOverStorageGuard(4_100_000)).toBe(true)
+describe('storage quota', () => {
+  it('warns above 80% of the real quota, never at a fixed budget', () => {
+    expect(STORAGE_WARN_RATIO).toBe(0.8)
+    expect(isStorageTight(800, 1000)).toBe(false)
+    expect(isStorageTight(810, 1000)).toBe(true)
+    expect(isStorageTight(10, 0)).toBe(false)
   })
 
-  it('keeps the mirror inside the same 5 MB browser ceiling', () => {
-    expect(LOCAL_MIRROR_CAP_MB).toBe(5)
-  })
-
-  it('writes a 4 MB-plus payload to IndexedDB and skips the mirror', async () => {
-    const big = fixture('Big track', 900)
+  it('stores a payload larger than the old 4 MB budget', async () => {
+    const big = createSeedData()
     big.subjects[0]!.weeks[0]!.anchor = 'x'.repeat(6_000_000)
 
-    const target = await savePersisted(big)
-    expect(target).toBe('indexeddb')
-    expect(await get(DATA_KEY, NEW_STORE)).toBeTruthy()
+    await expect(savePersisted(big)).resolves.toBe('indexeddb')
+    expect(await get<string>(TRACK_PREFIX + big.subjects[0]!.id, NEW_STORE)).toBeTruthy()
     expect(localStorage.getItem(LOCAL_DATA_KEY)).toBeNull()
   })
 })

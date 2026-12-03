@@ -53,7 +53,10 @@ async function boot(): Promise<void> {
   }
 
   const data = result.data ?? createSeedData()
-  applyHydratedData(data, result.issue === 'corrupt' ? 'corrupt' : null)
+  applyHydratedData(
+    data,
+    result.issue === 'corrupt' ? 'corrupt' : result.issue === 'recovered' ? 'recovered' : null,
+  )
   applyTheme(data.prefs.theme)
 
   startAutosave()

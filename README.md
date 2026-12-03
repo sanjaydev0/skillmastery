@@ -44,7 +44,7 @@ One 24-week track is bundled — **Flutter, Dart & High-Craft UI/UX** — and yo
 
 ## Stack
 
-React 19 · TypeScript (strict) · Vite 8 · Tailwind CSS 4 · Zustand 5 · IndexedDB (`idb-keyval`) with a localStorage mirror · Zod backup validation · `vite-plugin-pwa` · Vitest + Testing Library · optional Firebase Auth + Firestore on the Spark plan.
+React 19 · TypeScript (strict) · Vite 8 · Tailwind CSS 4 · Zustand 5 · sharded IndexedDB (`idb-keyval`) · Zod backup validation · `vite-plugin-pwa` · Vitest + Testing Library · optional Firebase Auth + Firestore on the Spark plan.
 
 The seeded content is plain TypeScript under `src/data/`. The only server-side code is a stateless `/api/chat` proxy for the optional AI helper. There is no required account, analytics, telemetry or runtime curriculum request, and the AI key stays in the browser. Optional cloud sync is explicit and off by default.
 
@@ -81,9 +81,10 @@ Open this project in OpenCode and run `/generate-week 2`, or simply ask for "wee
 
 ## Local-first data
 
-- IndexedDB is the primary store; localStorage is a second copy and a last-chance mirror on `pagehide`, capped at 5 MB by the browser.
-- The app keeps a fixed **4 MB budget** on the device. Passing it shows a reminder to export a backup. The budget is not adjustable in Settings, because it is a target the app is built to stay inside, not a preference.
-- On boot the newest valid copy wins. Invalid data is quarantined and a fresh seed opens with an explicit warning.
+- IndexedDB is the store, split into shards: one per track, one per recall ledger, one per week of day cards. A save rewrites only what changed, and a last-known-good copy is kept in case a shard goes missing.
+- localStorage holds device-local settings only (theme, the optional AI key, the install identity). It never holds a copy of your progress.
+- Storage health comes from the browser's own quota report. Past 80% you get a reminder to export a backup; nothing is deleted to meet a limit, and there is no budget to adjust.
+- On boot a complete shard set wins, then the last good copy, then a pre-v11 file. Invalid data is quarantined and a fresh seed opens with an explicit warning.
 - JSON backups are schema-validated before import and can replace all data or merge by id. They include prompt-skill edits and Explore sessions; they never include the Velona key or device-local defaults.
 - A seed-version upgrade refreshes authored curriculum text, day plans and new resources without wiping checks, checkpoint history, Explore sessions, reset markers, notes, reading status or user-added weeks and links.
 - Upgrading from a pre-v10 payload maps active/passive tasks to Build/Explore, preserves historical evidence, and drops obsolete capacity fields. Legacy journey dates remain import-only.

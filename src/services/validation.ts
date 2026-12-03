@@ -289,7 +289,6 @@ const prefsSchema = z.object({
   sidebarCollapsed: z.boolean().default(false),
   lastExportAt: z.number().optional(),
   lastBackupReminderAt: z.number().optional(),
-  localStorageThresholdMB: z.number().min(1).max(5).default(4),
   textScale: z.union([z.literal(100), z.literal(112), z.literal(125)]).default(100),
 })
 
@@ -390,7 +389,7 @@ export const appDataSchema = z.object({
   dailyLog: z.record(z.string(), dayLogSchema).default({}),
   bugLog: z.record(z.string(), z.string().max(280)).default({}),
   overrides: overridesSchema.default({ weeks: {} }),
-  prefs: prefsSchema.default({ theme: 'dark', mode: 'active', sidebarCollapsed: false, localStorageThresholdMB: 4, textScale: 100 }),
+  prefs: prefsSchema.default({ theme: 'dark', mode: 'active', sidebarCollapsed: false, textScale: 100 }),
   planner: plannerSchema.default(() => ({ ...DEFAULT_PLANNER })),
   promptOverrides: z.record(z.string(), z.string().max(PROMPT_TEMPLATE_MAX_CHARS)).default({}),
   journey: journeySchema.default(() => ({ ...DEFAULT_JOURNEY, pauses: [] })),

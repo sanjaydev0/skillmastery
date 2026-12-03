@@ -36,7 +36,7 @@ The programme is self-paced and mastery-based. Each week has seven lesson slots 
 ## 2. Non-negotiables
 
 - **Vercel only.** No GitHub Pages workflow, no `gh-pages` branch, no second host. The live alias is `skillmastery-jay.vercel.app`.
-- **Local-first.** The app works with no account, no analytics, no telemetry and no runtime curriculum fetch. Progress lives in IndexedDB with a localStorage mirror. Optional cloud sync is built and strictly opt-in: every feature must work with no account, and nothing may require sign-in.
+- **Local-first.** The app works with no account, no analytics, no telemetry and no runtime curriculum fetch. Progress lives in sharded IndexedDB with no second full copy. Optional cloud sync is built and strictly opt-in: every feature must work with no account, and nothing may require sign-in.
 - **No time tracking.** No timers, stopwatches, elapsed time, session countdowns or “time remaining”. Estimates are ranges; checking a task credits the whole range.
 - **Two layers, one truth.** `checklist` items carry `day` and are the evidence layer. `dayPlans[weekId]` carries the editorial card: title, summary, tasks, direction and design note. Checking a task is the only thing that earns credit; a day card never claims progress.
 - **Authored weeks are protected.** Do not replace Weeks 1–2 or any reviewed module with generated copy. Weeks 3–24 may be generated only through the blueprint brief, must pass `checkDayPlans`, and must be reviewed before they are canonical.
@@ -142,12 +142,13 @@ Rules:
 
 ### Persistence
 
-- IndexedDB database `skillmastery`, object store `state`, key `app-data-v1`. The legacy database `masteryharness` is migrated once.
-- localStorage mirror: `skillmastery:data`, plus `skillmastery:theme` for the pre-paint boot script. The mirror never exceeds 5 MB (`LOCAL_MIRROR_CAP_MB`), whatever the stored threshold says.
-- A fixed 4 MB budget (`DEFAULT_STORAGE_GUARD_MB`) shows a reminder in Settings when saved data passes it. It is a budget, not a preference: there is no control for it, and it never blocks a write.
-- Boot: `loadPersisted()` chooses the newest valid copy; invalid data is quarantined and a fresh seed opens with an explicit warning.
-- Autosave debounces 500ms, flushes on `pagehide` and visibility change, and mirrors immediately.
-- Export is schema-validated on import. Replace and merge are different operations; merge keeps the higher book chapter, unions daily log items, and lets this device's prompt-skill edits win while incoming files only fill gaps.
+- IndexedDB database `skillmastery`, object store `state`, now sharded. The pre-v11 single-document key `app-data-v1` is read once during migration and removed after the first successful shard write. The legacy database `masteryharness` is migrated once.
+- Shards, each written on its own: `sm:meta` (versions, preferences, journey, books, track index), `sm:trash`, `sm:track:{trackId}`, `sm:loops:{trackId}`, `sm:recall:{trackId}`, `sm:dayCards:{weekId}`, plus `sm:manifest` (per-shard version, timestamp and hash) and `sm:recovery` (one whole-payload last-known-good copy).
+- A save rewrites only the shards whose objects changed, decided by reference identity in `src/services/shards.ts`. Autosave debounces 150ms and flushes on `pagehide` and visibility change.
+- localStorage is a device-local whitelist only: `skillmastery:theme`, `skillmastery:ai-key`, `skillmastery:device-id`, `skillmastery:persist-asked` and small sync/auth markers. It no longer holds a copy of `AppData`. Do not add one back: a second full copy is what sharding replaces.
+- Storage health is reported from `navigator.storage.estimate()` and warns above 80% of the browser's real quota (`STORAGE_WARN_RATIO`). There is no fixed MB budget, no control for it, and no write is ever blocked.
+- Boot: `loadPersisted()` prefers a complete shard set, then `sm:recovery`, then a pre-v11 single document; a shard whose hash does not match its manifest entry counts as missing. Invalid data is quarantined and a fresh seed opens with an explicit warning.
+- Export is schema-validated on import. A backup is still **one whole JSON file** for v10 and v11; only storage and sync shard. Replace and merge are different operations; merge keeps the higher book chapter, unions daily log items, and lets this device's prompt-skill edits win while incoming files only fill gaps.
 - Undo history is **session-only**, 50 entries, and excludes preferences and navigation. It includes prompt-skill edits and covers Explore sessions, scoped resets, day cards, track deletion and restore. Reset watermarks persist in `AppData`; Undo restores the local action. Do not claim persisted undo checkpoints.
 - Deleting a week records its concepts, cards and day proofs in `trash`, so a restore returns the record as it was.
 - Seed upgrades are non-destructive: `refreshSeedContent()` refreshes authored weeks, preserves checks, gate attempts, notes, overrides, Explore sessions, reset watermarks and user-added weeks/items, and appends new seed resources without touching reading status or user-added links. Authored seed ids ending in `-cN` are replaced by matching day + Build/Explore task. Removed seed resources are never deleted.
@@ -212,7 +213,7 @@ When adding a view, update the router, the shell navigation, the command palette
 ## 8. Testing
 
 - Engine logic, store actions, migrations, seed upgrades, storage, exports and the main smoke flow are covered. Keep it that way.
-- Baseline: **327 tests / 49 files** (December 2026).
+- Baseline: **390 tests / 58 files** (December 2026).
 - Add tests for:
   - every new pure engine function;
   - every schema/seed migration;

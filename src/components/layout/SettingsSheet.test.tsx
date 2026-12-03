@@ -3,9 +3,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { SettingsSheet } from './SettingsSheet'
 
 describe('settings storage and learning defaults', () => {
-  it('states the fixed 4 MB budget and offers no storage guard control', async () => {
+  it('reports the real browser quota and offers no storage guard control', async () => {
     render(<SettingsSheet onClose={vi.fn()} />)
-    expect(await screen.findByText(/keeps a 4 MB budget on this device/)).toBeInTheDocument()
+    expect(await screen.findByText(/browser reports how much of its own quota these use/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Storage guard in megabytes')).not.toBeInTheDocument()
   })
 
