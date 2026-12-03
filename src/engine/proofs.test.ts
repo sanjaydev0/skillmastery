@@ -29,6 +29,8 @@ function subjectWithProofs(): Subject {
       { weekId: 'w1', day: 2, at: 200, outcome: 'warm', note: 'needed the list' },
     ],
     cards: [],
+    loops: [],
+    loopResetAt: 0,
     resources: [],
     exploreSessions: [],
     progressResets: [],

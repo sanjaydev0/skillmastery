@@ -1,4 +1,5 @@
 import type { ProgressReset, Subject } from '../types/schema'
+import { dateKey } from '../lib/dates'
 
 function resetKey(marker: ProgressReset): string {
   return marker.scope === 'week' ? `week:${marker.weekId}` : `day:${marker.weekId}:${marker.day}`
@@ -22,6 +23,30 @@ export function addProgressReset(subject: Subject, marker: ProgressReset): Subje
   return {
     ...subject,
     progressResets: mergeProgressResets(subject.progressResets, [marker]),
+  }
+}
+
+/**
+ * Clear loop history without touching the loop definitions, which are content.
+ * A log dated after the reset survives, so resetting on one device never erases
+ * practice done on another. A loop edited after the reset keeps its level.
+ */
+export function applyLoopReset(subject: Subject): Subject {
+  const at = subject.loopResetAt ?? 0
+  if (!at) return subject
+  const cutoff = dateKey(new Date(at))
+  return {
+    ...subject,
+    loops: (subject.loops ?? []).map((loop) => {
+      const logs = loop.logs.filter((log) => log.d > cutoff)
+      const stale = loop.updatedAt <= at
+      if (!stale && logs.length === loop.logs.length) return loop
+      return {
+        ...loop,
+        logs,
+        ...(stale ? { level: 1, consecutiveEasyCount: 0 } : {}),
+      }
+    }),
   }
 }
 

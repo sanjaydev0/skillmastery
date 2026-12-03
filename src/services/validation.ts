@@ -261,6 +261,29 @@ const bookSchema = z.object({
   notes: z.string().optional(),
 })
 
+const loopLogSchema = z.object({
+  d: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  r: z.enum(['hard', 'steady', 'easy']),
+  n: z.string().max(160).optional(),
+})
+
+const practiceLoopSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  instruction: z.string().default(''),
+  cadence: z.enum(['daily', 'weekdays', 'flexible']).default('flexible'),
+  estimate: z.object({
+    min: z.number().int().min(0),
+    max: z.number().int().min(0),
+  }),
+  level: z.number().int().min(1).default(1),
+  consecutiveEasyCount: z.number().int().min(0).default(0),
+  archived: z.boolean().default(false),
+  logs: z.array(loopLogSchema).default([]),
+  createdAt: z.number().default(0),
+  updatedAt: z.number().default(0),
+})
+
 const subjectSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -272,6 +295,8 @@ const subjectSchema = z.object({
   concepts: z.array(conceptSchema).default([]),
   dayProofs: z.array(dayProofSchema).default([]),
   cards: z.array(cardSchema),
+  loops: z.array(practiceLoopSchema).default([]),
+  loopResetAt: z.number().default(0),
   resources: z.array(resourceSchema),
   exploreSessions: z.array(exploreSessionSchema).default([]),
   progressResets: z.array(progressResetSchema).default([]),
@@ -563,6 +588,8 @@ function normaliseWeek(week: Week, fillMissingDays: boolean, legacyV10: boolean)
 function normaliseSubjects(subjects: Subject[], fillMissingDays: boolean, legacyV10: boolean): Subject[] {
   return subjects.map((subject) => ({
     ...subject,
+    loops: subject.loops ?? [],
+    loopResetAt: subject.loopResetAt ?? 0,
     exploreSessions: subject.exploreSessions ?? [],
     progressResets: subject.progressResets ?? [],
     weeks: subject.weeks.map((week) => normaliseWeek(week, fillMissingDays, legacyV10)),

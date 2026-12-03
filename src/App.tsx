@@ -9,6 +9,7 @@ import { AppShell } from './components/layout/AppShell'
 import { CommandPalette } from './components/layout/CommandPalette'
 import { SettingsSheet } from './components/layout/SettingsSheet'
 import { TrashSheet } from './components/layout/TrashSheet'
+import { LoopsPanel } from './features/loops/LoopsPanel'
 import { Toaster } from './components/ui/Toaster'
 import { StartView } from './features/start/StartView'
 import { TodayView } from './features/today/TodayView'
@@ -37,6 +38,7 @@ export default function App() {
   const paletteOpen = useUiStore((state) => state.paletteOpen)
   const settingsOpen = useUiStore((state) => state.settingsOpen)
   const trashOpen = useUiStore((state) => state.trashOpen)
+  const loopsOpen = useUiStore((state) => state.loopsOpen)
   const toast = useUiStore((state) => state.toast)
   const bootToastShown = useRef(false)
 
@@ -150,6 +152,7 @@ export default function App() {
       {paletteOpen ? <CommandPalette /> : null}
       {settingsOpen ? <SettingsSheet onClose={() => useUiStore.getState().closeSettings()} /> : null}
       {trashOpen ? <TrashSheet onClose={() => useUiStore.getState().closeTrash()} /> : null}
+      {loopsOpen ? <LoopsPanel /> : null}
       <Toaster />
     </>
   )

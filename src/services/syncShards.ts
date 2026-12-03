@@ -26,7 +26,7 @@ export interface RemotePath {
 }
 
 /** Firestore reserves these in a map key. */
-const UNSAFE_KEY = /[.\/~*[\]]/
+const UNSAFE_KEY = /[./~*[\]]/
 
 export function isSafeShardKey(id: string): boolean {
   return id.length > 0 && !UNSAFE_KEY.test(id)
@@ -91,4 +91,67 @@ export function diffShards(
 /** UTF-8 byte length, which is what Firestore's 1 MiB limit counts. */
 export function byteSize(text: string): number {
   return new TextEncoder().encode(text).length
+}
+
+export interface LoopLogLike {
+  d: string
+  r?: string
+  n?: string
+}
+
+export interface LoopLike {
+  id: string
+  logs?: LoopLogLike[]
+}
+
+export interface LoopShardLike {
+  loops: LoopLike[]
+}
+
+export interface LoopArchiveSplit {
+  /** The shard trimmed to the retained window. */
+  hot: LoopShardLike
+  /** Old logs, one bucket per calendar year. */
+  archive: Record<number, LoopLike[]>
+}
+
+/**
+ * Cold practice history rolls into one archive document per year, so a loops
+ * shard can never approach the 1 MiB document ceiling. Nothing is discarded:
+ * the archive keeps the log lines, leaving only the level and count behind.
+ */
+export function archiveLoopLogs(
+  shard: LoopShardLike,
+  keepYears = 2,
+  now = Date.now(),
+): LoopArchiveSplit {
+  const cutoff = new Date(now)
+  cutoff.setFullYear(cutoff.getFullYear() - keepYears)
+  const cutoffKey = [
+    cutoff.getFullYear(),
+    String(cutoff.getMonth() + 1).padStart(2, '0'),
+    String(cutoff.getDate()).padStart(2, '0'),
+  ].join('-')
+
+  const archive: Record<number, LoopLike[]> = {}
+  const hot: LoopShardLike = { loops: [] }
+
+  for (const loop of shard.loops) {
+    const kept: LoopLogLike[] = []
+    for (const log of loop.logs ?? []) {
+      if (log.d >= cutoffKey) {
+        kept.push(log)
+        continue
+      }
+      const year = Number(log.d.slice(0, 4))
+      if (!Number.isFinite(year)) continue
+      const bucket = (archive[year] ??= [])
+      const existing = bucket.find((candidate) => candidate.id === loop.id)
+      if (existing) existing.logs = [...(existing.logs ?? []), log]
+      else bucket.push({ id: loop.id, logs: [log] })
+    }
+    hot.loops.push({ ...loop, logs: kept })
+  }
+
+  return { hot, archive }
 }

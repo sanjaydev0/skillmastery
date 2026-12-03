@@ -21,6 +21,9 @@ interface UiStore {
   subjectSheetOpen: boolean
   moreOpen: boolean
   trashOpen: boolean
+  loopsOpen: boolean
+  /** The loop to open when the practice panel appears. */
+  loopsFocus: string | null
   toasts: ToastItem[]
   openPalette: () => void
   closePalette: () => void
@@ -33,6 +36,8 @@ interface UiStore {
   closeSubjectSheet: () => void
   openMore: () => void
   closeMore: () => void
+  openLoops: (focusId?: string) => void
+  closeLoops: () => void
   toast: (message: string, kind?: ToastKind, duration?: number, action?: ToastAction) => void
   dismissToast: (id: string) => void
 }
@@ -45,6 +50,8 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   subjectSheetOpen: false,
   moreOpen: false,
   trashOpen: false,
+  loopsOpen: false,
+  loopsFocus: null,
   toasts: [],
   openPalette: () => set({ paletteOpen: true }),
   closePalette: () => set({ paletteOpen: false }),
@@ -57,6 +64,8 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   closeSubjectSheet: () => set({ subjectSheetOpen: false }),
   openMore: () => set({ moreOpen: true }),
   closeMore: () => set({ moreOpen: false }),
+  openLoops: (focusId) => set({ loopsOpen: true, loopsFocus: focusId ?? null }),
+  closeLoops: () => set({ loopsOpen: false, loopsFocus: null }),
   toast: (message, kind = 'info', duration = 3800, action) => {
     const id = `toast-${++toastSeq}`
     set((state) => ({

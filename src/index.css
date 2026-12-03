@@ -690,6 +690,50 @@ a {
   font-size: 1rem;
 }
 
+/*
+ * One-tap practice rating. Three sit in one list row, so the target stays 44px
+ * while the label stays short enough to fit beside a two-line title.
+ */
+.rating-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-item);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.rating-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+.rating-btn[data-tone='easy'] {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 38%, var(--border));
+}
+
+.rating-btn[data-tone='hard'] {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 38%, var(--border));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rating-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-1);
+  }
+}
+
 .icon-btn {
   display: inline-grid;
   place-items: center;

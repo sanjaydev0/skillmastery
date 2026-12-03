@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSeedData } from '../data/seedData'
 import type { DayProof, ExploreSession, Subject } from '../types/schema'
-import { addProgressReset, applyProgressResets, mergeProgressResets } from './resets'
+import { addProgressReset, applyLoopReset, applyProgressResets, mergeProgressResets } from './resets'
 
 function seedSubject(): Subject {
   const data = createSeedData()
@@ -156,5 +156,72 @@ describe('scoped reset watermarks', () => {
       { scope: 'day', weekId: 'w1', day: 2, at: 200 },
       { scope: 'week', weekId: 'w1', at: 300 },
     ])
+  })
+
+  it('clears loop history but keeps the loop definition', () => {
+    const subject: Subject = {
+      ...seedSubject(),
+      loopResetAt: new Date(2026, 8, 7).getTime(),
+      loops: [
+        {
+          id: 'loop-1',
+          title: 'Name the tree',
+          instruction: 'Say it out loud.',
+          cadence: 'daily',
+          estimate: { min: 5, max: 10 },
+          level: 3,
+          consecutiveEasyCount: 4,
+          archived: false,
+          createdAt: 0,
+          updatedAt: 0,
+          logs: [
+            { d: '2026-09-05', r: 'easy' },
+            { d: '2026-09-06', r: 'easy' },
+          ],
+        },
+      ],
+    }
+
+    const reset = applyLoopReset(subject)
+    expect(reset.loops[0]!.title).toBe('Name the tree')
+    expect(reset.loops[0]!.logs).toEqual([])
+    expect(reset.loops[0]!.level).toBe(1)
+    expect(reset.loops[0]!.consecutiveEasyCount).toBe(0)
+  })
+
+  it('keeps practice logged after the reset', () => {
+    const at = new Date(2026, 8, 7).getTime()
+    const subject: Subject = {
+      ...seedSubject(),
+      loopResetAt: at,
+      loops: [
+        {
+          id: 'loop-1',
+          title: 'Name the tree',
+          instruction: '',
+          cadence: 'daily',
+          estimate: { min: 5, max: 10 },
+          level: 2,
+          consecutiveEasyCount: 1,
+          archived: false,
+          createdAt: 0,
+          updatedAt: at + 1000,
+          logs: [
+            { d: '2026-09-06', r: 'easy' },
+            { d: '2026-09-08', r: 'hard' },
+          ],
+        },
+      ],
+    }
+
+    const reset = applyLoopReset(subject)
+    expect(reset.loops[0]!.logs.map((log) => log.d)).toEqual(['2026-09-08'])
+    // Edited after the reset, so the level is deliberate work, not stale state.
+    expect(reset.loops[0]!.level).toBe(2)
+  })
+
+  it('is a no-op before any loop reset', () => {
+    const subject = seedSubject()
+    expect(applyLoopReset(subject)).toBe(subject)
   })
 })

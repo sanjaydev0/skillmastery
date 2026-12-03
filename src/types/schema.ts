@@ -12,8 +12,8 @@
  * v12 adds `trackTombstones`, so a deleted track stays deleted across a sync
  * and a deliberate restore is not undone by an older copy.
  */
-export const SCHEMA_VERSION = 12
-export const SEED_VERSION = 13
+export const SCHEMA_VERSION = 13
+export const SEED_VERSION = 14
 
 /** A prompt skill is edited text, not a document. Keep it well under the AI cap. */
 export const PROMPT_TEMPLATE_MAX_CHARS = 20_000
@@ -389,6 +389,10 @@ export interface Subject {
   /** Closed-book proofs, one row per week and day. */
   dayProofs: DayProof[]
   cards: Flashcard[]
+  /** Horizontal practice. Never evidence for a week or a checkpoint. */
+  loops: PracticeLoop[]
+  /** Watermark for "Reset progress": loop logs dated on or before it are cleared. */
+  loopResetAt: number
   resources: Resource[]
   exploreSessions: ExploreSession[]
   progressResets: ProgressReset[]
@@ -410,6 +414,42 @@ export interface AppPrefs {
 
 export interface Overrides {
   weeks: Record<string, number>
+}
+
+/**
+ * A Practice Loop is horizontal practice: a short drill you can repeat at any
+ * point in the programme.
+ *
+ * Loops never advance a week. They are not Build evidence, they never count
+ * toward the four checkpoint answers, and they never gate a lesson. Build
+ * remains the only evidence that moves the programme forward.
+ */
+export type LoopCadence = 'daily' | 'weekdays' | 'flexible'
+export type LoopRating = 'hard' | 'steady' | 'easy'
+
+export interface LoopLog {
+  /** Local date, `YYYY-MM-DD`. One entry per loop per day. */
+  d: string
+  r: LoopRating
+  n?: string
+}
+
+export interface PracticeLoop {
+  id: string
+  title: string
+  /** One or two lines of plain instruction. Never a duration or a timer. */
+  instruction: string
+  cadence: LoopCadence
+  estimate: Estimate
+  /** Starts at 1. Only a deliberate level-up changes it. */
+  level: number
+  /** Consecutive `easy` ratings. `hard` or `steady` resets it to 0. */
+  consecutiveEasyCount: number
+  archived: boolean
+  /** Oldest first, at most 730 entries. */
+  logs: LoopLog[]
+  createdAt: number
+  updatedAt: number
 }
 
 /**

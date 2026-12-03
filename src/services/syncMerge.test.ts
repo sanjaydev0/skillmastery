@@ -306,4 +306,64 @@ describe('cloud sync merge', () => {
     expect(merged.trackTombstones[id]).toEqual({ at: 200, deleted: false })
     expect(merged.activeSubjectId).toBe(id)
   })
+
+  it('keeps practice logged on both devices and the higher level', () => {
+    const local = seed()
+    const remote = seed()
+    const base = {
+      id: 'loop-1',
+      title: 'Name the tree',
+      instruction: '',
+      cadence: 'daily' as const,
+      estimate: { min: 5, max: 10 },
+      level: 1,
+      consecutiveEasyCount: 1,
+      archived: false,
+      createdAt: 0,
+      updatedAt: 10,
+      logs: [{ d: '2026-09-07', r: 'easy' as const }],
+    }
+    local.subjects[0]!.loops = [base]
+    remote.subjects[0]!.loops = [
+      {
+        ...base,
+        level: 3,
+        consecutiveEasyCount: 2,
+        updatedAt: 20,
+        logs: [{ d: '2026-09-08', r: 'hard' as const }],
+      },
+    ]
+
+    const merged = mergeAppData(local, remote)
+    const loops = merged.subjects[0]!.loops
+    expect(loops).toHaveLength(1)
+    expect(loops[0]!.logs.map((log) => log.d)).toEqual(['2026-09-07', '2026-09-08'])
+    expect(loops[0]!.level).toBe(3)
+  })
+
+  it('applies a loop reset after the merge', () => {
+    const local = seed()
+    const remote = seed()
+    const at = new Date(2026, 8, 7).getTime()
+    const base = {
+      id: 'loop-1',
+      title: 'Name the tree',
+      instruction: '',
+      cadence: 'daily' as const,
+      estimate: { min: 5, max: 10 },
+      level: 2,
+      consecutiveEasyCount: 3,
+      archived: false,
+      createdAt: 0,
+      updatedAt: 0,
+      logs: [{ d: '2026-09-06', r: 'easy' as const }],
+    }
+    local.subjects[0]!.loops = [base]
+    local.subjects[0]!.loopResetAt = at
+    remote.subjects[0]!.loops = [base]
+
+    const merged = mergeAppData(local, remote)
+    expect(merged.subjects[0]!.loops[0]!.logs).toEqual([])
+    expect(merged.subjects[0]!.loopResetAt).toBe(at)
+  })
 })

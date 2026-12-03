@@ -1,4 +1,4 @@
-import type { Subject } from '../../types/schema'
+import type { PracticeLoop, Subject } from '../../types/schema'
 import { buildConcepts } from '../../engine/concepts'
 import { FLUTTER_BLUEPRINT } from '../curriculum/blueprint'
 import { FLUTTER_PHASES } from '../curriculum/outline'
@@ -32,6 +32,55 @@ function uniqueById<T extends { id: string }>(base: T[], extra: T[]): T[] {
   const seen = new Set(base.map((entry) => entry.id))
   return [...base, ...extra.filter((entry) => !seen.has(entry.id))]
 }
+
+/**
+ * Horizontal practice for the first weeks. Seed content carries no personal
+ * timestamp; the first log or edit stamps the loop.
+ */
+const STARTER_LOOPS: PracticeLoop[] = [
+  {
+    id: 'fl-loop-name-the-tree',
+    title: 'Name the widget tree out loud',
+    instruction:
+      'Pick one screen you built. Say its parent, its children, and what rebuilds when the state changes.',
+    cadence: 'weekdays',
+    estimate: { min: 5, max: 10 },
+    level: 1,
+    consecutiveEasyCount: 0,
+    archived: false,
+    logs: [],
+    createdAt: 0,
+    updatedAt: 0,
+  },
+  {
+    id: 'fl-loop-rebuild-from-memory',
+    title: 'Rebuild one small screen from memory',
+    instruction:
+      'Close the notes. Recreate yesterday\'s layout in a scratch file, then compare it with the original.',
+    cadence: 'flexible',
+    estimate: { min: 10, max: 15 },
+    level: 1,
+    consecutiveEasyCount: 0,
+    archived: false,
+    logs: [],
+    createdAt: 0,
+    updatedAt: 0,
+  },
+  {
+    id: 'fl-loop-read-the-error',
+    title: 'Read one error message slowly',
+    instruction:
+      'When something breaks, read the first line of the error before changing code. Say what it claims.',
+    cadence: 'daily',
+    estimate: { min: 2, max: 5 },
+    level: 1,
+    consecutiveEasyCount: 0,
+    archived: false,
+    logs: [],
+    createdAt: 0,
+    updatedAt: 0,
+  },
+]
 
 const authoredCards = WEEK_CONTENT.flatMap((content) =>
   (content.cards ?? []).map((card) => seedCard({ ...card, weekId: content.weekId })),
@@ -68,6 +117,8 @@ export const flutterSubject: Subject = {
   // at nothing. The week link already carries their context, and a learner can
   // link a card to a concept in the card form.
   cards: uniqueById(baseCards, authoredCards),
+  loops: STARTER_LOOPS.map((loop) => ({ ...loop })),
+  loopResetAt: 0,
   resources: uniqueById(baseResources, authoredResources),
   exploreSessions: [],
   progressResets: [],

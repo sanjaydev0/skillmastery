@@ -1,6 +1,6 @@
 import type { Auth, User } from 'firebase/auth'
 import type { Firestore } from 'firebase/firestore'
-import type { AppData, DayPlan } from '../types/schema'
+import type { AppData, DayPlan, PracticeLoop } from '../types/schema'
 import type { MigratableAppData } from './validation'
 import { getStoredAppData, useAppStore } from '../store/AppStore'
 import { useSyncStore } from '../store/syncStore'
@@ -15,11 +15,15 @@ import {
 } from './shards'
 import {
   SHARD_LIMIT_BYTES,
+  archiveLoopLogs,
   byteSize,
   diffShards,
+  isLoopsShard,
   isSafeShardKey,
   remotePathForShard,
+  type LoopShardLike,
 } from './syncShards'
+import { LOOPS_PREFIX } from './shards'
 
 /**
  * Optional cloud sync. The app is fully local until the learner signs in, and
@@ -386,26 +390,56 @@ async function pushNow(): Promise<void> {
     const at = Date.now()
     const device = deviceId()
     const entries: Record<string, ShardEntry> = {}
+    const trims: Array<{ trackId: string; loops: PracticeLoop[] }> = []
 
     for (const id of push) {
       const shard = shards.get(id)
       const path = remotePathForShard(id)
       if (!shard || !path) continue
-      if (shard.bytes > SHARD_LIMIT_BYTES) {
-        throw new Error(
-          `“${id}” is over the 750 KB sync limit. Export a backup, then remove old history for that item.`,
-        )
+      let { payload, hash, bytes } = shard
+
+      if (bytes > SHARD_LIMIT_BYTES) {
+        if (!isLoopsShard(id)) {
+          throw new Error(
+            `“${id}” is over the 750 KB sync limit. Export a backup, then remove old history for that item.`,
+          )
+        }
+        const trackId = id.slice(LOOPS_PREFIX.length)
+        const split = archiveLoopLogs(JSON.parse(payload) as LoopShardLike)
+        for (const [year, loops] of Object.entries(split.archive)) {
+          const archivePayload = JSON.stringify({ loops })
+          if (byteSize(archivePayload) > SHARD_LIMIT_BYTES) {
+            throw new Error(`Practice history for ${year} is still over the sync limit.`)
+          }
+          batch.set(
+            firestore.doc(database, 'users', user, 'loopArchive', `${trackId}-${year}`),
+            {
+              id: `${trackId}-${year}`,
+              payload: archivePayload,
+              updatedAt: at,
+              deviceId: device,
+            },
+          )
+        }
+        payload = JSON.stringify(split.hot)
+        hash = hashShard(payload)
+        bytes = byteSize(payload)
+        if (bytes > SHARD_LIMIT_BYTES) {
+          throw new Error(`Practice history for ${trackId} is still over the sync limit after archiving.`)
+        }
+        trims.push({ trackId, loops: split.hot.loops as PracticeLoop[] })
       }
+
       const entry: ShardEntry = {
         version: (manifest[id]?.version ?? 0) + 1,
         updatedAt: at,
-        hash: shard.hash,
+        hash,
       }
       batch.set(firestore.doc(database, 'users', user, path.collection, path.doc), {
         id,
-        payload: shard.payload,
-        hash: shard.hash,
-        bytes: shard.bytes,
+        payload,
+        hash,
+        bytes,
         version: entry.version,
         updatedAt: at,
         deviceId: device,
@@ -433,6 +467,11 @@ async function pushNow(): Promise<void> {
     )
 
     await batch.commit()
+    // Only after the remote write lands: the archive now holds the old logs, so
+    // trimming locally cannot lose anything.
+    for (const trim of trims) {
+      useAppStore.getState().trimLoopLogs(trim.trackId, trim.loops)
+    }
     setStatus({ phase: 'synced', lastSyncedAt: at, error: undefined })
   } catch (error) {
     setStatus({ phase: 'error', error: message(error) })

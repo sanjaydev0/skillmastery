@@ -11,6 +11,7 @@ import { ListGroup, ListRow } from '../../components/ui/List'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Disclosure } from '../../components/ui/Controls'
 import { DayProofCard } from './DayProofCard'
+import { PracticeLoopsCard } from '../loops/PracticeLoopsCard'
 import { WeekReviewCard } from './WeekReviewCard'
 import { SessionComposer } from './SessionComposer'
 
@@ -105,6 +106,10 @@ export function TodayView() {
 
       <SessionComposer online={online} />
 
+      <div className="mt-4">
+        <PracticeLoopsCard subject={subject} />
+      </div>
+
       <div className="mt-6 space-y-6">
         {drills.length > 0 ? (
           <ListGroup label="Today's drills" header={drillHeader}>
@@ -161,6 +166,10 @@ export function TodayView() {
             <p>
               Explore prepares the work but never unlocks a week. Only Build evidence and the four checkpoint answers
               do that.
+            </p>
+            <p>
+              Practice loops are short drills you repeat. A tap logs how it felt, never how long it took, and a loop
+              never counts toward a week. Recall appears first when cards are due.
             </p>
           </div>
         </Disclosure>

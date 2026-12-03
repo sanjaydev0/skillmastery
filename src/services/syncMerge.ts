@@ -6,13 +6,14 @@ import type {
   DayProof,
   ExploreSession,
   Flashcard,
+  PracticeLoop,
   Resource,
   Subject,
   TrashEntry,
   Week,
 } from '../types/schema'
 import { TRASH_LIMIT } from '../types/schema'
-import { applyProgressResets, mergeProgressResets } from '../engine/resets'
+import { applyProgressResets, applyLoopReset, mergeProgressResets } from '../engine/resets'
 import { deletedTrackIds, mergeTrackTombstones } from '../engine/tombstones'
 
 /**
@@ -176,6 +177,20 @@ function mergeExploreSession(a: ExploreSession, b: ExploreSession): ExploreSessi
   }
 }
 
+function mergeLoop(a: PracticeLoop, b: PracticeLoop): PracticeLoop {
+  const newest = a.updatedAt >= b.updatedAt ? a : b
+  const older = newest === a ? b : a
+  // Logs are append-mostly, so a union by date keeps both devices' practice.
+  const byDate = new Map(older.logs.map((log) => [log.d, log]))
+  for (const log of newest.logs) byDate.set(log.d, log)
+  return {
+    ...newest,
+    // A level-up is deliberate work, not a timestamp race: the higher level wins.
+    level: Math.max(a.level, b.level),
+    logs: [...byDate.values()].sort((x, y) => x.d.localeCompare(y.d)),
+  }
+}
+
 function mergeSubject(a: Subject, b: Subject, deletedWeeks: Set<string>): Subject {
   // A reset must be applied to each side before merging, otherwise an old
   // remote pass can supply the earliest timestamp and survive a newer reset.
@@ -190,6 +205,8 @@ function mergeSubject(a: Subject, b: Subject, deletedWeeks: Set<string>): Subjec
     concepts: unionById(local.concepts, remote.concepts, mergeConcept),
     dayProofs: mergeDayProofs(local.dayProofs, remote.dayProofs),
     cards: unionById(local.cards, remote.cards, mergeCard),
+    loops: unionById(local.loops ?? [], remote.loops ?? [], mergeLoop),
+    loopResetAt: Math.max(local.loopResetAt ?? 0, remote.loopResetAt ?? 0),
     resources: unionById(local.resources, remote.resources, mergeResource),
     exploreSessions: unionById(
       local.exploreSessions ?? [],
@@ -198,7 +215,7 @@ function mergeSubject(a: Subject, b: Subject, deletedWeeks: Set<string>): Subjec
     ),
     progressResets,
   }
-  return applyProgressResets(merged)
+  return applyLoopReset(applyProgressResets(merged))
 }
 
 function mergeDayPlans(local: AppData['dayPlans'], remote: AppData['dayPlans']): AppData['dayPlans'] {

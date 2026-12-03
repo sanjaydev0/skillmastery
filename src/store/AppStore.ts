@@ -13,9 +13,12 @@ import type {
   ExploreSession,
   Flashcard,
   GateChecks,
+  LoopCadence,
+  LoopRating,
   Mode,
   Overrides,
   PlannerSettings,
+  PracticeLoop,
   ProofOutcome,
   Resource,
   ResourceKind,
@@ -31,11 +34,12 @@ import { PROMPT_TEMPLATE_MAX_CHARS, TRASH_LIMIT } from '../types/schema'
 import { createSeedData } from '../data/seedData'
 import { activeWeek } from '../engine/gating'
 import { buildItems, canPassCheckpoint } from '../engine/learning'
-import { addProgressReset, applyProgressResets } from '../engine/resets'
+import { addProgressReset, applyLoopReset, applyProgressResets } from '../engine/resets'
 import { nextProofStep, proofDueAt, PROOF_INTERVALS } from '../engine/proofs'
 import { gradeCard } from '../engine/srs'
 import type { Grade } from '../engine/srs'
 import { deletedTrackIds, mergeTrackTombstones } from '../engine/tombstones'
+import { logLoop as recordLoop } from '../engine/loops'
 import { recordAttempt } from '../engine/mastery'
 import { estimateForMinutes } from '../engine/estimates'
 import { seedBook } from '../data/seedHelpers'
@@ -109,6 +113,19 @@ interface AppStore extends AppData {
   updateCard: (cardId: string, patch: Partial<Flashcard>) => void
   deleteCard: (cardId: string) => void
   reviewCard: (cardId: string, grade: Grade) => void
+  addLoop: (input: {
+    title: string
+    instruction: string
+    cadence: LoopCadence
+    estimate: Estimate
+  }) => ActionResult
+  updateLoop: (loopId: string, patch: Partial<PracticeLoop>) => void
+  setLoopArchived: (loopId: string, archived: boolean) => void
+  deleteLoop: (loopId: string) => void
+  /** One tap: hard, steady or easy. Never a duration. */
+  logLoop: (loopId: string, rating: LoopRating, note?: string) => ActionResult
+  /** System write after a sync archived old practice on the remote copy. */
+  trimLoopLogs: (trackId: string, loops: PracticeLoop[]) => void
   addResource: (input: {
     title: string
     url: string
@@ -275,6 +292,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       concepts: [],
       dayProofs: [],
       cards: [],
+      loops: [],
+      loopResetAt: 0,
       resources: [],
       exploreSessions: [],
       progressResets: [],
@@ -933,6 +952,118 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       ),
     ),
 
+  addLoop: (input) => {
+    const state = get()
+    const subject = activeSubjectOf(state)
+    if (!subject) return { ok: false, message: 'No active track.' }
+    if (!input.title.trim()) return { ok: false, message: 'Give the loop a name first.' }
+    if (input.estimate.max < input.estimate.min) {
+      return { ok: false, message: 'The estimate range is backwards.' }
+    }
+    const at = now()
+    const loop: PracticeLoop = {
+      id: uniqueId('loop'),
+      title: input.title.trim(),
+      instruction: input.instruction.trim(),
+      cadence: input.cadence,
+      estimate: { min: Math.max(0, input.estimate.min), max: Math.max(0, input.estimate.max) },
+      level: 1,
+      consecutiveEasyCount: 0,
+      archived: false,
+      logs: [],
+      createdAt: at,
+      updatedAt: at,
+    }
+    set({
+      ...patchSubject(
+        state,
+        (current) => ({ ...current, loops: [...(current.loops ?? []), loop] }),
+        at,
+      ),
+    })
+    return { ok: true, message: `“${loop.title}” added. One tap logs it.` }
+  },
+
+  updateLoop: (loopId, patch) =>
+    set((state) => {
+      const at = now()
+      return patchSubject(
+        state,
+        (subject) => ({
+          ...subject,
+          loops: (subject.loops ?? []).map((loop) => {
+            if (loop.id !== loopId) return loop
+            const level = patch.level ?? loop.level
+            return {
+              ...loop,
+              ...patch,
+              id: loop.id,
+              logs: loop.logs,
+              createdAt: loop.createdAt,
+              level,
+              consecutiveEasyCount:
+                level === loop.level ? loop.consecutiveEasyCount : 0,
+              updatedAt: at,
+            }
+          }),
+        }),
+        at,
+      )
+    }),
+
+  setLoopArchived: (loopId, archived) =>
+    set((state) => {
+      const at = now()
+      return patchSubject(
+        state,
+        (subject) => ({
+          ...subject,
+          loops: (subject.loops ?? []).map((loop) =>
+            loop.id === loopId ? { ...loop, archived, updatedAt: at } : loop,
+          ),
+        }),
+        at,
+      )
+    }),
+
+  deleteLoop: (loopId) =>
+    set((state) =>
+      patchSubject(
+        state,
+        (subject) => ({ ...subject, loops: (subject.loops ?? []).filter((loop) => loop.id !== loopId) }),
+        now(),
+      ),
+    ),
+
+  logLoop: (loopId, rating, note) => {
+    const state = get()
+    const subject = activeSubjectOf(state)
+    if (!subject) return { ok: false, message: 'No active track.' }
+    const loop = (subject.loops ?? []).find((entry) => entry.id === loopId)
+    if (!loop) return { ok: false, message: 'That loop is gone.' }
+    const at = now()
+    const next = recordLoop(loop, rating, dateKey(new Date(at)), at, note)
+    set({
+      ...patchSubject(
+        state,
+        (current) => ({
+          ...current,
+          loops: (current.loops ?? []).map((entry) => (entry.id === loopId ? next : entry)),
+        }),
+        at,
+      ),
+    })
+    return { ok: true, message: `${rating === 'easy' ? 'Easy' : rating === 'steady' ? 'Steady' : 'Hard'} logged for “${loop.title}”.` }
+  },
+
+  trimLoopLogs: (trackId, loops) =>
+    set((state) => ({
+      subjects: state.subjects.map((subject) =>
+        subject.id === trackId ? { ...subject, loops } : subject,
+      ),
+      updatedAt: now(),
+    })),
+
   reviewCard: (cardId, grade) =>
     set((state) =>
       patchSubject(
@@ -1328,12 +1459,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         ...patchSubject(state, (current) => {
           let next: Subject = {
             ...current,
+            loopResetAt: at,
             resources: current.resources.map((resource) => ({ ...resource, status: 'toRead' })),
           }
           for (const week of current.weeks) {
             next = addProgressReset(next, { scope: 'week', weekId: week.id, at })
           }
-          return applyProgressResets(next)
+          return applyLoopReset(applyProgressResets(next))
         }, at),
         overrides: pruneOverrides(state.overrides, weekIds),
       })
@@ -1533,6 +1665,11 @@ const UNDOABLE_ACTIONS: Record<string, string> = {
   updateCard: 'Edit flashcard',
   deleteCard: 'Delete flashcard',
   reviewCard: 'Review flashcard',
+  addLoop: 'Add practice loop',
+  updateLoop: 'Edit practice loop',
+  setLoopArchived: 'Archive practice loop',
+  deleteLoop: 'Delete practice loop',
+  logLoop: 'Log practice',
   addResource: 'Add resource',
   cycleResource: 'Update resource status',
   updateResource: 'Edit resource',

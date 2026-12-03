@@ -1,4 +1,4 @@
-import type { AppData, ChecklistItem, Subject, Week } from '../types/schema'
+import type { AppData, ChecklistItem, PracticeLoop, Subject, Week } from '../types/schema'
 import { SEED_VERSION } from '../types/schema'
 import { createSeedData } from '../data/seedData'
 
@@ -71,6 +71,16 @@ function mergeConcepts(current: Subject['concepts'], fresh: Subject['concepts'])
 }
 
 /**
+ * Starter loops are seed content, so an upgrade appends the ones a track did
+ * not have yet. A loop the learner edited or logged keeps its history untouched.
+ */
+function mergeLoops(current: PracticeLoop[], fresh: PracticeLoop[]): PracticeLoop[] {
+  const known = new Set(current.map((loop) => loop.id))
+  const additions = fresh.filter((loop) => !known.has(loop.id))
+  return additions.length ? [...current, ...additions] : current
+}
+
+/**
  * Authored day cards are content, so a seed bump replaces a stale authored card
  * with the corrected one. A learner edit or a generated card is progress-adjacent
  * work and always wins. A week with no cards gains the authored seven.
@@ -113,6 +123,8 @@ export function refreshSeedContent(data: AppData): SeedRefreshResult {
         return template ? refreshWeek(week, template) : week
       }),
       concepts: mergeConcepts(subject.concepts, fresh.concepts),
+      loops: mergeLoops(subject.loops ?? [], fresh.loops ?? []),
+      loopResetAt: subject.loopResetAt ?? 0,
       resources: mergeResources(subject.resources, fresh.resources),
     }
   })

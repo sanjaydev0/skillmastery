@@ -55,19 +55,20 @@ describe('shard split', () => {
     expect(inputs[TRASH_KEY]).toBeDefined()
     expect(inputs[TRACK_PREFIX + subject.id]).toBeDefined()
     expect(inputs[RECALL_PREFIX + subject.id]).toBeDefined()
+    expect(inputs[LOOPS_PREFIX + subject.id]).toBeDefined()
     for (const weekId of Object.keys(data.dayPlans)) {
       if (data.dayPlans[weekId]!.length === 0) continue
       expect(inputs[DAY_CARDS_PREFIX + weekId]).toBeDefined()
     }
-    expect(Object.keys(inputs).some((id) => id.startsWith(LOOPS_PREFIX))).toBe(false)
   })
 
-  it('never puts the recall ledger in the track shard', () => {
+  it('never puts the recall ledger or the loops in the track shard', () => {
     const data = createSeedData()
     const subject = data.subjects[0]!
     const track = shardInputs(data)[TRACK_PREFIX + subject.id]!.value() as Record<string, unknown>
     expect(track).not.toHaveProperty('concepts')
     expect(track).not.toHaveProperty('cards')
+    expect(track).not.toHaveProperty('loops')
     expect(track).toHaveProperty('weeks')
   })
 

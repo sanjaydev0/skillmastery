@@ -8,13 +8,14 @@ One 24-week track is bundled — **Flutter, Dart & High-Craft UI/UX** — and yo
 
 ## What it does
 
-- **Today** — the current week and lesson, one Up next group (Build/Explore choice, a 20/45/60/120-minute allowance, the recommendation with reasons and one primary action), the day's unfinished drills, the week's credited range, the daily proof and a closed “How Today decides” note.
+- **Today** — the current week and lesson, one Up next group (Build/Explore choice, a 20/45/60/120-minute allowance, the recommendation with reasons and one primary action), the practice loops due today with one-tap ratings, the day's unfinished drills, the week's credited range, the daily proof and a closed “How Today decides” note.
 - **Course** — one roadmap: a grouped list per stage, one row per week with its honest range and a status word (Mastered, In progress, Open, Locked). A week page leads with its title, the one idea, “You build”, the git habit, Before you begin and a 2×2 totals block, then seven lesson cards with the four callouts and a sticky checkpoint bar.
 - **Review** — one screen with one segmented switch: Concepts (ledger, search, filters, one grouped concept list) and Practice (a Queue / Deck / Prompts sub-switch for the SRS queue, Anki-compatible deck and editable prompt skills).
 - **Library** — a segmented Resources / Books screen: resources as rows with kind, estimate and reading status; books as rows with chapter progress. Kind and text filters stay.
 - **Progress** — a summary strip, the marks the evidence already earned, a consistency ratio and the Obsidian, record and JSON backup exports — all grouped lists. Explore sessions and optional game-layer reading stay separate.
 - **Setup** — three one-question steps (what Build and Explore mean, a usual sitting length, an optional AI key), each skippable, and the app never blocks Today.
 - **Explore sessions** — reading, watching, comparing and retrieval can be planned for a chosen allowance. They survive reload, finish early without guilt, and never unlock a practical week.
+- **Practice loops** — short repeatable drills with a cadence and an honest estimate range. One tap logs Hard, Steady or Easy; a note is optional. Five easy taps in a row suggests a harder level or a move to occasional. Today shows “4 of 7 days had practice”, never a streak. Loops support the week and never count toward it.
 - **Proof, not scores** — a daily answer (without notes, with notes, not yet) and a four-question checkpoint. Only a cold day proof, all Build tasks, and four yes answers form practical mastery.
 - **Prerequisites and relearning** — each week after Week 1 derives its assumed abilities, concept evidence and review links. Review again opens the material without erasing evidence; reset has a precise, warned scope.
 - **Recently deleted** — every week or track you delete waits in a 20-item trash. Restore brings back its concepts, cards and day cards; removal there is permanent.
@@ -31,6 +32,7 @@ One 24-week track is bundled — **Flutter, Dart & High-Craft UI/UX** — and yo
 - A week is mastered when every Build task is checked and the four-question checkpoint passes. A week with no Build task has a guided empty state and cannot be mastered.
 - The composer suggests at most three whole activities, fitting their upper bounds. If the next Build task is longer than the allowance, it stays first with its honest range.
 - Available time shapes a recommendation, never a quota. There are no mandatory daily minutes, behind warnings or countdowns.
+- A practice loop is due by cadence, not by a deadline: a daily drill appears each day, a weekday drill Monday to Friday, and an “any time” drill is always available and never overdue. A log records how it felt, never how long it took.
 - Lesson slots are 1–7 inside a week, not dates. A gap does not move the lesson backwards.
 - The checkpoint asks four yes/no questions: explain it, build it without the notes, finish it on the phone, debug it when it breaks.
 - Deleting is recoverable. Day and week resets clear only their named scope, are undoable, and synchronise as watermarks so another device cannot resurrect cleared evidence.

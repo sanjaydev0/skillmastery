@@ -204,4 +204,28 @@ describe('seed content refresh', () => {
     expect(changed).toBe(false)
     expect(same).toBe(data)
   })
+
+  it('adds starter loops to an existing track', () => {
+    const data = createSeedData()
+    data.seedVersion = SEED_VERSION - 1
+    data.subjects[0]!.loops = []
+
+    const { data: refreshed } = refreshSeedContent(data)
+    expect(refreshed.subjects[0]!.loops.map((loop) => loop.id)).toEqual(
+      createSeedData().subjects[0]!.loops.map((loop) => loop.id),
+    )
+  })
+
+  it('keeps the practice already logged on a loop', () => {
+    const data = createSeedData()
+    data.seedVersion = SEED_VERSION - 1
+    const subject = data.subjects[0]!
+    const first = subject.loops[0]!
+    subject.loops = [{ ...first, logs: [{ d: '2026-09-07', r: 'easy' }] }]
+
+    const { data: refreshed } = refreshSeedContent(data)
+    const loop = refreshed.subjects[0]!.loops.find((entry) => entry.id === first.id)!
+    expect(loop.logs).toEqual([{ d: '2026-09-07', r: 'easy' }])
+    expect(refreshed.subjects[0]!.loops.length).toBeGreaterThan(1)
+  })
 })

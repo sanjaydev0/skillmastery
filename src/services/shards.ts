@@ -32,8 +32,8 @@ export type ShardManifest = Record<string, ShardEntry>
 /** Everything that is not a track: the shared canon, preferences and the route index. */
 export type MetaShard = Omit<AppData, 'subjects' | 'dayPlans' | 'trash'> & { trackIds: string[] }
 
-/** A track's route and evidence, without the recall ledger. */
-export type TrackShard = Omit<Subject, 'concepts' | 'cards'>
+/** A track's route and evidence, without the recall ledger or practice loops. */
+export type TrackShard = Omit<Subject, 'concepts' | 'cards' | 'loops'>
 
 /** Practice Loops arrive in schema v13. v11 never writes this shard. */
 export interface LoopsShard {
@@ -159,7 +159,7 @@ export function assembleAppData(shards: Record<string, unknown>): Record<string,
       ...track,
       concepts: recall?.concepts ?? [],
       cards: recall?.cards ?? [],
-      ...(loops ? { loops: loops.loops } : {}),
+      loops: loops ? loops.loops : [],
     } as Subject)
   }
 
